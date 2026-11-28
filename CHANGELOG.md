@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.3.34 — A deferred test-report nature makes G5/G6 `checklist`, with a precedence and a manual-gate item (#131 follow-up)
+
+- **Why.** 0.3.32's last review round made a wholly unrunnable (`"deferred: …"`) nature turn the gate
+  `checklist` instead of `pass`, but that fix was never reviewed. A cold review found the new G5 `checklist`
+  had no G12 route in sc-ship, no manual-gate source or `closableBy`, no precedence against a `fail` or
+  `undetermined` nature, no `gateTrees` when every nature is deferred (so each resume cleared it), and no
+  reconcile or `/status` coverage; the 0.3.32 CHANGELOG still stated the pre-fix rule.
+- **Rules** (§sc-implement — A test report counts only if this run wrote it): the test-report part of a
+  G5/G6 value comes from its entries in order — any `fail` (or G6 coverage `fail`) → `fail`; any
+  `undetermined`, missing nature, entries on more than one `treeAfter` or blocking G6 coverage → no value
+  (fix the run); else a `"deferred: …"` nature, a non-empty `deferred` id list or ci-deferred G6 coverage →
+  `checklist`, only when every other nature is `pass`/`n/a` on one `treeAfter`; else `pass`. A `checklist`
+  needs every other gate condition a `pass` does (G5: build, cross-artifact). The `"deferred: …"` string is
+  valid only when every suite of the nature is in `baseline.unrunnableHere` (otherwise `undetermined`); it
+  runs no tree steps but still lists the nature's `newTests`; with every nature deferred, `gateTrees[G]` is
+  the tree the build ran on. sc-ship: one pre-merge manual-gate item per deferred nature, `from` G5,
+  `closableBy: ci` (G6's checklist and an unrunnable-here criterion item for the same suite are the same
+  item); its check requires each `newTests` id executed and green in the CI job's report on head; its check
+  covers only the deferred ids for an id list. G12 counts a `checklist`
+  G5 like G6/G7b. The resume reconcile clears a G5/G6 `pass` or `checklist` its entries do not support (an
+  unbound deferred string, a deferral under a `pass`, a `checklist` with no deferral except a ci-deferred
+  G6); `/status` flags the same and checks `checklist` trees. A cycle started before 0.3.34 holding a G5/G6 `pass` with a non-empty `deferred`
+  id list has that gate cleared on resume and re-recorded as `checklist`. When one report fails manual-gate
+  items from several gates, the earliest gate counts it, unless any of them is at 3 (park). The 0.3.32
+  entry is corrected.
+- **Tests.** `check_test_report_freshness` pins the precedence, the pass sentence, the state prose, the
+  shape's deferred example, the tightened reconcile row, the G12, manual-gate and `/status` phrases, plus 53
+  new selftest mutations (one existing mutation sharpened).
+
 ## 0.3.33 — A failed pre-merge manual-gate item loops back under the cap (#125)
 
 - **Why.** A device-flow manual-gate item failed after the PR opened at G8 loop 3/3; the fixes ran eight
@@ -41,8 +70,8 @@
   base) executed in the report (ids in an `unrunnableHere` suite go to `deferred`, never Green), and
   `treeAfter = treeBefore`. A failed step is `undetermined`, never `pass`; the first re-run does not count against
   `loops[G]`, a second `undetermined` is a finding and counts. A G5/G6 pass needs every
-  nature's `state.testReports[<gate>][<nature>]` entry `pass` (or `n/a` for execution-verified natures, `deferred` for
-  wholly unrunnable ones) on one tree (docs/state-file.md); the resume reconcile clears a pass whose entry is not, and `/status` shows them.
+  nature's `state.testReports[<gate>][<nature>]` entry `pass` (or `n/a` for execution-verified natures) on one tree; a `deferred`
+  (wholly unrunnable) nature makes the gate `checklist` (docs/state-file.md); the resume reconcile clears a pass whose entry is not, and `/status` shows them.
 - **Tests.** `check_test_report_freshness` in `scripts/validate.py` plus 27 selftest mutations; the G5/G6 gate rows name it.
 
 ## 0.3.31 — Entry triage covers delegated edits and late entry (#117)

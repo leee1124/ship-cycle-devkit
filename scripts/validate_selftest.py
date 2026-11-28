@@ -1046,6 +1046,271 @@ CASES = [
         'resume reconcile has no manualGate stale row',
     ),
     (
+        'deferred-checklist (#131 follow-up): G5 excluded',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'never `pass`,\n     for G5 and G6 alike', 'never `pass`,\n     for G6'),
+        'never `pass`, for G5 and G6 alike',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): no precedence',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", "**The gate's value comes from its entries in this order:**", 'Otherwise:'),
+        'value comes from its entries in this order',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): order decides the whole gate',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'this order covers the\n  test-report part only', 'this order is the\n  whole gate'),
+        'this order covers the test-report part only',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): checklist skips the build',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'a `checklist` needs every other condition of the gate exactly as a `pass` does', 'a `checklist` needs nothing else'),
+        'exactly as a `pass` does',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): deferred beats fail',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'Any `fail` entry, or for G6 a coverage `fail` →', 'Any `fail` entry is noted; or for G6 a coverage `fail` →'),
+        'or for G6 a coverage `fail`',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): deferred with an undetermined nature',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'else any `undetermined` entry, or a nature', 'else a nature'),
+        'a nature in `state.nature` with no entry → no value is recorded',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): mixed trees fall through to pass',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'and so do entries on more than one `treeAfter`', 'and so do stale entries'),
+        'entries on more than one `treeAfter`',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): blocking coverage with a deferred nature',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'for G6, a blocking coverage `undetermined`', 'for G6, nothing'),
+        'a blocking coverage `undetermined`',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): partial deferred ids pass',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'any entry with a non-empty\n  `deferred` id list', 'any entry with an empty\n  `deferred` id list'),
+        'any entry with a non-empty `deferred` id list',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): deferred with a failing nature',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", "only when\n  every other nature's entry is `pass` or `n/a`", "even when\n  another nature's entry is `fail`"),
+        'only when every other nature',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): pass sentence admits deferred',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'execution, with no test run), all with one `treeAfter`;', 'execution, with no test run) or `deferred`, all with one `treeAfter`;'),
+        '(a nature G4 verified by',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): manual-gate item has no closer',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", '`from` G5, `closableBy: ci`', '`from` G5, `closableBy` chosen'),
+        'one pre-merge manual-gate item `from` G5',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): coverage folded into the test item',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'ci-deferred coverage keeps its own\n  item', 'ci-deferred coverage joins it\n  too'),
+        'ci-deferred coverage keeps its own item',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): checklist tree unset',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'A `checklist` sets `gateTrees[<gate>]` to that\n  `treeAfter`', 'A `checklist` leaves `gateTrees[<gate>]` to\n  chance'),
+        'A `checklist` sets `gateTrees',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): all-deferred tree not tied to the build',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'equal to the tree the build ran on', 'whenever'),
+        'equal to the tree the build ran on',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): deferred string without unrunnableHere',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'only when every suite of the nature is in\n     `state.baseline.unrunnableHere`', 'whenever a suite\n     fails to start'),
+        'only when every suite of the nature is in',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): deferred nature keeps no newTests',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'Its `newTests` are still\n     listed from the diff', 'It has no\n     `newTests`'),
+        'newTests` are still listed from the diff',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): deferred nature still runs the tree steps',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'and runs no step 2–5', 'and runs steps 2–5'),
+        'runs no step 2–5',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): state prose admits deferred',
+        lambda r: mutate(r / "docs" / "state-file.md", '`pass` or `n/a`, with one', '`pass`, `n/a` or `deferred`, with one'),
+        '`pass` or `n/a`, with one',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): state prose drops checklist',
+        lambda r: mutate(r / "docs" / "state-file.md", 'which makes that gate `checklist`, never `pass`', 'which is fine'),
+        'makes that gate `checklist`, never `pass`',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): state prose no precedence',
+        lambda r: mutate(r / "docs" / "state-file.md", 'any `fail` entry makes the gate `fail`', 'a `fail` entry is noted'),
+        'any `fail` entry makes the gate',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): state prose undetermined unranked',
+        lambda r: mutate(r / "docs" / "state-file.md", 'any `undetermined`\nentry or missing nature', 'a missing nature\nor nothing'),
+        'any `undetermined` entry or missing nature',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): state prose deferred string unbound',
+        lambda r: mutate(r / "docs" / "state-file.md", 'valid\nonly when every suite of the nature is in `baseline.unrunnableHere`', 'always\nvalid'),
+        'valid only when every suite',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): shape drops the deferred example',
+        lambda r: mutate(r / "docs" / "state-file.md", '"wearable": "deferred: wearUiTests unrunnableHere"', '"wearable": "skipped"'),
+        'plus an n/a and a deferred nature',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): reconcile keeps deferred under pass',
+        lambda r: mutate(r / "docs" / "state-file.md", 'or (`checklist` only) `deferred: …`', 'or `deferred: …`'),
+        'resume reconcile has no testReports row',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): reconcile skips checklist',
+        lambda r: mutate(r / "docs" / "state-file.md", '| a G5/G6 `pass` or `checklist` with', '| a G5/G6 `pass` with'),
+        'resume reconcile has no testReports row',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): reconcile keeps an unbound deferred string',
+        lambda r: mutate(r / "docs" / "state-file.md", 'string that does not name every suite of the nature or names one not in `baseline.unrunnableHere`, ', ''),
+        'resume reconcile has no testReports row',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): reconcile keeps a checklist with no deferral',
+        lambda r: mutate(r / "docs" / "state-file.md", ', or a `checklist` with neither', ''),
+        'resume reconcile has no testReports row',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): G12 drops G5',
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", '`checklist` G5, G6 or G7b', '`checklist` G6 or G7b'),
+        '`checklist` G5, G6 or G7b counts',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): G5 row has no checklist route',
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", 'a nature whose suites are all unrunnable here, or a non-empty', 'nothing else'),
+        'a nature whose suites are all unrunnable here',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): sc-ship G12 drops G5',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", '`gates.G5`/`gates.G6`/`gates.G7b: checklist`', '`gates.G7b`/`gates.G6: checklist`'),
+        '`gates.G5`/`gates.G6`/`gates.G7b',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): no manual-gate source',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'nature or non-empty `deferred` id list (a G5/G6 `checklist`)', 'nature'),
+        'non-empty `deferred` id list (a G5/G6',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): closableBy for deferred is owner',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", '`ci` for an unrunnable-here suite, a `deferred`', '`owner` for an unrunnable-here suite, a `deferred`'),
+        '`ci` for an unrunnable-here suite, a `deferred`',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): one suite, many items',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'for the same suite — not a\n  second one', 'for the same suite — a\n  second one'),
+        'for the same suite — not a second one',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): CI count closes the new tests',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'executed (not skipped) and green in that CI job', 'present in that CI job'),
+        'executed (not skipped) and green in that CI job',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): multi-gate report counts on every gate',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'the earliest of those gates is "that gate"', 'each of those gates is "that gate"'),
+        'the earliest of those gates is',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): multi-gate report dodges the cap',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", "but if any of those `from` gates' `loops` is\n    already 3", "but if the earliest gate's `loops` is\n    already 3"),
+        'already 3, stop, park and ask the user',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): multi-gate report writes extra fail rows',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'and no other gate gets a fail row', 'and every gate gets a fail row'),
+        'no other gate gets a fail row',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): one item per nature dropped',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", '**A deferred test-report nature or id list is one item per nature, `from` G5**', '**Deferred test reports are items**'),
+        'is one item per nature, `from` G5',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): item does not name newTests',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", "the item names the nature's `newTests`", 'the item names the suite'),
+        'the item names the nature',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): id-list item checks every new test',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", '(for an id list, its `deferred` ids)', ''),
+        '(for an id list, its `deferred` ids)',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): status flags ci-deferred G6',
+        lambda r: mutate(r / "commands" / "status.md", "(unless G6's coverage is ci-deferred)", ''),
+        'coverage is ci-deferred)',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): cross-artifact tree for checklist',
+        lambda r: mutate(r / "docs" / "state-file.md", '(or, for a\nG5 `checklist`, is recorded on)', ''),
+        'for a G5 `checklist`, is recorded on',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): loop field ignores multi-gate',
+        lambda r: mutate(r / "docs" / "state-file.md", 'for a report failing items from several gates, the earliest one', 'for a report failing items from several gates, each one'),
+        'for a report failing items from several gates, the earliest one',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): no migration note',
+        lambda r: mutate(r / "docs" / "state-file.md", 'the resume reconcile clears it and sc-implement\nre-records it as `checklist`', 'it stays'),
+        'sc-implement re-records it as `checklist`',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): G5 bullet drops the id list',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'a deferred nature or `deferred` id list makes it', 'a deferred nature makes it'),
+        'a deferred nature or `deferred` id list',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): string names one suite',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'naming every suite, instead of', 'instead of'),
+        'naming every suite, instead of',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): step 4 drops the id-list checklist',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'a non-empty `deferred` list makes the gate `checklist` (below).', 'that is all.'),
+        'a non-empty `deferred` list makes the gate',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): G6 row drops the deferred nature',
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", 'ci-deferred coverage or a deferred test-report nature / id list → `checklist`', 'ci-deferred coverage → `checklist`'),
+        'or a deferred test-report nature / id list',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): status ignores checklist trees',
+        lambda r: mutate(r / "commands" / "status.md", 'is `pass` or `checklist`, one whose', 'is `pass`, one whose'),
+        'does not show testReports',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): status ignores deferred under pass',
+        lambda r: mutate(r / "commands" / "status.md", 'string entry or a non-empty `deferred` id list under a\n  `pass` gate', 'under a\n  `fail` gate'),
+        'id list under a `pass` gate',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): status ignores an empty checklist',
+        lambda r: mutate(r / "commands" / "status.md", 'and a `checklist` G5/G6 with neither', 'and nothing else'),
+        'a `checklist` G5/G6 with neither',
+    ),
+    (
+        'deferred-checklist (#131 follow-up): status cross-artifact pass only',
+        lambda r: mutate(r / "commands" / "status.md", 'is `pass` (or G5 `checklist`) while', 'is `pass` while'),
+        '(or G5 `checklist`) while',
+    ),
+    (
         'test-report freshness (#131): a leftover report may count',
         lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", '`reportMtime > runStartedAt`', 'a report exists'),
         "does not state '`reportMtime > runStartedAt`'",
@@ -1097,7 +1362,7 @@ CASES = [
     ),
     (
         "test-report freshness (#131): one nature's entry may pass the gate",
-        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", "nature's entry `pass`**", 'entry `pass`**'),
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", "needs every nature's entry `pass`**", "needs one nature's entry `pass`**"),
         "needs every nature's entry",
     ),
     (
@@ -1122,7 +1387,7 @@ CASES = [
     ),
     (
         'test-report freshness (#131): the reconcile row is gone',
-        lambda r: mutate(r / "docs" / "state-file.md", '| a G5/G6 `pass` with a `testReports[G]` nature entry', '| a G5/G6 `pass` with an entry'),
+        lambda r: mutate(r / "docs" / "state-file.md", '| a G5/G6 `pass` or `checklist` with a `testReports[G]` nature entry', '| a G5/G6 `pass` with an entry'),
         'resume reconcile has no testReports row',
     ),
     (
@@ -1266,8 +1531,8 @@ CASES = [
     (
         "cross-artifact (#110): the G5 gate row moves it to the on-failure cell",
         lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md",
-                         "(Green) + cross-artifact check `clear` or `n/a` | build-fixer",
-                         "(Green) | build-fixer, cross-artifact check `clear` or `n/a`"),
+                         "`checklist` + cross-artifact check `clear` or `n/a` | build-fixer",
+                         "`checklist` | build-fixer, cross-artifact check `clear` or `n/a`"),
         "G5 row does not require the cross-artifact check",
     ),
     (
