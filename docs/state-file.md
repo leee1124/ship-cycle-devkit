@@ -149,6 +149,7 @@ the mechanics that only matter when something unusual happens to its name or its
               "tree": "<tree id the re-run ran on>",
               "revert": "git apply -R <scratch>/change.patch · tree back to <pre-change tree id>",
               "at": "<iso>" }],
+  "criteria": [{ "id": "C1", "text": "<exact text>", "source": "g1" }],
   "rulings": [{ "id": "R1", "at": "<iso>", "kind": "test-vs-design",
                 "test": "src/test/RateLimitTest.java:42", "design": "docs/design.md:17",
                 "criteria": [{ "id": "<criterion id>", "text": "<exact text>" }],
@@ -359,6 +360,12 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/docs/red-gate.md`.
 append-only, one entry per test-vs-design ruling: `id`, `at`, `kind`, the `test` and the design clause as
 `path:line`, the `ruling` (`design` or `test`), `by` (`orchestrator` or `user`), `reason` and the `tree`.
 Absent on a cycle started before 0.3.35. Rules: §sc-implement — A test that contradicts the design.
+Criterion ids are `C<n>`, unique within the cycle, assigned in recording order, never renumbered or reused.
+Editing a criterion keeps its id and changes `text`, making the snapshot stale; removed ids stay retired.
+`source` is `g1` or `design-derived`. Rulings' `criteria[].id` refer to `state.criteria[].id`.
+Legacy state with criteria without ids (or no `criteria` field): resume reconcile assigns ids once
+in recorded order and writes a reconcile entry. Until then, no ruling tracing to criteria may be reused:
+treat the criterion as missing → new ruling with `supersedes`.
 Each ruling snapshots every traced G1 criterion in `criteria` as `{ "id": "<criterion id>",
 "text": "<exact text>" }`; use `[]` when none. G1 criteria live in state, excluded by Tree identity.
 Reuse requires every snapshot text to equal that criterion's current text in state, matched by `id`.

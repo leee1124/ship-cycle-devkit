@@ -60,6 +60,7 @@ expensive outcome. This stage ends when the user accepts a design direction — 
 ## Gate G1 (to advance to `sc-design`)
 - Acceptance criteria are stated **verifiably**, and the user has agreed the direction **and the route
   plan**, its model and effort rows included — one confirmation for both, not two.
+- Record criteria as `state.criteria` entries with ids `C<n>` and `source: "g1"`.
 - Record the agreed problem + acceptance criteria in this cycle's state file
   (`.claude/ship-cycle/<branch-slug>.json`), the route plan as `state.route` with its `confirmedAt` and
   `basis` (the current `size`, `risk` and `nature`), and a `route` / `confirmed` row in the gate log; set

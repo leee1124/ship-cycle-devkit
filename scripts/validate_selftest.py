@@ -1311,6 +1311,26 @@ CASES = [
         '(or G5 `checklist`) while',
     ),
     (
+        "B1 r4 (state shape)",
+        lambda r: mutate(r / "docs/state-file.md", '"criteria": [{ "id": "C1", "text": "<exact text>", "source": "g1" }],', "round-4 requirement removed"),
+        '"criteria": [{ "id": "C1", "text": "<exact text>", "source": "g1" }],',
+    ),
+    (
+        "B1 r4 (legacy rule)",
+        lambda r: mutate(r / "docs/state-file.md", 'Legacy state with criteria without ids (or no `criteria` field): resume reconcile assigns ids once', "round-4 requirement removed"),
+        'Legacy state with criteria without ids (or no `criteria` field): resume reconcile assigns ids once',
+    ),
+    (
+        "B1 r4 (G1 producer)",
+        lambda r: mutate(r / "skills/sc-brainstorm/SKILL.md", '- Record criteria as `state.criteria` entries with ids `C<n>` and `source: "g1"`.', "round-4 requirement removed"),
+        '- Record criteria as `state.criteria` entries with ids `C<n>` and `source: "g1"`.',
+    ),
+    (
+        "B1 r4 (design producer)",
+        lambda r: mutate(r / "skills/sc-design/SKILL.md", 'Append to `state.criteria` with the next unused `C<n>` id and `source: "design-derived"`; keep existing ids.', "round-4 requirement removed"),
+        'Append to `state.criteria` with the next unused `C<n>` id and `source: "design-derived"`; keep existing ids.',
+    ),
+    (
         'B1 r3 (H1 snapshot shape)',
         lambda r: mutate(r / "docs/state-file.md", '"criteria": [{ "id": "<criterion id>", "text": "<exact text>" }],', "round-3 requirement removed"),
         '"criteria": [{ "id": "<criterion id>", "text": "<exact text>" }],',

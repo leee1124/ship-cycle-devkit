@@ -2935,6 +2935,18 @@ B1_TOKENS += (
     (Path('skills/ship-cycle/SKILL.md'), 'Sibling-guard origins derive `closableBy: "agent"` unconditionally; enumeration is required for `passed`.'),
 )
 
+B1_TOKENS += (
+    (Path('docs/state-file.md'), '"criteria": [{ "id": "C1", "text": "<exact text>", "source": "g1" }],'),
+    (Path('docs/state-file.md'), 'Criterion ids are `C<n>`, unique within the cycle, assigned in recording order, never renumbered or reused.'),
+    (Path('docs/state-file.md'), 'Editing a criterion keeps its id and changes `text`, making the snapshot stale; removed ids stay retired.'),
+    (Path('docs/state-file.md'), "`source` is `g1` or `design-derived`. Rulings' `criteria[].id` refer to `state.criteria[].id`."),
+    (Path('docs/state-file.md'), 'Legacy state with criteria without ids (or no `criteria` field): resume reconcile assigns ids once'),
+    (Path('docs/state-file.md'), 'in recorded order and writes a reconcile entry. Until then, no ruling tracing to criteria may be reused:'),
+    (Path('docs/state-file.md'), 'treat the criterion as missing → new ruling with `supersedes`.'),
+    (Path('skills/sc-brainstorm/SKILL.md'), '- Record criteria as `state.criteria` entries with ids `C<n>` and `source: "g1"`.'),
+    (Path('skills/sc-design/SKILL.md'), 'Append to `state.criteria` with the next unused `C<n>` id and `source: "design-derived"`; keep existing ids.'),
+)
+
 RULING_KEYS = ("id", "at", "kind", "test", "design", "ruling", "by", "reason", "tree", "supersedes", "criteria")
 SIBLING_KEYS = ("at", "gate", "baseSha", "host", "outcome", "siblings")
 SIBLING_ENTRY_KEYS = ("pr", "state", "guardFiles", "overlap", "outcome")
