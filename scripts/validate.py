@@ -1102,6 +1102,78 @@ def check_merge_authority(root: Path, f: Findings) -> None:
         f.error(shown(Path("commands/status.md")), "does not show mergeAuthority")
 
 
+TEST_REPORT_TOKENS = ("**A test report counts only if this run wrote it", "**gate owner**",
+                      "is not a gate run", "exit status alone is allowed only for a runner that has none",
+                      "**No agent writes to that tree while the run is in flight**", "Delete or rotate the report",
+                      "`runStartedAt`", "`treeBefore`", "`reportMtime > runStartedAt`", "oldest report file read",
+                      "build cache is not a run", "every test id the cycle adds", "executed (not skipped)",
+                      "It is cumulative, not per round", "`state.baseline.unrunnableHere`", "go to `deferred`",
+                      "require it to equal `treeBefore`", "`undetermined`, never `pass`",
+                      "does not count against `loops[G]`", "An `undetermined` again after the run was fixed is a finding",
+                      "neither is a CI run", "(this stage's orchestrator)", "dispatch nobody onto it",
+                      "Report and rotation paths must be ignored or outside the repo", "a deferred id never counts as Green",
+                      "`review-only (ci-deferred)`", "a nature G4 verified by execution", "all with one `treeAfter`",
+                      "makes the gate `checklist`", "never `pass`, for G5 and G6 alike", "`state.testReports[<gate>][<nature>]`",
+                      "**A G5/G6 `pass` needs every nature's entry", "`gateTrees[<gate>]` is set to that `treeAfter`")
+TEST_REPORT_KEYS = ("result", "report", "runStartedAt", "reportMtime", "treeBefore", "treeAfter", "newTests",
+                    "method", "missing", "deferred")
+
+
+def _paragraph(text: str, head: str) -> str:
+    """The blank-line-bounded paragraph that starts with `head`, or ''."""
+    i = text.find(head)
+    if i < 0:
+        return ""
+    j = text.find("\n\n", i)
+    return text[i:] if j < 0 else text[i:j]
+
+
+def check_test_report_freshness(root: Path, f: Findings) -> None:
+    """#131: a G5/G6 test-result report counts only if this run wrote it and it holds the cycle's tests.
+
+    Guards the sc-implement rule (gate owner measures; fresh report; the cycle's new test ids executed;
+    tree unchanged during the run; per-nature entries gate the pass), the documented `testReports` state
+    field with producer and consumers, its resume-reconcile row and its `/status` line.
+    """
+    impl = root / SKILLS_DIR / "sc-implement" / "SKILL.md"
+    if impl.is_file():
+        text = read(impl)
+        m = re.search(r"\*\*A test report counts only if this run wrote it(.*?)(?=^- \*\*|^## |\Z)", text, re.M | re.S)
+        body = " ".join(("**A test report counts only if this run wrote it" + (m.group(1) if m else "")).split())
+        for token in TEST_REPORT_TOKENS:
+            if token not in body:
+                f.error(shown(impl.relative_to(root)), f"test-report freshness rule does not state {token!r}")
+        if not re.search(r"Record `gates\.G5/G6/G7/G7b.*?`state\.testReports` with G5 and G6", text, re.S):
+            f.error(shown(impl.relative_to(root)), "the G5/G6 record line does not write state.testReports")
+    shape = root / STATE_SHAPE_DOC
+    if shape.is_file():
+        text = read(shape)
+        blocks = re.findall(r"```json\n(.*?)\n```", text, re.S)
+        try:
+            entry = ((json.loads(blocks[0]).get("testReports") or {}).get("G5") or {}) if blocks else {}
+            entries = [v for v in entry.values() if isinstance(v, dict)]
+        except (json.JSONDecodeError, AttributeError):
+            entries = []
+        if not entries or any(k not in e for e in entries for k in TEST_REPORT_KEYS) \
+                or not any(isinstance(v, str) and v.startswith("n/a: ") for v in entry.values()):
+            f.error(shown(STATE_SHAPE_DOC), "state shape has no valid per-nature 'testReports.G5' ("
+                    + ", ".join(TEST_REPORT_KEYS) + ", plus an n/a nature)")
+        para = " ".join(_paragraph(text, "`testReports` (written by sc-implement").split())
+        for token in ("read by sc-implement", "resume reconcile", "`/status`", "`reportMtime ≤ runStartedAt`",
+                      "`missing` is non-empty", "`treeBefore ≠ treeAfter`", "equal to `gateTrees[G]`",
+                      "needs every nature's entry", "`undetermined` when", "never Green"):
+            if token not in para:
+                f.error(shown(STATE_SHAPE_DOC), f"testReports paragraph does not state {token!r}")
+        if not re.search(r"^\| a G5/G6 `pass` with a `testReports\[G\]` nature entry.*a nature in `state\.nature` with no entry.*"
+                         r"with no `testReports` key at all \|.*\| clear the gate and continue at `sc-implement`; "
+                         r"only a wholly absent `testReports` key is report only \|$", text, re.M):
+            f.error(shown(STATE_SHAPE_DOC), "resume reconcile has no testReports row")
+    status = root / "commands" / "status.md"
+    if status.is_file() and not all(s in read(status) for s in ("**Test reports** from `testReports`", "Print any `undetermined` loudly, flag an entry whose",
+                                                                    "when `gates[G]` is `pass`")):
+        f.error(shown(Path("commands/status.md")), "does not show testReports")
+
+
 DESIGN_DELTA_TOKENS = ("design.r<n>.md", "finished critic report", "Every round after the first",
                        "are not to be", "user's own turn", "`decisionQuestions`", "`withdrawn`",
                        "against the unchanged ones", "more than 40%", "--numstat", "Same model and effort",
@@ -2602,6 +2674,7 @@ def main(argv: list[str]) -> int:
     check_claim_evidence(root, f)
     check_cross_artifact(root, f)
     check_merge_authority(root, f)
+    check_test_report_freshness(root, f)
     check_skill_frontmatter(root, f)
     check_example_coverage(root, f)
     check_example_release_smoke(root, f)

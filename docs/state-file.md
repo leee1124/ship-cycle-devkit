@@ -54,6 +54,13 @@ the mechanics that only matter when something unusual happens to its name or its
                              "report": "apps/backend/build/reports/jacoco/test/jacocoTestReport.xml",
                              "format": "jacoco", "runStartedAt": "<iso>", "reportMtime": "<iso>" },
                 "web": "n/a: no coverage config" },
+  "testReports": { "G5": { "backend": { "result": "pass", "report": "build/test-results/test/TEST-*.xml",
+                                       "runStartedAt": "<iso>", "reportMtime": "<iso, oldest report file read>",
+                                       "treeBefore": "<tree id>", "treeAfter": "<tree id, equal to gateTrees.G5>",
+                                       "newTests": ["OrderServiceTest#rejectsForeignOwner"], "method": null,
+                                       "missing": [], "deferred": [] },
+                           "web": "n/a: G4 verified by execution, no test run",
+                           "wearable": "deferred: wearUiTests unrunnableHere" } },
   "releaseSmoke": { "mobile": { "result": "pass", "tree": "<tree id, equal to gateTrees.G9>",
                                  "artifact": "<path> sha256:<digest> (release variant)",
                                  "installed": "<installed path> sha256:<digest> | versionCode <n>",
@@ -234,6 +241,20 @@ their grep `terms`, the `scope` grepped, every `hit` with `where` (`path:line`),
 trigger did not apply). G2/G3, G5 and G10 need their stage's latest entry, on the tree the gate passes on, to
 be `clear` or `n/a: <reason>`; no entry is not a pass. Each run also writes a `cross-artifact` gate-log row. Rules:
 `${CLAUDE_PLUGIN_ROOT}/docs/cross-artifact-check.md`. Absent on a cycle started before 0.3.25.
+
+`testReports` (written by sc-implement, the gate owner, for every G5/G6 gate run; read by sc-implement
+when it sets `gates.G5`/`G6`, by the resume reconcile, and by `/status`) holds one entry per gate and per
+nature: `result` (that gate's verdict for the nature: `pass`, `fail` or `undetermined`), `report` (path or
+glob; `null` only for a runner with no machine-readable report), `runStartedAt`, `reportMtime` (the oldest
+report file read; `null` with no report), `treeBefore`, `treeAfter`, `newTests` (every test id the cycle's
+diff adds against the base), `method` (how ids were mapped or listed, when not the report's own case ids),
+`missing` (in `newTests`, not executed in the report) and `deferred` (in a `baseline.unrunnableHere` suite;
+never Green). A nature G4 verified by execution holds `"n/a: <reason>"`; a nature whose suites are all
+unrunnable here holds `"deferred: <suite> unrunnableHere"`, which makes that gate `checklist`, never `pass`. `result` is `undetermined`
+when no report was written, `reportMtime ≤ runStartedAt`, `missing` is non-empty, either tree id is empty,
+or `treeBefore ≠ treeAfter`. A G5/G6 `pass` needs every nature's entry `pass` or `n/a`, with one
+`treeAfter`, equal to `gateTrees[G]`. Absent on a cycle started before 0.3.32. Rules: §sc-implement — A test
+report counts only if this run wrote it.
 
 `mergeAuthority` (written by sc-ship when the user's own words grant a standing merge authorization; read
 by sc-ship at G12 and its pre-merge re-check, and by `/status`) holds `scope` (`cycle` or `session`) and
@@ -422,6 +443,7 @@ compares worktree evidence with it and with `gates`:
 | commits since the base (`git log <base>..HEAD`) | code committed while the recorded stage is before `sc-tdd` (not on a design-only route, whose commits are design docs); a G4/G5 `pass` with no change at all | report; clear a pass that lost its evidence |
 | test files in the diff vs the base | **tests exist but G4 not recorded** | continue at `sc-tdd`, which confirms Red (against the base if code is already there) before recording G4 |
 | a recorded `pass` whose other evidence is gone — a missing artifact path, coverage report or test file | the gate and what vanished | clear the gate; continue at its owner |
+| a G5/G6 `pass` with a `testReports[G]` nature entry that is not `pass` or `n/a: <reason>`, a nature in `state.nature` with no entry, or a `treeAfter` that differs from `gateTrees[G]` — while `testReports` exists; or with no `testReports` key at all | a pass on a stale, raced or missing test report; no key at all (a cycle started before 0.3.32 has none) | clear the gate and continue at `sc-implement`; only a wholly absent `testReports` key is report only |
 | a gate recorded `pass` for a stage **after** the recorded stage (G8 `pass` while it reads `sc-tdd`) | a pass the pipeline could not have produced yet | clear the gate |
 | subagents running when the session died — the recorded stage, `bakeOff` candidates without a `docPath`, `reviewJobs` still `running`/`launching`, a wave check whose barrier qualifies — `route.waveCheck` is `"run"`, a later wave exists, the `waveBarriers` entry is `tier` `L` and not superseded, and no `waveReviews` entry has that barrier's `tree` | their output is lost: partial files are evidence to inspect, not results | their stage is not done; a review job is polled, never relaunched (`/resume` step 6); a wave check is rerun — cheap and idempotent |
 

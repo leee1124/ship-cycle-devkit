@@ -237,6 +237,46 @@ compare against a working example, then one hypothesis with evidence and one min
   the same way. Run build/test as their **own** step, check `$?`, then read the report. `set -o pipefail`
   alone does **not** rescue a `grep`-in-the-pipe check — `grep` exits `1` on no match, so a *passing* build
   turns false-RED; drop the pipe, don't just add pipefail. (§core 2.)
+- **A test report counts only if this run wrote it and it holds the cycle's tests (G5/G6).** The coverage
+  staleness rule above applies to the test-result report (surefire/JUnit XML, runner JSON) too: a report
+  left by an earlier round has been read as "all passed" while the real run failed, and a run racing an
+  implementer's edits describes neither tree. The **gate owner** (this stage's orchestrator) runs and
+  measures every G5/G6 gate run itself, per nature in `state.nature`; an implementer's own run or reported
+  exit code is not a gate run, and neither is a CI run (the code stays uncommitted until sc-ship; CI
+  results belong to sc-ship's pre-merge re-check). Where the runner can write a machine-readable report,
+  the gate reads it; exit status alone is allowed only for a runner that has none (then `report: null`,
+  `reportMtime: null`). One run may write both the G5 and the G6 entry.
+  1. **No agent writes to that tree while the run is in flight**: start only after every implementer on it
+     has reported (Tier L: after the last wave's barrier), and dispatch nobody onto it, not even for the
+     next red test, until the run ends.
+  2. Delete or rotate the report, then record `runStartedAt` and the tree identity `treeBefore`
+     (`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Tree identity). Report and rotation paths must be
+     ignored or outside the repo; if they are not, add the ignore first.
+  3. Run. Require a report (for a runner that writes one) and `reportMtime > runStartedAt`, where
+     `reportMtime` is the oldest report file read. A result restored from a build cache is not a run:
+     force the tests to execute.
+  4. Require every test id the cycle adds to be in the report and executed (not skipped): every test case
+     the cycle's diff adds against the base, minus deleted ones. It is cumulative, not per round, so a
+     re-run cannot empty the list and an earlier round's test cannot drop out. An id is the report's own
+     (JUnit `classname` + `name`, pytest node id); where the diff cannot be mapped to case ids, use the
+     file or class and record the `method`. With no report, the ids come from the runner's own listing
+     (e.g. its collect/list mode), recorded as the `method`, or the result is undetermined. Ids in a suite
+     in `state.baseline.unrunnableHere` (inherited included) go to `deferred`, not `missing`: a deferred id
+     never counts as Green, and its criteria go to `review-only (ci-deferred)` as the G6 bullet above says.
+     A nature whose suites are all unrunnable here writes `"deferred: <suite> unrunnableHere"` instead of
+     an entry; that gate is then `checklist`, never `pass`, for G5 and G6 alike.
+  5. Take the tree identity again (`treeAfter`) and require it to equal `treeBefore`. A run that itself
+     writes non-ignored files changes it every time: that is a finding about the run (ignore its output
+     paths), not a code failure.
+  If any step fails, the result is `undetermined`, never `pass` (the three-state rule below): paste which
+  step failed, fix the run, re-run. That first re-run does not count against `loops[G]`; it withholds a
+  result, it is not a failed attempt. An `undetermined` again after the run was fixed is a finding (below)
+  and counts. An entry's `result` is that gate's verdict for the nature (G6 diffs against
+  `state.baseline`). Record each run in `state.testReports[<gate>][<nature>]`.
+  **A G5/G6 `pass` needs every nature's entry `pass`** or `"n/a: <reason>"` (a nature G4 verified by
+  execution, with no test run), all with one `treeAfter`; on a pass, `gateTrees[<gate>]` is set to that
+  `treeAfter`. A `"deferred: …"` entry makes the gate `checklist` (it goes on the pre-merge manual gate,
+  §sc-ship G12), with `gateTrees[<gate>]` set the same way.
 - **No false-red either: a check that errored is not a failing result.** The opposite polarity of the
   above, and the more expensive one, because it sends you to fix code that was already correct. When the
   probe itself fails to run — a stale handle, a driver that died, a helper that raised before reaching the
@@ -314,7 +354,8 @@ compare against a working example, then one hypothesis with evidence and one min
   better move is usually neither: if the fix will rewrite what the reviewer is reading, that job is
   **superseded** — cancel it, release the freeze, and re-launch against the fixed head (§sc-review).
 - Record `gates.G5/G6/G7/G7b = <each gate's own result>` in state, each with `state.gateTrees[G]` = the
-  tree identity it ran on (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Tree identity), and
+  tree identity it ran on (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Tree identity),
+  `state.testReports` with G5 and G6 (§A test report counts only if this run wrote it), and
   `state.coverage` with G6.
 
 ## Model routing

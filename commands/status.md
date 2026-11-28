@@ -90,6 +90,10 @@ Otherwise parse the JSON and print a compact, scannable status report:
 - **Coverage** from `coverage`, per nature: `result`, `percent` against `floor`, or the n/a string as
   written. Print any `undetermined` loudly with its `error`/`reason` (ci-deferred → G6 `checklist`), and flag an
   entry — or a `baseline.coverage` one — whose `reportMtime ≤ runStartedAt` as stale.
+- **Test reports** from `testReports`, per gate and nature: `result`, `missing` and `deferred` counts, or
+  the n/a / deferred string as written. Print any `undetermined` loudly, flag an entry whose
+  `reportMtime ≤ runStartedAt` as stale, and, when `gates[G]` is `pass`, one whose `treeAfter` differs from
+  `gateTrees[G]`.
 - **Release smoke** from `releaseSmoke`, per nature: `result`, each flow, any `deferred` parts, or the `n/a`
   string as written. Print a deferral loudly — it owes a pre-merge manual-gate item, never a pass — and flag
   an entry whose `tree` differs from `gateTrees.G9` as stale.
