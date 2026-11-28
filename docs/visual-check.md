@@ -13,10 +13,15 @@ dark.
 
 **Who writes `state.visualCheck[<nature>]`**: sc-implement, for every nature in `state.nature` — the loop
 outcome for a UI nature, `"n/a"` for any other. Only the **top-level session that talks to the user** may
-write `owner-confirmed`, and only when `state.route.ownerPresent === true` — absent or `false` fails closed;
+write `owner-confirmed`, normally only when
+`state.route.ownerPresent === true` — absent or `false` fails closed;
 a subagent writes `agent-captured` at most. When the nature grows to include a UI nature, re-ask the owner
 whether they will watch (or set `ownerPresent: false`). `writtenBy` is **advisory only** — a field anyone
 can write; it is not proof. The proof is checked at G11 (Visual evidence below).
+
+Writer exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level
+user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact;
+profile, staleness and restore rules still apply.
 
 <!-- visual-loop-rule -->
 ## Live visual loop (inside sc-implement)
@@ -37,6 +42,14 @@ can write; it is not proof. The proof is checked at G11 (Visual evidence below).
    Read-back covers only the saved values in `deviceRestore`.
    A differing read-back is `restored:"mismatch: <key>"`, never `restored:true`;
    report it to the user and add a pre-merge manual-gate item. Only equal read-backs allow true.
+   Async mockups: labelled variants the owner answers from count as the loop's 2–3 prototypes.
+   Record `state.visualCheck[<nature>].result: "owner-confirmed"` with the answer's user turn as evidence
+   in `state.visualCheck[<nature>].owner`, even though the owner was absent when the variants were made.
+   Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level
+   user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact;
+   profile, staleness and restore rules still apply.
+   The usual profile, staleness and cleanup checks still apply.
+
 3. **Ask in plain words what to look at**: the screen, how to reach the state, the one thing that changed,
    the accessibility-floor checks below. Not "does it look good?".
 4. **Iterate without re-entering sc-review — before the first sc-review only.** A tweak is

@@ -1579,7 +1579,7 @@ def check_visual_check(root: Path, f: Findings) -> None:
             for token in tokens:
                 if token not in body:
                     f.error(shown(VISUAL_DOC), f"{name} block does not state {token!r}")
-        intro = _flat(text.split("<!-- visual-loop-rule -->")[0])
+        intro = _flat(text.split("<!-- visual-loop-rule -->", 1)[0])
         for token in VISUAL_WRITER_TOKENS:
             if token not in intro:
                 f.error(shown(VISUAL_DOC), f"writer rule does not state {token!r}")
@@ -3146,6 +3146,200 @@ def check_b2_rules(root: Path, f: Findings) -> None:
             f.error(shown(OVERLAY_SCHEMA), f"{label} kind enum changed")
 
 
+# 0.3.37 (#128 #129 #130): flags, owner decisions and budget.
+B3_TOKENS = (
+    (Path('skills/sc-ship/SKILL.md'), "when its deferred check is a qualifying flag-on ledger item recorded in the ledger in this PR's diff (`deferred-until-flag-on`), or its item is on the pre-merge manual gate with its reason (required for every other deferral, including a `deferred` release smoke)"),
+    (Path('skills/ship-cycle/SKILL.md'), "when its deferred check is a qualifying flag-on ledger item recorded in the ledger in this PR's diff (`deferred-until-flag-on`), or its item is on the pre-merge manual gate with its reason (required for every other deferral, including a `deferred` release smoke)"),
+
+    (Path('skills/sc-ship/SKILL.md'), "Manual-gate exception: a ledger item is excluded from this PR's pre-merge manual gate rules; it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the manual gate as before."),
+    (Path('skills/sc-design/SKILL.md'), 'Each decision-delta reopen round increments the design gate in `state.loops` by one, like any other round.'),
+    (Path('skills/sc-design/SKILL.md'), 'At the one loop cap, continuing requires a loop-cap extension in `pendingDecisions`; no separate counter.'),
+    (Path('skills/sc-design/SKILL.md'), 'A decision-delta reopen is exempt from both the >40% and post-G3 re-entry full-round triggers;'),
+    (Path('skills/sc-design/SKILL.md'), 'it reads only changed sections and cited lines.'),
+    (Path('docs/state-file.md'), 'The cap also counts each decision-delta reopen round. A clear means the'),
+    (Path('skills/sc-ship/SKILL.md'), 'Ledger items are never deleted or renumbered.'),
+    (Path('skills/sc-ship/SKILL.md'), 'At G12 of every PR touching a flag ledger, and always on the flip PR, compare it with the base branch copy.'),
+    (Path('skills/sc-ship/SKILL.md'), 'Every base item id must still exist with the same `item`; missing or rewritten items fail G12.'),
+    (Path('skills/sc-ship/SKILL.md'), 'Only open→passed (with evidence) or open→waived (user\'s own words, `by:"user"`) may change status.'),
+    (Path('skills/sc-ship/SKILL.md'), 'Any other status transition fails G12; unchanged statuses are allowed.'),
+    (Path('docs/state-file.md'), 'Ledger items are never deleted or renumbered.'),
+    (Path('docs/state-file.md'), 'At G12 of every PR touching a flag ledger, and always on the flip PR, compare it with the base branch copy.'),
+    (Path('docs/state-file.md'), 'Every base item id must still exist with the same `item`; missing or rewritten items fail G12.'),
+    (Path('docs/state-file.md'), 'Only open→passed (with evidence) or open→waived (user\'s own words, `by:"user"`) may change status.'),
+    (Path('docs/state-file.md'), 'Any other status transition fails G12; unchanged statuses are allowed.'),
+    (Path('skills/sc-ship/SKILL.md'), 'a passing test/build/QA log, or a qualifying flag ledger item below.'),
+    (Path('skills/sc-ship/SKILL.md'), 'Zero claims without evidence except `deferred-until-flag-on`; other unproven claims loop back.'),
+    (Path('skills/sc-ship/SKILL.md'), '- **deferred-until-flag-on** — a qualifying ledger obligation; proves no execution or verification.'),
+    (Path('docs/visual-check.md'), 'write `owner-confirmed`, normally only when'),
+    (Path('docs/visual-check.md'), "Writer exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn"),
+    (Path('docs/visual-check.md'), "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn"),
+    (Path('skills/sc-ship/SKILL.md'), '(state, data, navigation) still needs a test or QA log. Normally accept `owner-confirmed` only when'),
+    (Path('skills/sc-ship/SKILL.md'), "Acceptance exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn"),
+    (Path('skills/sc-ship/SKILL.md'), "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn"),
+    (Path('skills/ship-cycle/SKILL.md'), "`ownerPresent` true (owner-confirmed on a profile; otherwise the pre-merge manual gate), except: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact; profile, staleness and restore rules still apply."),
+    (Path('docs/state-file.md'), '"offEqualsBase": { "<flag>": { "result": "pass",'),
+    (Path('docs/state-file.md'), '"baseSha": "<base commit>", "tree": "<tree id, equal to gateTrees.G9>" } },'),
+    (Path('docs/state-file.md'), 'It is a map keyed by flag: `{ "<flag>": { result, evidence, baseSha, tree } }`.'),
+    (Path('docs/state-file.md'), 'Each `state.offEqualsBase[<flag>].result` is `pass`, `fail` or `degrade`.'),
+    (Path('docs/state-file.md'), "Aggregate evidence within each flag's entry; never overwrite an earlier failure with a pass."),
+    (Path('docs/state-file.md'), '`offEqualsBase[<flag>].tree`'),
+    (Path('skills/sc-qa/SKILL.md'), 'Write `state.offEqualsBase[<flag>]: { result, evidence, baseSha, tree }`; `tree` equals `gateTrees.G9`.'),
+    (Path('skills/sc-qa/SKILL.md'), '`state.offEqualsBase[<flag>].evidence`'),
+    (Path('commands/status.md'), "Read each flag's own `state.offEqualsBase[<flag>]` entry; no entry or stale evidence is `pending`."),
+    (Path('commands/status.md'), 'Count every ledger item whose `status` is `open`.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'Only when overlay `budget` is set, show budget lines, the lens-merge map and the estimate at G1.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'With no `budget`, G1 is unchanged. Cap-extension questions still state an estimate or `unknown`.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'only with overlay `budget`: budget values, lens merge and design/review round estimates shown (§Budget routing)'),
+    (Path('docs/visual-check.md'), "Writer exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact; profile, staleness and restore rules still apply."),
+    (Path('docs/visual-check.md'), "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact; profile, staleness and restore rules still apply."),
+    (Path('skills/sc-ship/SKILL.md'), "Acceptance exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact; profile, staleness and restore rules still apply."),
+    (Path('skills/sc-ship/SKILL.md'), "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact; profile, staleness and restore rules still apply."),
+    (Path('skills/sc-ship/SKILL.md'), 'Record a ledger waiver verbatim in that item\'s `evidence`, with `by: "user"`.'),
+    (Path('skills/sc-ship/SKILL.md'), "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn"),
+    (Path('skills/sc-review/SKILL.md'), 'The budget merge above overrides one-agent-per-lens dispatch; every named checklist still runs.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'Async mockup answers follow visual-check.md step 2, including its exception to prior `ownerPresent: false`.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'For owner agreement, the recorded default is the async exception; it cannot waive a failing check.'),
+    (Path('docs/state-file.md'), '"offEqualsBase": { "<flag>": { "result": "pass", "evidence": "<screenshot or render diff>",'),
+    (Path('docs/state-file.md'), '"baseSha": "<base commit>", "tree": "<tree id, equal to gateTrees.G9>" } },'),
+    (Path('docs/state-file.md'), '"flagFlip": "<flag>",'),
+    (Path('docs/state-file.md'), '"pendingDecisions": [{ "id": "D1", "question": "<owner question>", "options": ["<option>"],'),
+    (Path('docs/state-file.md'), '"default": "<option>", "artifact": "<options file, including mockups>",'),
+    (Path('docs/state-file.md'), '"askedAt": "<iso>", "gate": "G1", "answeredAt": null, "answer": null, "by": null }],'),
+    (Path('docs/state-file.md'), '"budget": { "maxLensAgents": 3, "maxConcurrentAgents": 2,'),
+    (Path('docs/state-file.md'), '"deltaReReview": "high-only", "reReviewTier": "by-severity" },'),
+    (Path('docs/state-file.md'), '`offEqualsBase` (written by sc-qa; read by G9, resume and `/status`) records the OFF-path comparison.'),
+    (Path('docs/state-file.md'), 'It is a map keyed by flag: `{ "<flag>": { result, evidence, baseSha, tree } }`.'),
+    (Path('docs/state-file.md'), '`evidence` is the screenshot or render diff; `baseSha` is the compared base commit; `tree` is the QA tree.'),
+    (Path('docs/state-file.md'), 'Every flagged nature must pass for `pass`; any difference wins as `fail`, else any cannot-run is `degrade`.'),
+    (Path('docs/state-file.md'), "Aggregate evidence within each flag's entry; never overwrite an earlier failure with a pass."),
+    (Path('docs/state-file.md'), '`flagFlip` (written by sc-brainstorm at G1; read by sc-ship at G12) is `state.flagFlip: "<flag>"`.'),
+    (Path('docs/state-file.md'), "It marks a diff changing that flag's default to ON; G12 reads its committed ledger."),
+    (Path('docs/state-file.md'), '`pendingDecisions` (written by the orchestrator; read by sc-design, sc-ship, resume and `/status`)'),
+    (Path('docs/state-file.md'), 'records `id: "D<n>"`, `question`, `options`, `default`, `artifact`, `askedAt`, `gate`,'),
+    (Path('docs/state-file.md'), '`answeredAt: null`, `answer: null`, `by: null`; `artifact` is the file holding options, mockups included.'),
+    (Path('docs/state-file.md'), 'Answers live only at `state.pendingDecisions[].answer`, with `answeredAt` and `by: "user"` on that entry.'),
+    (Path('docs/state-file.md'), 'An entry is pending while `answeredAt` is null; resume keeps every entry as is.'),
+    (Path('docs/state-file.md'), '`budget` (written by the orchestrator at PREFLIGHT; read by routing, sc-review and stage dispatch)'),
+    (Path('docs/state-file.md'), 'copies only supplied overlay values into `state.budget`: `maxLensAgents`, `maxConcurrentAgents`,'),
+    (Path('docs/state-file.md'), "`deltaReReview` and `reReviewTier`; absent keys keep today's behaviour. Show these values at G1."),
+    (Path('docs/state-file.md'), 'Later edits are route changes: append a `route` log row; raising a cap is cost growth, lowering is not.'),
+    (Path('docs/state-file.md'), 'The flag ledger is a committed JSON array at `changeNature[].flagged.ledger`, repo-relative;'),
+    (Path('docs/state-file.md'), 'default `.claude/ship-cycle/flags/<flag>.json`. It survives PRs; branch state is deleted at G13.'),
+    (Path('docs/state-file.md'), 'Each ledger item is `{ id: "F<n>", item, from: "<PR or branch>", addedAt,'),
+    (Path('docs/state-file.md'), 'status: "open"|"passed"|"waived", evidence, by }`. Ids are unique in the ledger and never reused.'),
+    (Path('docs/state-file.md'), 'The exact ledger result path is `[<item index>].status`; this is not a branch-state field.'),
+    (Path('docs/state-file.md'), '| stale `offEqualsBase[<flag>].tree` vs `gateTrees.G9` | stale OFF evidence | clear it and G9; never reuse |'),
+    (Path('docs/state-file.md'), '| `pendingDecisions` on resume | owner answers pending or recorded | keep every entry as is |'),
+    (Path('docs/state-file.md'), 'Clearing G9 also clears `state.offEqualsBase`, for every result, including `fail` and `degrade`.'),
+    (Path('skills/sc-qa/SKILL.md'), 'Every PR touching a flagged nature runs an `offEqualsBase` step, including Tier S and routed QA skips.'),
+    (Path('skills/sc-qa/SKILL.md'), 'Compare the flag-OFF build or render against the base commit using a screenshot or render diff.'),
+    (Path('skills/sc-qa/SKILL.md'), 'Write `state.offEqualsBase[<flag>]: { result, evidence, baseSha, tree }`; `tree` equals `gateTrees.G9`.'),
+    (Path('skills/sc-qa/SKILL.md'), 'Identical is part of G9 `pass`; a difference makes G9 `fail`.'),
+    (Path('skills/sc-qa/SKILL.md'), 'Cannot run makes G9 `degrade` with a pre-merge manual-gate item, unless any check failed: `fail` wins.'),
+    (Path('skills/sc-qa/SKILL.md'), 'Every flagged comparison must be identical for pass; record all evidence in `state.offEqualsBase[<flag>].evidence`.'),
+    (Path('skills/sc-qa/SKILL.md'), 'Clearing G9 clears this result; a stale `tree` is never reused.'),
+    (Path('skills/sc-review/SKILL.md'), 'The cold checklist includes the fixed check **"OFF path unchanged?"** on every PR of a flagged nature.'),
+    (Path('skills/sc-review/SKILL.md'), 'When effective lenses exceed `state.budget.maxLensAgents`, merge them into fewer agents with named checklists.'),
+    (Path('skills/sc-review/SKILL.md'), 'Security, data integrity, a11y for UI and cold floors stay as checklists — never dropped.'),
+    (Path('skills/sc-review/SKILL.md'), 'The cold lens stays its own agent, spec-blind; never merge it with a spec-aware lens.'),
+    (Path('skills/sc-review/SKILL.md'), 'If the cap cannot preserve both independence and every floor, stop for a routing decision; floors win.'),
+    (Path('skills/sc-review/SKILL.md'), 'Print which lenses run in each agent with PREFLIGHT routing and show the merge at G1.'),
+    (Path('skills/sc-review/SKILL.md'), '`state.budget.deltaReReview: "high-only"` runs G8 delta re-review only after Critical/High fixes.'),
+    (Path('skills/sc-review/SKILL.md'), "Medium/Low-only fixes instead get the fixer's own verification plus the next gate."),
+    (Path('skills/sc-review/SKILL.md'), '`deltaReReview: "always"` or absent keeps the existing delta rule; structural full-review rules still apply.'),
+    (Path('skills/sc-review/SKILL.md'), 'With `state.budget.reReviewTier: "by-severity"`, Critical/High fixes use the review\'s tier;'),
+    (Path('skills/sc-review/SKILL.md'), 'Medium/Low-only fixes use one tier lower when a delta runs; at the lowest tier, keep that tier.'),
+    (Path('skills/sc-review/SKILL.md'), '`reReviewTier: "same"` or absent keeps the same tier; this dial overrides the same-tier default below.'),
+    (Path('skills/sc-review/SKILL.md'), 'Medium+ still open at the loop cap → stop; the budget never weakens this condition.'),
+    (Path('skills/sc-brainstorm/SKILL.md'), 'For a diff changing a flag\'s default to ON, mark `state.flagFlip: "<flag>"` at G1.'),
+    (Path('skills/sc-brainstorm/SKILL.md'), "Show the flag's ledger and the G12 clearing requirement with the acceptance criteria."),
+    (Path('skills/sc-ship/SKILL.md'), 'Checks needed only before flag-on (screen reader, transient UI, native-dialog follow-up) go into the'),
+    (Path('skills/sc-ship/SKILL.md'), 'committed flag ledger in this PR\'s own diff, with `status: "open"`, instead of per-PR manual-gate items.'),
+    (Path('skills/sc-ship/SKILL.md'), 'Label each such claim **`deferred-until-flag-on`** in the claim map; OFF-path differences are never deferred.'),
+    (Path('skills/sc-ship/SKILL.md'), '- A flip PR (`state.flagFlip`) clears its ledger at its own G12 and rechecks it right before merge.'),
+    (Path('skills/sc-ship/SKILL.md'), 'Every item must be `passed` with evidence or `waived` in the user\'s own words with `by: "user"`.'),
+    (Path('skills/sc-ship/SKILL.md'), 'Any `open` item fails G12; an invalid waiver or a pass without evidence also fails. Failure wins.'),
+    (Path('skills/sc-ship/SKILL.md'), 'No other PR may mark any ledger item `passed` or `waived` without the user asking.'),
+    (Path('skills/sc-ship/SKILL.md'), "- The PR body's Gate summary has a **Pending decisions** row listing every pending decision and its default."),
+    (Path('skills/sc-ship/SKILL.md'), 'Read `state.pendingDecisions`; refresh this row whenever the Gate summary is re-rendered.'),
+    (Path('skills/sc-design/SKILL.md'), 'A late owner answer different from its default reopens sc-design in delta mode for that decision only.'),
+    (Path('skills/sc-design/SKILL.md'), 'The architect and critic read only changed sections and cited lines for this decision delta.'),
+    (Path('skills/sc-design/SKILL.md'), 'The >40% full-round rule does not trigger for a decision delta.'),
+    (Path('skills/sc-design/SKILL.md'), 'If the answer changes scope, G1 re-runs for the delta first.'),
+    (Path('skills/sc-design/SKILL.md'), 'List every open or merged PR built on the default; audit each or file an issue, never silently leave one.'),
+    (Path('skills/sc-design/SKILL.md'), 'Each decision-delta reopen round increments the design gate in `state.loops` by one, like any other round.'),
+    (Path('docs/visual-check.md'), "Async mockups: labelled variants the owner answers from count as the loop's 2–3 prototypes."),
+    (Path('docs/visual-check.md'), 'Record `state.visualCheck[<nature>].result: "owner-confirmed"` with the answer\'s user turn as evidence'),
+    (Path('docs/visual-check.md'), 'in `state.visualCheck[<nature>].owner`, even though the owner was absent when the variants were made.'),
+    (Path('docs/visual-check.md'), "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn"),
+    (Path('docs/visual-check.md'), 'The usual profile, staleness and cleanup checks still apply.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'When a gate would wait on an absent owner, the orchestrator writes a `state.pendingDecisions[]` entry.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'Record the question, options, default, artifact, askedAt and gate before proceeding; answers start null.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'The gate may pass on that recorded default; all other gate conditions still apply and a failure wins.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'Record `answer` only from the user\'s own turn, with `by: "user"` and `answeredAt`.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'Equal to `default` closes the decision; different reopens sc-design for that decision only.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'A loop-cap extension request is a pending decision: options `extend one round` / `stop`, default `stop`.'),
+    (Path('skills/ship-cycle/SKILL.md'), "Its question states the round's estimated cost; an unanswered extension never authorizes another round."),
+    (Path('skills/ship-cycle/SKILL.md'), "At PREFLIGHT copy overlay `budget` to `state.budget`; absent keys preserve today's behaviour."),
+    (Path('skills/ship-cycle/SKILL.md'), 'Merge lenses over `maxLensAgents` as in sc-review; print the agent/checklist mapping at PREFLIGHT and G1.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'No more than `maxConcurrentAgents` stage agents run at once: implementers, lenses and QA share this cap.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'Queue excess agents; `env.maxConcurrentHeavy` remains the separate heavy-work limit (§heavy-work.md).'),
+    (Path('skills/ship-cycle/SKILL.md'), "G1 routing shows estimated tokens per round for design and review from earlier cycles' cost readouts."),
+    (Path('skills/ship-cycle/SKILL.md'), 'Without earlier cost data, show `unknown`, never invented; use the same estimate in cap-extension questions.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'Per-stage token use comes from the host when exposed, else `unavailable` (§model-routing.md — Cost readout).'),
+    (Path('skills/ship-cycle/SKILL.md'), 'A later budget change appends a `route` log row; only raising a cap counts as cost growth.'),
+    (Path('commands/status.md'), '- **Flag** from the flagged overlay, `state.offEqualsBase` and its committed ledger:'),
+    (Path('commands/status.md'), '`Flag <flag>: OFF==base pass|fail|degrade|pending · ledger open N`, or `none`; print each flagged flag.'),
+    (Path('commands/status.md'), "Read each flag's own `state.offEqualsBase[<flag>]` entry; no entry or stale evidence is `pending`."),
+    (Path('commands/status.md'), '- **Pending decisions** from `state.pendingDecisions`: `Pending decisions: N (oldest <askedAt>)`, or `none`.'),
+    (Path('commands/status.md'), 'Count entries with `answeredAt: null`; oldest is the earliest `askedAt` among them.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'only with overlay `budget`: budget values, lens merge and design/review round estimates shown (§Budget routing)'),
+    (Path('skills/ship-cycle/SKILL.md'), 'flagged OFF==base required: difference → `fail`, cannot run → `degrade` (§sc-qa)'),
+    (Path('skills/ship-cycle/SKILL.md'), 'flip PR clears every ledger item: evidenced `passed` or user-only `waived`; any `open` fails (§sc-ship)'),
+)
+
+def check_b3_rules(root: Path, f: Findings) -> None:
+    for rel, token in B3_TOKENS:
+        if token not in _flat(read(root / rel)):
+            f.error(shown(rel), f"missing B3 rule {token!r}")
+    text = read(root / STATE_SHAPE_DOC)
+    for key in ("offEqualsBase", "flagFlip", "pendingDecisions", "budget"):
+        para = _flat(_paragraph(text, f"`{key}` (written by"))
+        if "Absent on a cycle started before 0.3.37" not in para:
+            f.error(shown(STATE_SHAPE_DOC), f"B3 {key} absent-before note missing")
+    schema = load_json(root, OVERLAY_SCHEMA, f) or {}
+    contracts = (
+        ('flagged', ['type'], 'object'),
+        ('flagged', ['required'], ['flag']),
+        ('flagged', ['properties', 'flag', 'type'], 'string'),
+        ('flagged', ['properties', 'offEquals', 'type'], 'string'),
+        ('flagged', ['properties', 'offEquals', 'enum'], ['base']),
+        ('flagged', ['properties', 'ledger', 'type'], 'string'),
+        ('flagged', ['additionalProperties'], False),
+        ('budget', ['type'], 'object'),
+        ('budget', ['properties', 'maxLensAgents', 'type'], 'integer'),
+        ('budget', ['properties', 'maxLensAgents', 'minimum'], 1),
+        ('budget', ['properties', 'maxConcurrentAgents', 'type'], 'integer'),
+        ('budget', ['properties', 'maxConcurrentAgents', 'minimum'], 1),
+        ('budget', ['properties', 'deltaReReview', 'type'], 'string'),
+        ('budget', ['properties', 'deltaReReview', 'enum'], ['high-only', 'always']),
+        ('budget', ['properties', 'reReviewTier', 'type'], 'string'),
+        ('budget', ['properties', 'reReviewTier', 'enum'], ['by-severity', 'same']),
+        ('budget', ['additionalProperties'], False),
+    )
+    props = schema.get("properties", {})
+    roots = {"flagged": props.get("changeNature", {}).get("items", {}).get("properties", {}).get("flagged", {}),
+             "budget": props.get("budget", {})}
+    for name, path, expected in contracts:
+        node = roots[name]
+        for key in path:
+            node = node.get(key) if isinstance(node, dict) else None
+        if node != expected or type(node) is not type(expected):
+            f.error(shown(OVERLAY_SCHEMA), f"B3 schema {name}.{'.'.join(path)}")
+    if roots["budget"].get("required", []):
+        f.error(shown(OVERLAY_SCHEMA), "B3 schema budget members must be optional")
+
+
 def main(argv: list[str]) -> int:
     root = Path(argv[1]).resolve() if len(argv) > 1 else Path(__file__).resolve().parent.parent
     f = Findings()
@@ -3185,6 +3379,7 @@ def main(argv: list[str]) -> int:
     check_unverifiable(root, f)
     check_b1_rules(root, f)
     check_b2_rules(root, f)
+    check_b3_rules(root, f)
 
     for w in f.warnings:
         print(f"warning  {w}")

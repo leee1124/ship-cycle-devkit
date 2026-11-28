@@ -28,12 +28,14 @@ anything else invalidates them and routes back to sc-implement (§`${CLAUDE_PLUG
 **Run the verification and read the output** (§core 2). Read pass/fail from the command's own exit
 code or its machine-readable report (surefire/JUnit XML, runner JSON) — **never a piped/tailed stdout line**,
 which reports the pipe's last exit status and turns a red run green. Map **each acceptance criterion 1:1** to
-a passing test/build/QA log. Zero claims without evidence. If anything is unproven, loop back — don't ship.
+a passing test/build/QA log, or a qualifying flag ledger item below.
+Zero claims without evidence except `deferred-until-flag-on`; other unproven claims loop back.
 
 **Tag each claim with its evidence *strength*, not just its evidence.** A criterion driven end-to-end and
 one that could only be review-verified (because live QA was blocked — see sc-qa) both "have evidence" but
 are not equally proven; if they read the same in the PR body, the reader can't tell a validated feature
 from an argued one. Label every claim with one of:
+- **deferred-until-flag-on** — a qualifying ledger obligation; proves no execution or verification.
 - **live** — driven end-to-end against the running system (actual API call / E2E driver / emulator).
 - **test** — covered by a unit/integration test that **actually ran and passed** (name it; a
   compiled-but-unrun or `@Disabled` test is not evidence — see sc-qa G9).
@@ -52,10 +54,13 @@ to `state.visualCheck[<nature>]`, not to screenshots: `owner-confirmed` → **`l
 naming the profile and what was checked; `agent-captured` (no owner present) →
 **`review-only (agent-captured)`** with each profile on the pre-merge manual gate; `unverified` →
 `review-only` with the same gate item. Owner confirmation backs appearance claims only — a behaviour claim
-(state, data, navigation) still needs a test or QA log. Accept `owner-confirmed` only when
+(state, data, navigation) still needs a test or QA log. Normally accept `owner-confirmed` only when
 `state.route.ownerPresent === true` (absent fails closed) **and** you — the top-level session talking to the
 user — find the recorded owner words as a user turn in your own conversation, or ask the owner to re-confirm
 now; `writtenBy` is advisory only. Otherwise downgrade it to `agent-captured` and put it on the manual gate.
+Acceptance exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a
+top-level user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact;
+profile, staleness and restore rules still apply.
 **Stale**: accept the entry only if `visualCheck.tree` equals the final tree, or `git diff <tree>..HEAD` over
 the nature's `match` ∪ declared `design.*` paths ∪ `visualCheck.sharedPaths` is empty; otherwise
 re-show (the edit goes through the delta re-review) or gate it. Screenshots are optional, for the PR
@@ -89,6 +94,17 @@ accepted only by the visual-check owner rule (`ownerPresent === true`, the words
 When every criterion is mapped, set `gates.G11 = pass` in state, so `/status` and resume can tell "claims
 mapped" from "just entered sc-ship". While an unproven criterion loops back, leave G11 unset; record a bare
 `fail` only if the cycle stops at G11, and name the criterion in the loop-back report, not in the value.
+
+Manual-gate exception: a ledger item is excluded from this PR's pre-merge manual gate rules;
+it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the manual gate as before.
+
+Checks needed only before flag-on (screen reader, transient UI, native-dialog follow-up) go into the
+committed flag ledger in this PR's own diff, with `status: "open"`, instead of per-PR manual-gate items.
+Label each such claim **`deferred-until-flag-on`** in the claim map; OFF-path differences are never deferred.
+
+Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level
+user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact;
+profile, staleness and restore rules still apply.
 
 ## PR (G12)
 - **Check `state.gitFreeze.active` first — do not commit, push, rebase or move the branch while it is
@@ -176,9 +192,27 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
   auto-close on merge) or `Refs #NN` (partial → progress comment, keep open). Assign the milestone if
   `vcs.tracker.milestones` is on.
 - Carry sc-qa's write-blocked flows as **review-only** in the claim map.
+Record a ledger waiver verbatim in that item's `evidence`, with `by: "user"`.
+
+Ledger items are never deleted or renumbered.
+At G12 of every PR touching a flag ledger, and always on the flip PR, compare it with the base branch copy.
+Every base item id must still exist with the same `item`; missing or rewritten items fail G12.
+Only open→passed (with evidence) or open→waived (user's own words, `by:"user"`) may change status.
+Any other status transition fails G12; unchanged statuses are allowed.
+
+- A flip PR (`state.flagFlip`) clears its ledger at its own G12 and rechecks it right before merge.
+  Every item must be `passed` with evidence or `waived` in the user's own words with `by: "user"`.
+  Any `open` item fails G12; an invalid waiver or a pass without evidence also fails. Failure wins.
+  No other PR may mark any ledger item `passed` or `waived` without the user asking.
+- The PR body's Gate summary has a **Pending decisions** row listing every pending decision and its default.
+  Read `state.pendingDecisions`; refresh this row whenever the Gate summary is re-rendered.
+
 - At G12 read `state.qaEnv`: pending restore or mismatch needs restore with read-back and a manual-gate item.
 - Include write-blocked flows, restore mismatches and G11 unverifiable sources on the pre-merge manual gate.
   Required-source items use `from:"G11"`; verify sources before judging G11 (§ship-cycle Route plan).
+A check recorded as a flag ledger item is excluded from this PR's pre-merge manual gate rules;
+it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the manual gate as before.
+
 - **Surface any deferred manual checks recorded in state as a pre-merge manual gate.** If a stage could
   not verify something in this environment and recorded a checklist item — a `gates.G7b: checklist` boot
   deferral (sc-implement couldn't load a full context locally), sc-qa's device-gap / reachability-blocked
@@ -325,7 +359,10 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
 - Gate: build + test + review + QA all passed, every matched overlay `releaseChecklist` machine item passed
   and every manual one is listed on the pre-merge manual gate — a `gates.G9: degrade` or a
   `gates.G5`/`gates.G6`/`gates.G7b: checklist` counts as
-  satisfied **only** when its item is on the pre-merge manual gate above, with its reason, and a gate
+  satisfied **only**
+  when its deferred check is a qualifying flag-on ledger item recorded in the ledger in this PR's diff
+  (`deferred-until-flag-on`), or its item is on the pre-merge manual gate with its reason (required for every
+  other deferral, including a `deferred` release smoke); a gate
   recorded as `"n/a: <reason>"` for a stage that plainly had nothing to do (§ship-cycle — Pipeline) counts
   as satisfied with its reason carried to the PR body (verbatim up to the cell cap) — except a
   whole-stage `n/a` (G2/G3, G4, G9) whose `state.route` entry is now `run` — a route `n/a` the stage outgrew

@@ -166,6 +166,7 @@ labelled, uncommitted prototypes on the running app — the chosen one is produc
   re-records `cleanup` before its G5.
 - Walk the accessibility-floor checks with the owner. Write `state.visualCheck[<nature>]` for every nature in
   `state.nature` (`"n/a"` for a non-UI one). Only the top-level session that talks to the user writes
+The narrow async variant exception in visual-check.md step 2 also applies here.
   `owner-confirmed`, in the owner's own words, and only with `state.route.ownerPresent === true`; a subagent
   writes `agent-captured` at most. A route plan may name this loop (§ship-cycle Route plan).
 
