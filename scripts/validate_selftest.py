@@ -1311,6 +1311,71 @@ CASES = [
         '(or G5 `checklist`) while',
     ),
     (
+        'B1 r2 (H1 current diff)',
+        lambda r: mutate(r / 'docs/state-file.md', 'git diff <ruling tree> <current tree id> -- \\', "round-2 requirement removed"),
+        'git diff <ruling tree> <current tree id> --',
+    ),
+    (
+        'B1 r2 (H1 premise files)',
+        lambda r: mutate(r / 'docs/state-file.md', '  <cited test file> <cited design file> <files holding the traced G1 criterion>', "round-2 requirement removed"),
+        '<cited test file> <cited design file> <files holding the traced G1 criterion>',
+    ),
+    (
+        'B1 r2 (H1 uncommitted)',
+        lambda r: mutate(r / 'docs/state-file.md', 'The current tree includes uncommitted and untracked files; any change to the cited lines changes premises.', "round-2 requirement removed"),
+        'The current tree includes uncommitted and untracked files; any change to the cited lines changes premises.',
+    ),
+    (
+        'B1 r2 (H2 derivation)',
+        lambda r: mutate(r / 'skills/sc-ship/SKILL.md', 'or a sibling guard check (§ship-cycle Stage 0.9) an adapter can now enumerate, and `owner` for every other', "round-2 requirement removed"),
+        'or a sibling guard check (§ship-cycle Stage 0.9) an adapter can now enumerate, and `owner` for every other',
+    ),
+    (
+        'B1 r2 (H2 closure)',
+        lambda r: mutate(r / 'skills/sc-ship/SKILL.md', 'with check-level `outcome: "checked"` on the current `baseSha` and no unresolved overlap.', "round-2 requirement removed"),
+        'with check-level `outcome: "checked"` on the current `baseSha` and no unresolved overlap.',
+    ),
+    (
+        'B1 r2 (H2 evidence)',
+        lambda r: mutate(r / 'skills/sc-ship/SKILL.md', 'The agent records that entry (`at`, `baseSha`) as evidence with the command, exit code and capture;', "round-2 requirement removed"),
+        'The agent records that entry (`at`, `baseSha`) as evidence with the command, exit code and capture;',
+    ),
+    (
+        'B1 r2 (H2 log)',
+        lambda r: mutate(r / 'skills/sc-ship/SKILL.md', 'write the usual `manual-gate` gate-log row. If the host can never enumerate, the user may waive', "round-2 requirement removed"),
+        'write the usual `manual-gate` gate-log row. If the host can never enumerate, the user may waive',
+    ),
+    (
+        'B1 r2 (H2 current base)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'on the current `baseSha` and no unresolved overlap. The agent records that entry (`at`, `baseSha`),', "round-2 requirement removed"),
+        'on the current `baseSha` and no unresolved overlap. The agent records that entry (`at`, `baseSha`),',
+    ),
+    (
+        'B1 r2 (H2 agent outcome)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'command, exit code and capture, with the usual `manual-gate` gate-log row (§sc-ship).', "round-2 requirement removed"),
+        'command, exit code and capture, with the usual `manual-gate` gate-log row (§sc-ship).',
+    ),
+    (
+        'B1 r2 (H2 waiver)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'If the host can never enumerate, the user may set it to `waived`', "round-2 requirement removed"),
+        'If the host can never enumerate, the user may set it to `waived`',
+    ),
+    (
+        'B1 r2 (H2 state)',
+        lambda r: mutate(r / 'docs/state-file.md', 'the agent-closable manual item defined in §ship-cycle Stage 0.9; passing requires a later checked entry', "round-2 requirement removed"),
+        'the agent-closable manual item defined in §ship-cycle Stage 0.9; passing requires a later checked entry',
+    ),
+    (
+        'B1 r2 (H2 state evidence)',
+        lambda r: mutate(r / 'docs/state-file.md', 'on the current `baseSha` with no unresolved overlap, recorded as evidence (`at`, `baseSha`) by the agent', "round-2 requirement removed"),
+        'on the current `baseSha` with no unresolved overlap, recorded as evidence (`at`, `baseSha`) by the agent',
+    ),
+    (
+        'B1 r2 (M ordinary concerns)',
+        lambda r: mutate(r / 'docs/impl-status.md', 'Ordinary concerns keep no `reason`; only a test-vs-design conflict gets this ruling reason.', "round-2 requirement removed"),
+        'Ordinary concerns keep no `reason`; only a test-vs-design conflict gets this ruling reason.',
+    ),
+    (
         'B1 r1 (H1 counter)',
         lambda r: mutate(r / 'skills/sc-implement/SKILL.md', 'with the same `brief` identifier: status `NEEDS_CONTEXT`, reason `missing context`,', 'with any brief identifier: status `NEEDS_CONTEXT`,'),
         'with the same `brief` identifier: status `NEEDS_CONTEXT`, reason `missing context`,',
@@ -1322,8 +1387,8 @@ CASES = [
     ),
     (
         'B1 r1 (H1 concern reason)',
-        lambda r: mutate(r / 'docs/impl-status.md', 'also set `reason: "test contradicts design"` on a routed `DONE_WITH_CONCERNS`.', 'leave the reason unset on concerns.'),
-        'also set `reason: "test contradicts design"` on a routed `DONE_WITH_CONCERNS`.',
+        lambda r: mutate(r / 'docs/impl-status.md', 'set `reason: "test contradicts design"` on `DONE_WITH_CONCERNS` only for a conflict routed to a ruling.', 'leave the reason unset on concerns.'),
+        'set `reason: "test contradicts design"` on `DONE_WITH_CONCERNS` only for a conflict routed to a ruling.',
     ),
     (
         'B1 r1 (H2 check outcome)',
@@ -1332,18 +1397,18 @@ CASES = [
     ),
     (
         'B1 r1 (H2 manual source)',
-        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'from `"G12"`, `closableBy: "user"`: "check sibling guard tests by hand".', 'from any gate: optional check.'),
-        'from `"G12"`, `closableBy: "user"`: "check sibling guard tests by hand".',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'from `"G12"`, `closableBy: "agent"`: "check sibling guard tests".', 'from any gate: optional check.'),
+        'from `"G12"`, `closableBy: "agent"`: "check sibling guard tests".',
     ),
     (
         'B1 r1 (H2 manual closure)',
-        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'It closes only when a later check records `checked` or the user records the manual check', 'It closes when the adapter is healthy or the user records the manual check'),
-        'It closes only when a later check records `checked` or the user records the manual check',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'It is `passed` only by a later `siblingGuards` entry with check-level `outcome: "checked"`', 'It closes when the adapter is healthy or the user records the manual check'),
+        'It is `passed` only by a later `siblingGuards` entry with check-level `outcome: "checked"`',
     ),
     (
         'B1 r1 (H2 user words)',
-        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'in their own words. Refresh this item at G12 and the pre-merge recheck.', 'automatically. Refresh this item at G12 and the pre-merge recheck.'),
-        'in their own words. Refresh this item at G12 and the pre-merge recheck.',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'naming the id in their own words. Refresh this item at G12 and the pre-merge recheck.', 'automatically. Refresh this item at G12 and the pre-merge recheck.'),
+        'naming the id in their own words. Refresh this item at G12 and the pre-merge recheck.',
     ),
     (
         'B1 r1 (H2 status)',
@@ -1387,13 +1452,13 @@ CASES = [
     ),
     (
         'B1 r1 (M5 reader)',
-        lambda r: mutate(r / 'docs/state-file.md', 'Before reuse, sc-implement compares `git diff <tree>..HEAD` on the cited files:', 'Before reuse, sc-implement trusts the ruling:'),
-        'Before reuse, sc-implement compares `git diff <tree>..HEAD` on the cited files:',
+        lambda r: mutate(r / 'docs/state-file.md', 'Before reuse, sc-implement compares the ruling tree against the current tree identity (§Tree identity):', 'Before reuse, sc-implement trusts the ruling:'),
+        'Before reuse, sc-implement compares the ruling tree against the current tree identity (§Tree identity):',
     ),
     (
         'B1 r1 (M5 premises)',
-        lambda r: mutate(r / 'docs/state-file.md', 'the cited test lines, design clause and any G1 criterion it traces to must be unchanged.', 'the test name must be unchanged.'),
-        'the cited test lines, design clause and any G1 criterion it traces to must be unchanged.',
+        lambda r: mutate(r / 'docs/state-file.md', 'The cited test lines, design clause and any G1 criterion it traces to must be unchanged.', 'the test name must be unchanged.'),
+        'The cited test lines, design clause and any G1 criterion it traces to must be unchanged.',
     ),
     (
         'B1 r1 (M5 supersede)',

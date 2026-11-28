@@ -357,17 +357,27 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/docs/red-gate.md`.
 `rulings` (written by the orchestrator; read by sc-implement, sc-review, sc-ship and `/status`) is
 append-only, one entry per test-vs-design ruling: `id`, `at`, `kind`, the `test` and the design clause as
 `path:line`, the `ruling` (`design` or `test`), `by` (`orchestrator` or `user`), `reason` and the `tree`.
-Before reuse, sc-implement compares `git diff <tree>..HEAD` on the cited files:
-the cited test lines, design clause and any G1 criterion it traces to must be unchanged.
-Changed premises require a new ruling with `supersedes: "R<n>"`; the default is `null`.
 Absent on a cycle started before 0.3.35. Rules: §sc-implement — A test that contradicts the design.
+Before reuse, sc-implement compares the ruling tree against the current tree identity (§Tree identity):
+
+```bash
+git diff <ruling tree> <current tree id> -- \
+  <cited test file> <cited design file> <files holding the traced G1 criterion>
+```
+
+The current tree includes uncommitted and untracked files; any change to the cited lines changes premises.
+The cited test lines, design clause and any G1 criterion it traces to must be unchanged.
+Changed premises require a new ruling with `supersedes: "R<n>"`; the default is `null`.
 
 `siblingGuards` (written by the orchestrator at each check; read by G8, G12, `/status` and the PR body)
 holds one entry per check: its `gate`, the `baseSha` and `host` it ran on. Its
 check-level `outcome` is `checked` or `unchecked: <reason>`; `siblings` may be `[]`.
 Each overlapping sibling PR keeps its `state`, `guardFiles`, `overlap` and per-sibling
 `outcome` (`none`, `rebased`, `reason: <text>`). An unchecked G12 or pre-merge check creates
-the user-closable manual item defined in §ship-cycle Stage 0.9.
+the agent-closable manual item defined in §ship-cycle Stage 0.9; passing requires a later checked entry
+on the current `baseSha` with no unresolved overlap, recorded as evidence (`at`, `baseSha`) by the agent
+with command, exit code, capture and a `manual-gate` log row (§sc-ship). If the host can never enumerate,
+the user may waive the item in their own words naming its `id`.
 A check counts for its gate only at that gate on the current `baseSha`; G12
 always re-runs, so the reconcile has no row for it. Absent on a cycle started before 0.3.35. Rules:
 §ship-cycle — Stage 0.9.

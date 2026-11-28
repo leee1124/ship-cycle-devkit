@@ -2887,11 +2887,11 @@ B1_TOKENS = (
 B1_TOKENS += (
     (Path('skills/sc-implement/SKILL.md'), 'with the same `brief` identifier: status `NEEDS_CONTEXT`, reason `missing context`,'),
     (Path('skills/sc-implement/SKILL.md'), 'or reason `test contradicts design`), then stop and ask the user.'),
-    (Path('docs/impl-status.md'), 'also set `reason: "test contradicts design"` on a routed `DONE_WITH_CONCERNS`.'),
+    (Path('docs/impl-status.md'), 'set `reason: "test contradicts design"` on `DONE_WITH_CONCERNS` only for a conflict routed to a ruling.'),
     (Path('docs/state-file.md'), 'check-level `outcome` is `checked` or `unchecked: <reason>`; `siblings` may be `[]`.'),
-    (Path('skills/ship-cycle/SKILL.md'), 'from `"G12"`, `closableBy: "user"`: "check sibling guard tests by hand".'),
-    (Path('skills/ship-cycle/SKILL.md'), 'It closes only when a later check records `checked` or the user records the manual check'),
-    (Path('skills/ship-cycle/SKILL.md'), 'in their own words. Refresh this item at G12 and the pre-merge recheck.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'from `"G12"`, `closableBy: "agent"`: "check sibling guard tests".'),
+    (Path('skills/ship-cycle/SKILL.md'), 'It is `passed` only by a later `siblingGuards` entry with check-level `outcome: "checked"`'),
+    (Path('skills/ship-cycle/SKILL.md'), 'naming the id in their own words. Refresh this item at G12 and the pre-merge recheck.'),
     (Path('commands/status.md'), 'print the check-level `outcome` loudly when `unchecked`, even with `siblings: []`.'),
     (Path('skills/ship-cycle/SKILL.md'), 'A check is `checked` only after the adapter enumerates open PRs, PRs merged after the merge-base,'),
     (Path('skills/ship-cycle/SKILL.md'), 'and each PR’s changed files completely (all pages).'),
@@ -2900,13 +2900,29 @@ B1_TOKENS += (
     (Path('skills/sc-ship/SKILL.md'), 'Re-run the sibling guard check immediately before the merge call, including on a resume'),
     (Path('skills/sc-ship/SKILL.md'), 'that continues at or before the merge; append its check-level outcome and refresh its manual gate.'),
     (Path('skills/sc-ship/SKILL.md'), 'A new overlapping merged sibling fails G12; an unchecked result requires the G12 manual check.'),
-    (Path('docs/state-file.md'), 'Before reuse, sc-implement compares `git diff <tree>..HEAD` on the cited files:'),
-    (Path('docs/state-file.md'), 'the cited test lines, design clause and any G1 criterion it traces to must be unchanged.'),
+    (Path('docs/state-file.md'), 'Before reuse, sc-implement compares the ruling tree against the current tree identity (§Tree identity):'),
+    (Path('docs/state-file.md'), 'The cited test lines, design clause and any G1 criterion it traces to must be unchanged.'),
     (Path('docs/state-file.md'), 'Changed premises require a new ruling with `supersedes: "R<n>"`; the default is `null`.'),
     (Path('docs/state-file.md'), 'entries remain audit history; reuse requires unchanged premises under the `tree` check above.'),
     (Path('skills/ship-cycle/SKILL.md'), '(`**/__snapshots__/**`, `**/*.snap`, `**/goldens/**`) and files named `*ratchet*` or `*allowlist*`,'),
     (Path('skills/ship-cycle/SKILL.md'), "covering the paths of the guard file's own changeNature."),
     (Path('skills/sc-qa/SKILL.md'), 'when the golden update is part of the change'),
+)
+
+B1_TOKENS += (
+    (Path('docs/state-file.md'), 'git diff <ruling tree> <current tree id> -- \\'),
+    (Path('docs/state-file.md'), '<cited test file> <cited design file> <files holding the traced G1 criterion>'),
+    (Path('docs/state-file.md'), 'The current tree includes uncommitted and untracked files; any change to the cited lines changes premises.'),
+    (Path('skills/sc-ship/SKILL.md'), 'or a sibling guard check (§ship-cycle Stage 0.9) an adapter can now enumerate, and `owner` for every other'),
+    (Path('skills/sc-ship/SKILL.md'), 'with check-level `outcome: "checked"` on the current `baseSha` and no unresolved overlap.'),
+    (Path('skills/sc-ship/SKILL.md'), 'The agent records that entry (`at`, `baseSha`) as evidence with the command, exit code and capture;'),
+    (Path('skills/sc-ship/SKILL.md'), 'write the usual `manual-gate` gate-log row. If the host can never enumerate, the user may waive'),
+    (Path('skills/ship-cycle/SKILL.md'), 'on the current `baseSha` and no unresolved overlap. The agent records that entry (`at`, `baseSha`),'),
+    (Path('skills/ship-cycle/SKILL.md'), 'command, exit code and capture, with the usual `manual-gate` gate-log row (§sc-ship).'),
+    (Path('skills/ship-cycle/SKILL.md'), 'If the host can never enumerate, the user may set it to `waived`'),
+    (Path('docs/state-file.md'), 'the agent-closable manual item defined in §ship-cycle Stage 0.9; passing requires a later checked entry'),
+    (Path('docs/state-file.md'), 'on the current `baseSha` with no unresolved overlap, recorded as evidence (`at`, `baseSha`) by the agent'),
+    (Path('docs/impl-status.md'), 'Ordinary concerns keep no `reason`; only a test-vs-design conflict gets this ruling reason.'),
 )
 
 RULING_KEYS = ("id", "at", "kind", "test", "design", "ruling", "by", "reason", "tree", "supersedes")

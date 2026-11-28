@@ -90,7 +90,8 @@ sc-implement appends one entry per implementer report to `state.telemetry.implSt
 - `brief` names the brief (stack and task) so every re-dispatch of the same brief is counted together;
   `gate` is the gate whose loop-back dispatched the round (`G5` on a first dispatch).
 - `agent` is `fresh` or `resumed`; `reason` is set on `BLOCKED`;
-  also set `reason: "test contradicts design"` on a routed `DONE_WITH_CONCERNS`.
+  set `reason: "test contradicts design"` on `DONE_WITH_CONCERNS` only for a conflict routed to a ruling.
+  Ordinary concerns keep no `reason`; only a test-vs-design conflict gets this ruling reason.
   `change` names what the next dispatch changed and is `null` when the route was not a re-dispatch.
   The per-brief cap of 3 counts entries with the same `brief`: status `NEEDS_CONTEXT`,
   reason `missing context`, or reason `test contradicts design` (§sc-implement).

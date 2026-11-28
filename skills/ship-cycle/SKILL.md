@@ -354,9 +354,12 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
    produce `unchecked: <reason>`, even when `state.env.host.status` is `ok`.
    Store that result at check level, even with no siblings. An unchecked G12 or pre-merge recheck
    puts a pre-merge manual-gate item
-   from `"G12"`, `closableBy: "user"`: "check sibling guard tests by hand".
-   It closes only when a later check records `checked` or the user records the manual check
-   in their own words. Refresh this item at G12 and the pre-merge recheck.
+   from `"G12"`, `closableBy: "agent"`: "check sibling guard tests".
+   It is `passed` only by a later `siblingGuards` entry with check-level `outcome: "checked"`
+   on the current `baseSha` and no unresolved overlap. The agent records that entry (`at`, `baseSha`),
+   command, exit code and capture, with the usual `manual-gate` gate-log row (§sc-ship).
+   If the host can never enumerate, the user may set it to `waived`
+   naming the id in their own words. Refresh this item at G12 and the pre-merge recheck.
    Re-run the check right before merge, including a resume continuing at or before merge;
    a new merged overlap fails G12 under the same rule above.
 

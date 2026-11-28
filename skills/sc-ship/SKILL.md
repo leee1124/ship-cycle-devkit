@@ -211,7 +211,8 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
     never blocks; `closableBy`, derived from the origin, never chosen — `reviewer` for a `manual: true`
     releaseChecklist item, `ci` for an unrunnable-here suite, a `deferred`
     test-report nature or id list or `ci-deferred` coverage (the CI job link),
-    `agent` only for a G7b boot checklist item an agent can now run here, and `owner` for every other
+    `agent` only for a G7b boot checklist item an agent can now run here,
+    or a sibling guard check (§ship-cycle Stage 0.9) an adapter can now enumerate, and `owner` for every other
     origin; `covers`, derived the same way G11's staleness diff is (the item's nature's `match` ∪ its
     declared `design.*` paths ∪ `visualCheck.sharedPaths`), or absent, meaning every file.
   - **Outcomes.** `pending` when the PR opens, then `passed`, `failed` or `waived`. A `passed` recorded by
@@ -219,6 +220,11 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
     from a user turn (§sc-retro — User turns), never an agent's relay of them; an agent's or CI run records
     the command, its own exit code and the capture or job link. `waived` needs the user's own words naming
     the item's `id`. A go to merge is never an outcome.
+    A sibling guard item is `passed` only by a later `siblingGuards` entry
+    with check-level `outcome: "checked"` on the current `baseSha` and no unresolved overlap.
+    The agent records that entry (`at`, `baseSha`) as evidence with the command, exit code and capture;
+    write the usual `manual-gate` gate-log row. If the host can never enumerate, the user may waive
+    the item in their own words naming its `id`, under the same waive rule.
   - **On every outcome**, write a `manual-gate` gate-log row and, in the same step, patch the PR body's
     **Manual gate line** (under the Gate summary: `manual gate: <k> passed · <k> failed → loop <n>/3 ·
     <k> pending · <k> waived · <k> notice`, each item with its `closableBy`) and Gate summary, so a PR body written before a failure cannot still read
