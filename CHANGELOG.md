@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.32 — G5/G6: a test report counts only if this run wrote it (#131)
+
+- **Why.** Coverage reports had a staleness rule (`reportMtime ≤ runStartedAt` → undetermined); the G5/G6
+  test-result report did not. A subagent reported "all passed" from an XML left by the previous round, and a
+  CI run raced an implementer writing new red tests into the same tree. Tree identity covers the race only
+  when it is checked around the run.
+- **Rules** (§sc-implement — A test report counts only if this run wrote it): the gate owner runs and
+  measures every G5/G6 gate run per nature; an implementer's own run or a CI run is not a gate run, and exit status
+  alone is allowed only for a runner with no machine-readable report. No agent writes to the tree while the run is
+  in flight. Before the run: rotate the report, record `runStartedAt` and `treeBefore`. After it: require
+  `reportMtime > runStartedAt` (oldest report file), every test id the cycle adds (cumulative, against the
+  base) executed in the report (ids in an `unrunnableHere` suite go to `deferred`, never Green), and
+  `treeAfter = treeBefore`. A failed step is `undetermined`, never `pass`; the first re-run does not count against
+  `loops[G]`, a second `undetermined` is a finding and counts. A G5/G6 pass needs every
+  nature's `state.testReports[<gate>][<nature>]` entry `pass` (or `n/a` for execution-verified natures, `deferred` for
+  wholly unrunnable ones) on one tree (docs/state-file.md); the resume reconcile clears a pass whose entry is not, and `/status` shows them.
+- **Tests.** `check_test_report_freshness` in `scripts/validate.py` plus 27 selftest mutations; the G5/G6 gate rows name it.
+
 ## 0.3.31 — Entry triage covers delegated edits and late entry (#117)
 
 - **Why.** Triage classified a *request*, but two paths slipped past it: a cross-stack change handed to a

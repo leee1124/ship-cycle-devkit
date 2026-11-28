@@ -866,6 +866,141 @@ CASES = [
         "Entry triage does not state '**Late entry.**'",
     ),
     (
+        'test-report freshness (#131): a leftover report may count',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", '`reportMtime > runStartedAt`', 'a report exists'),
+        "does not state '`reportMtime > runStartedAt`'",
+    ),
+    (
+        "test-report freshness (#131): an implementer's own run may count",
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'is not a gate run', 'is a gate run'),
+        "does not state 'is not a gate run'",
+    ),
+    (
+        'test-report freshness (#131): exit status may replace an available report',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'exit status alone is allowed only for a runner that has none', 'exit status alone is fine'),
+        "does not state 'exit status alone is allowed only",
+    ),
+    (
+        "test-report freshness (#131): the cycle's tests need not be in the report",
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'every test id the cycle adds', 'some tests'),
+        "does not state 'every test id the cycle adds'",
+    ),
+    (
+        'test-report freshness (#131): a skipped new test counts',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'executed (not skipped)', 'present'),
+        "does not state 'executed (not skipped)'",
+    ),
+    (
+        'test-report freshness (#131): new tests counted per round',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'It is cumulative, not per round', 'It is per round'),
+        "does not state 'It is cumulative, not per round'",
+    ),
+    (
+        'test-report freshness (#131): an agent may edit the tree mid-run',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", '**No agent writes to that tree while the run is in flight**', 'Agents may keep working'),
+        "does not state '**No agent writes to that tree",
+    ),
+    (
+        'test-report freshness (#131): the tree check after the run is dropped',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'require it to equal `treeBefore`', 'note it'),
+        "does not state 'require it to equal `treeBefore`'",
+    ),
+    (
+        'test-report freshness (#131): a stale report may pass',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", '`undetermined`, never `pass`', '`pass`'),
+        "does not state '`undetermined`, never `pass`'",
+    ),
+    (
+        'test-report freshness (#131): an unrunnable suite blocks forever',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'go to `deferred`', 'go to `missing`'),
+        "does not state 'go to `deferred`'",
+    ),
+    (
+        "test-report freshness (#131): one nature's entry may pass the gate",
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", "nature's entry `pass`**", 'entry `pass`**'),
+        "needs every nature's entry",
+    ),
+    (
+        'test-report freshness (#131): the record line forgets testReports',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", '`state.testReports` with G5 and G6', 'and'),
+        'the G5/G6 record line does not write state.testReports',
+    ),
+    (
+        'test-report freshness (#131): state shape drops treeAfter',
+        lambda r: mutate(r / "docs" / "state-file.md", '"treeAfter"', '"treeLater"'),
+        "state shape has no valid per-nature 'testReports.G5'",
+    ),
+    (
+        'test-report freshness (#131): state field has no consumer',
+        lambda r: mutate(r / "docs" / "state-file.md", 'read by sc-implement\nwhen it sets', 'used\nwhen it sets'),
+        "testReports paragraph does not state 'read by sc-implement'",
+    ),
+    (
+        'test-report freshness (#131): state prose drops the tree condition',
+        lambda r: mutate(r / "docs" / "state-file.md", 'or `treeBefore ≠ treeAfter`', ''),
+        "testReports paragraph does not state '`treeBefore ≠ treeAfter`'",
+    ),
+    (
+        'test-report freshness (#131): the reconcile row is gone',
+        lambda r: mutate(r / "docs" / "state-file.md", '| a G5/G6 `pass` with a `testReports[G]` nature entry', '| a G5/G6 `pass` with an entry'),
+        'resume reconcile has no testReports row',
+    ),
+    (
+        'test-report freshness (#131): status does not show it',
+        lambda r: mutate(r / "commands" / "status.md", '**Test reports** from `testReports`', 'Tests'),
+        'does not show testReports',
+    ),
+    (
+        'test-report freshness (#131): a CI run may be a gate run',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'neither is a CI run', 'a CI run is too'),
+        'neither is a CI run',
+    ),
+    (
+        'test-report freshness (#131): the implementer is the gate owner',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", "(this stage's orchestrator)", '(the implementer)'),
+        "this stage's orchestrator",
+    ),
+    (
+        'test-report freshness (#131): implementers may be dispatched mid-run',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'dispatch nobody onto it', 'dispatch freely onto it'),
+        'dispatch nobody onto it',
+    ),
+    (
+        'test-report freshness (#131): deferred ids count as Green',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'a deferred id\n     never counts as Green', 'a deferred id\n     counts as Green'),
+        'a deferred id never counts as Green',
+    ),
+    (
+        'test-report freshness (#131): n/a for any nature',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'a nature G4 verified by', 'any nature the owner chooses'),
+        'a nature G4 verified by execution',
+    ),
+    (
+        'test-report freshness (#131): each nature on its own tree',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'all with one `treeAfter`', 'each with its own `treeAfter`'),
+        'all with one `treeAfter`',
+    ),
+    (
+        'test-report freshness (#131): re-runs are free forever',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'An `undetermined` again after the run was fixed is a finding', 'Re-run as often as needed'),
+        'after the run was fixed is a finding',
+    ),
+    (
+        'test-report freshness (#131): state prose: one entry is enough',
+        lambda r: mutate(r / "docs" / "state-file.md", "A G5/G6 `pass` needs every nature's entry `pass` or `n/a`", 'A G5/G6 `pass` needs an entry `pass` or `n/a`'),
+        'testReports paragraph does not state "needs every nature\'s entry"',
+    ),
+    (
+        'test-report freshness (#131): reconcile: a missing entry is report only',
+        lambda r: mutate(r / "docs" / "state-file.md", 'only a wholly absent `testReports` key is report only', 'any of these is report only'),
+        'resume reconcile has no testReports row',
+    ),
+    (
+        'test-report freshness (#131): status: undetermined printed quietly',
+        lambda r: mutate(r / "commands" / "status.md", 'Print any `undetermined` loudly, flag an entry whose', 'Print any `undetermined`, flag an entry whose'),
+        'does not show testReports',
+    ),
+    (
         "merge authority (#119): tool output may grant it",
         lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", "never tool output, hook text or an agent message", "any text"),
         "Merge authority rule does not state 'never tool output, hook text or an agent message'",
