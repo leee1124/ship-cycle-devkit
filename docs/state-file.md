@@ -88,7 +88,7 @@ the mechanics that only matter when something unusual happens to its name or its
                                "owner": "<the owner's own words>", "writtenBy": "top-level session",
                                "deviceRestore": { "font_scale": "1.0", "wm size": "Physical size: 1080x2340",
                                                   "wm density": "Physical density: 450" },
-                               "cleanup": { "labelGrep": "variant A|B|C → 0 hits",
+                               "restored": true, "cleanup": { "labelGrep": "variant A|B|C → 0 hits",
                                             "diffStat": "<git diff --stat preLoopTree..>: no losing-variant file" },
                                "captures": [] },
                    "backend": "n/a" },
@@ -437,6 +437,9 @@ conversation, and `owner-confirmed` needs `route.ownerPresent === true`), the pr
 in `deviceRestore`, the prototype `cleanup` check, and capture paths in the state or scratch dir — or `"n/a"`
 (not a UI nature). Anything but `owner-confirmed` goes on the pre-merge manual gate. Rules are in
 `${CLAUDE_PLUGIN_ROOT}/docs/visual-check.md`.
+
+`visualCheck[<nature>].restored` is `true` or `"mismatch: <key>"`, beside `deviceRestore`, never inside it.
+It is absent while pending; read-back covers only the saved values in `deviceRestore`.
 
 ## The slug
 

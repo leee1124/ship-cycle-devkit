@@ -3018,6 +3018,18 @@ def check_b1_rules(root: Path, f: Findings) -> None:
 
 # 0.3.36 (#136 #126): transcript sources and QA environment safety.
 B2_TOKENS = (
+    (Path('skills/ship-cycle/SKILL.md'), '`verified` requires both the tool-call record for `ref` and its successful result in the transcript.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'Success means non-error content returned, or a skill invocation that loaded.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'A failed, denied, empty or truncated-before-content result is `missing`.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'Evidence cites the result line: `<transcript path>:<line>`.'),
+    (Path('skills/sc-qa/SKILL.md'), 'Any matching `writable: false` entry denies the step; denial wins.'),
+    (Path('skills/sc-qa/SKILL.md'), 'Entries matching the same target with conflicting `writable` values → park and ask.'),
+    (Path('docs/visual-check.md'), 'Record the outcome at `visualCheck[<nature>].restored`, beside `deviceRestore`, never inside it.'),
+    (Path('docs/visual-check.md'), 'Read-back covers only the saved values in `deviceRestore`.'),
+    (Path('docs/state-file.md'), '`visualCheck[<nature>].restored` is `true` or `"mismatch: <key>"`, beside `deviceRestore`, never inside it.'),
+    (Path('docs/state-file.md'), 'It is absent while pending; read-back covers only the saved values in `deviceRestore`.'),
+    (Path('docs/state-file.md'), '"restored": true, "cleanup": { "labelGrep": "variant A|B|C → 0 hits",'),
+
     (Path('skills/ship-cycle/SKILL.md'), 'At G1, only the top-level orchestrator declares required sources, never a subagent.'),
     (Path('skills/ship-cycle/SKILL.md'), "Take them from the user's words or overlay `design.requiredSources`; record `state.requiredSources`."),
     (Path('skills/ship-cycle/SKILL.md'), 'The stage brief lists each source verbatim with its id.'),
@@ -3040,7 +3052,7 @@ B2_TOKENS = (
     (Path('skills/sc-qa/SKILL.md'), "Overlay `qa.writeTargets` names each target's `name`, `kind`, `match` and `writable`."),
     (Path('skills/sc-qa/SKILL.md'), 'Absent overlay targets → use targets the user names at G1, recorded in `state.qaTargets` (`by:"user"`).'),
     (Path('skills/sc-qa/SKILL.md'), 'None named → every target is not writable (fail-closed).'),
-    (Path('skills/sc-qa/SKILL.md'), 'A matching writable target permits the step; `writable:false` → refuse the step.'),
+    (Path('skills/sc-qa/SKILL.md'), 'Permit the step only if every affected target is identified and matches a `writable: true` entry.'),
     (Path('skills/sc-qa/SKILL.md'), 'Name that flow `write-blocked`; degrade it to contract/review-only.'),
     (Path('skills/sc-qa/SKILL.md'), "Carry it to sc-ship's claim map as **review-only** and put the unverified flow on the pre-merge manual gate."),
     (Path('skills/sc-qa/SKILL.md'), 'Target not listed or not identifiable → park and ask; never improvise a target.'),
@@ -3111,6 +3123,27 @@ def check_b2_rules(root: Path, f: Findings) -> None:
     writable = props.get("qa", {}).get("properties", {}).get("writeTargets", {}).get("items", {}).get("properties", {}).get("writable", {})
     if writable.get("type") != "boolean":
         f.error(shown(OVERLAY_SCHEMA), "B2 schema missing writable boolean")
+
+    contracts = (
+        ("design", "requiredSources", {"kind": None, "ref": "string"}, {"skill", "file", "url"}),
+        ("qa", "writeTargets", {"name": "string", "kind": None, "match": "string",
+                               "writable": "boolean"}, {"account", "device", "backend"}),
+    )
+    for parent, key, members, kinds in contracts:
+        item = props.get(parent, {}).get("properties", {}).get(key, {}).get("items", {})
+        label = f"B2 schema {parent}.{key} items"
+        if item.get("type") != "object":
+            f.error(shown(OVERLAY_SCHEMA), f"{label} must be object")
+        if set(item.get("required", [])) != set(members):
+            f.error(shown(OVERLAY_SCHEMA), f"{label} required members changed")
+        if item.get("additionalProperties") is not False:
+            f.error(shown(OVERLAY_SCHEMA), f"{label} must forbid additional properties")
+        fields = item.get("properties", {})
+        for member, kind in members.items():
+            if member not in fields or (kind and fields[member].get("type") != kind):
+                f.error(shown(OVERLAY_SCHEMA), f"{label} missing {member} {kind or 'enum'}")
+        if set(fields.get("kind", {}).get("enum", [])) != kinds:
+            f.error(shown(OVERLAY_SCHEMA), f"{label} kind enum changed")
 
 
 def main(argv: list[str]) -> int:

@@ -184,7 +184,154 @@ def swap_focus_steps(root: Path) -> None:
 
 
 # (name, mutate_fn, substring that must appear in the output)
+
+def mutate_b2_item(root: Path, parent: str, key: str, old: str, new: str) -> None:
+    path = root / "docs/ship-cycle.config.schema.json"
+    schema = json.loads(path.read_text(encoding="utf-8"))
+    field = schema["properties"][parent]["properties"][key]
+    text = json.dumps(field["items"])
+    assert "\n" not in old and text.count(old) == 1, old
+    field["items"] = json.loads(text.replace(old, new))
+    path.write_text(json.dumps(schema, indent=2) + "\n", encoding="utf-8")
+
+
 CASES = [
+    (
+        "B2 r1 (clause 1)",
+        lambda r: mutate(r / "skills/ship-cycle/SKILL.md", '`verified` requires both the tool-call record for `ref` and its successful result in the transcript.', "B2_R1_REMOVED"),
+        "B2 rule",
+    ),
+    (
+        "B2 r1 (clause 2)",
+        lambda r: mutate(r / "skills/ship-cycle/SKILL.md", 'Success means non-error content returned, or a skill invocation that loaded.', "B2_R1_REMOVED"),
+        "B2 rule",
+    ),
+    (
+        "B2 r1 (clause 3)",
+        lambda r: mutate(r / "skills/ship-cycle/SKILL.md", 'A failed, denied, empty or truncated-before-content result is `missing`.', "B2_R1_REMOVED"),
+        "B2 rule",
+    ),
+    (
+        "B2 r1 (clause 4)",
+        lambda r: mutate(r / "skills/ship-cycle/SKILL.md", 'Evidence cites the result line: `<transcript path>:<line>`.', "B2_R1_REMOVED"),
+        "B2 rule",
+    ),
+    (
+        "B2 r1 (clause 5)",
+        lambda r: mutate(r / "skills/sc-qa/SKILL.md", 'Any matching `writable: false` entry denies the step; denial wins.', "B2_R1_REMOVED"),
+        "B2 rule",
+    ),
+    (
+        "B2 r1 (clause 6)",
+        lambda r: mutate(r / "skills/sc-qa/SKILL.md", 'Entries matching the same target with conflicting `writable` values → park and ask.', "B2_R1_REMOVED"),
+        "B2 rule",
+    ),
+    (
+        "B2 r1 (clause 7)",
+        lambda r: mutate(r / "docs/visual-check.md", 'Record the outcome at `visualCheck[<nature>].restored`, beside `deviceRestore`, never inside it.', "B2_R1_REMOVED"),
+        "B2 rule",
+    ),
+    (
+        "B2 r1 (clause 8)",
+        lambda r: mutate(r / "docs/visual-check.md", 'Read-back covers only the saved values in `deviceRestore`.', "B2_R1_REMOVED"),
+        "B2 rule",
+    ),
+    (
+        "B2 r1 (clause 9)",
+        lambda r: mutate(r / "docs/state-file.md", '`visualCheck[<nature>].restored` is `true` or `"mismatch: <key>"`, beside `deviceRestore`, never inside it.', "B2_R1_REMOVED"),
+        "B2 rule",
+    ),
+    (
+        "B2 r1 (clause 10)",
+        lambda r: mutate(r / "docs/state-file.md", 'It is absent while pending; read-back covers only the saved values in `deviceRestore`.', "B2_R1_REMOVED"),
+        "B2 rule",
+    ),
+    (
+        "B2 r1 (clause 11)",
+        lambda r: mutate(r / "docs/state-file.md", '"restored": true, "cleanup": { "labelGrep": "variant A|B|C → 0 hits",', "B2_R1_REMOVED"),
+        "B2 rule",
+    ),
+    (
+        "B2 r1 (design.requiredSources item type)",
+        lambda r: mutate_b2_item(r, 'design', 'requiredSources', '"type": "object", ', ''),
+        "B2 schema design.requiredSources items",
+    ),
+    (
+        "B2 r1 (design.requiredSources additional properties)",
+        lambda r: mutate_b2_item(r, 'design', 'requiredSources', ', "additionalProperties": false', ''),
+        "B2 schema design.requiredSources items",
+    ),
+    (
+        "B2 r1 (design.requiredSources kind enum)",
+        lambda r: mutate_b2_item(r, 'design', 'requiredSources', '"enum": ["skill", "file", "url"]', '"description": "enum removed"'),
+        "B2 schema design.requiredSources items",
+    ),
+    (
+        "B2 r1 (design.requiredSources required kind)",
+        lambda r: mutate_b2_item(r, 'design', 'requiredSources', '"required": ["kind", "ref"]', '"required": ["ref"]'),
+        "B2 schema design.requiredSources items",
+    ),
+    (
+        "B2 r1 (design.requiredSources required ref)",
+        lambda r: mutate_b2_item(r, 'design', 'requiredSources', '"required": ["kind", "ref"]', '"required": ["kind"]'),
+        "B2 schema design.requiredSources items",
+    ),
+    (
+        "B2 r1 (design.requiredSources type ref)",
+        lambda r: mutate_b2_item(r, 'design', 'requiredSources', '"ref": {"type": "string"', '"ref": {"description": "type removed"'),
+        "B2 schema design.requiredSources items",
+    ),
+    (
+        "B2 r1 (qa.writeTargets item type)",
+        lambda r: mutate_b2_item(r, 'qa', 'writeTargets', '"type": "object", ', ''),
+        "B2 schema qa.writeTargets items",
+    ),
+    (
+        "B2 r1 (qa.writeTargets additional properties)",
+        lambda r: mutate_b2_item(r, 'qa', 'writeTargets', ', "additionalProperties": false', ''),
+        "B2 schema qa.writeTargets items",
+    ),
+    (
+        "B2 r1 (qa.writeTargets kind enum)",
+        lambda r: mutate_b2_item(r, 'qa', 'writeTargets', '"enum": ["account", "device", "backend"]', '"description": "enum removed"'),
+        "B2 schema qa.writeTargets items",
+    ),
+    (
+        "B2 r1 (qa.writeTargets required name)",
+        lambda r: mutate_b2_item(r, 'qa', 'writeTargets', '"required": ["name", "kind", "match", "writable"]', '"required": ["kind", "match", "writable"]'),
+        "B2 schema qa.writeTargets items",
+    ),
+    (
+        "B2 r1 (qa.writeTargets type name)",
+        lambda r: mutate_b2_item(r, 'qa', 'writeTargets', '"name": {"type": "string"', '"name": {"description": "type removed"'),
+        "B2 schema qa.writeTargets items",
+    ),
+    (
+        "B2 r1 (qa.writeTargets required kind)",
+        lambda r: mutate_b2_item(r, 'qa', 'writeTargets', '"required": ["name", "kind", "match", "writable"]', '"required": ["name", "match", "writable"]'),
+        "B2 schema qa.writeTargets items",
+    ),
+    (
+        "B2 r1 (qa.writeTargets required match)",
+        lambda r: mutate_b2_item(r, 'qa', 'writeTargets', '"required": ["name", "kind", "match", "writable"]', '"required": ["name", "kind", "writable"]'),
+        "B2 schema qa.writeTargets items",
+    ),
+    (
+        "B2 r1 (qa.writeTargets type match)",
+        lambda r: mutate_b2_item(r, 'qa', 'writeTargets', '"match": {"type": "string"', '"match": {"description": "type removed"'),
+        "B2 schema qa.writeTargets items",
+    ),
+    (
+        "B2 r1 (qa.writeTargets required writable)",
+        lambda r: mutate_b2_item(r, 'qa', 'writeTargets', '"required": ["name", "kind", "match", "writable"]', '"required": ["name", "kind", "match"]'),
+        "B2 schema qa.writeTargets items",
+    ),
+    (
+        "B2 r1 (qa.writeTargets type writable)",
+        lambda r: mutate_b2_item(r, 'qa', 'writeTargets', '"writable": {"type": "boolean"', '"writable": {"description": "type removed"'),
+        "B2 schema qa.writeTargets items",
+    ),
+
     (
         'B2 (clause 1: skills/ship-cycle/SKILL.md)',
         lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'At G1, only the top-level orchestrator declares required sources, never a subagent.', 'B2_REMOVED'),
@@ -296,8 +443,8 @@ CASES = [
         'B2 rule',
     ),
     (
-        'B2 (clause 23: skills/sc-qa/SKILL.md)',
-        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'A matching writable target permits the step; `writable:false` → refuse the step.', 'B2_REMOVED'),
+        'B2 r1 (every affected target)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'Permit the step only if every affected target is identified and matches a `writable: true` entry.', 'B2_REMOVED'),
         'B2 rule',
     ),
     (

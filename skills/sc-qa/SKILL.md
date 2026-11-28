@@ -15,7 +15,9 @@ Read the active account, device and backend from command output and compare each
 Overlay `qa.writeTargets` names each target's `name`, `kind`, `match` and `writable`.
 Absent overlay targets → use targets the user names at G1, recorded in `state.qaTargets` (`by:"user"`).
 None named → every target is not writable (fail-closed).
-A matching writable target permits the step; `writable:false` → refuse the step.
+Permit the step only if every affected target is identified and matches a `writable: true` entry.
+Any matching `writable: false` entry denies the step; denial wins.
+Entries matching the same target with conflicting `writable` values → park and ask.
 Name that flow `write-blocked`; degrade it to contract/review-only.
 Carry it to sc-ship's claim map as **review-only** and put the unverified flow on the pre-merge manual gate.
 Target not listed or not identifiable → park and ask; never improvise a target.

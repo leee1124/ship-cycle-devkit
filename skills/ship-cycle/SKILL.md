@@ -103,6 +103,10 @@ Locate transcripts via `${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md`'s
 host transcript row, including subagent files.
 Use bounded `grep -n` on the tool name + ref for line numbers; never read whole lines (as in sc-retro).
 The agent's own report ("I read X") is model output, never evidence.
+`verified` requires both the tool-call record for `ref` and its successful result in the transcript.
+Success means non-error content returned, or a skill invocation that loaded.
+A failed, denied, empty or truncated-before-content result is `missing`.
+Evidence cites the result line: `<transcript path>:<line>`.
 Any `missing` source makes its consuming gate `undetermined`, never `pass`.
 Re-dispatch the stage once naming the missing ids; count it as a loop of the consuming gate.
 Use that gate's one cap rule; at the cap the user decides.

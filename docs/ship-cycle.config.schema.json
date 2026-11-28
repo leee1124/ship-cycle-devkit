@@ -174,7 +174,8 @@
               },
               "writable": { "type": "boolean" }
             },
-            "required": ["name", "kind", "match", "writable"]
+            "required": ["name", "kind", "match", "writable"],
+            "additionalProperties": false
           }
         },
         "restore": { "type": "array", "items": { "type": "string" } }
@@ -191,7 +192,8 @@
               "kind": { "enum": ["skill", "file", "url"] },
               "ref": { "type": "string" }
             },
-            "required": ["kind", "ref"]
+            "required": ["kind", "ref"],
+            "additionalProperties": false
           }
         },
         "tokens": { "type": "array", "items": { "type": "string" } },
