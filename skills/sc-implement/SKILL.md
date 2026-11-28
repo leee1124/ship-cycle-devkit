@@ -92,6 +92,9 @@ never claimed. Then route:
 | `BLOCKED` (too large) | split into smaller dispatches, each with its own report; unsplittable → sc-design |
 | `BLOCKED` (design defect) | → sc-design; counts toward the loop cap; at the cap the user decides |
 | `BLOCKED` (no report) | resume once (else fresh + handoff); unknown → missing context once, then stop |
+
+A fix that adds structure (§`${CLAUDE_PLUGIN_ROOT}/docs/red-gate.md` — A fix that adds structure goes to
+sc-design first) is reported as `BLOCKED` (design defect), not made.
 <!-- /impl-status-routing -->
 
 - **Never re-dispatch unchanged.** Every re-dispatch changes at least one of: the brief's context, the

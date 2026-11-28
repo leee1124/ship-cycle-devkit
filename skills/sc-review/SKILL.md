@@ -342,7 +342,11 @@ of a cycle's review spend goes once the first pass has landed. Scope it to what 
   cheaper in judgment.
 - **Escalate to a full re-review** instead when the fix: reaches files or modules the first review never
   read; changes a contract, schema or persisted shape; or answers a **design flaw** (that loops to
-  `sc-design`, and the redesigned change gets a fresh review).
+  `sc-design`, and the redesigned change gets a fresh review). A fix that changes a contract, schema or
+  persisted shape, or otherwise adds structure, goes through sc-design before the full re-review. Whether
+  it does is not left to judgment: the red-gate structure test decides it, on the fix brief before any
+  implementer is dispatched and on the fix diff after (§`${CLAUDE_PLUGIN_ROOT}/docs/red-gate.md` — A fix
+  that adds structure goes to sc-design first).
 - **The risk floor still holds.** If the fix diff touches an area `state.risk` flagged (auth, payment,
   persisted data, a public contract), also run that area's lens — the security lens above all — on the fix
   diff. The delta pass narrows scope; it never dials away a lens the Tier S path forbids dialing away.
