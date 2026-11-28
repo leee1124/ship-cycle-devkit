@@ -8,6 +8,8 @@ the mechanics that only matter when something unusual happens to its name or its
 ```json
 { "goal": "...", "branch": "...", "worktreePath": "...", "stage": "sc-design",
   "gates": { "G1": "pass", "G2": "n/a: route — config bump, nothing to design", "G4": "pass" },
+  "artifactDir": "<durable artifact dir>",
+  "epic": { "file": "<epic dir>/epic.json", "pr": "P1" },
   "gateTrees": { "G5": "<tree id of the worktree the build/tests ran on>" },
   "offEqualsBase": { "<flag>": { "result": "pass", "evidence": "<screenshot or render diff>",
                      "baseSha": "<base commit>", "tree": "<tree id, equal to gateTrees.G9>" } },
@@ -371,6 +373,43 @@ change. Later fix briefs for the same
 failure carry its rejected entries; three rejected route as `BLOCKED` (design defect). It sets no gate.
 Rules: `${CLAUDE_PLUGIN_ROOT}/docs/red-gate.md`.
 
+`artifactDir` (written by PREFLIGHT; read by every stage and resume) is `state.artifactDir`.
+Default `${XDG_CACHE_HOME:-~/.cache}/ship-cycle/<branch-slug>/`; outside every checkout and scratchpad.
+Overlay `env.artifactDir` overrides it with a path template containing `<branch-slug>`.
+A path inside a checkout must be git-ignored (`git check-ignore -q`); otherwise refuse it and use the default.
+Absent on a cycle started before 0.3.38. Rules: §ship-cycle — State-file handoff.
+
+`epic` (written by sc-brainstorm at G1; read by every epic stage and resume) is `state.epic: { file, pr }`.
+`state.epic.file` is the epic JSON path; `state.epic.pr` is this cycle's plan id, `P<n>`.
+Absent on a cycle started before 0.3.38. Rules: §ship-cycle — Epic coordination.
+
+### Epic file
+
+The file is `<epic dir>/epic.json`; overlay `epic.dir` overrides the default epic directory:
+`${XDG_CACHE_HOME:-~/.cache}/ship-cycle/epic-<slug>/`, outside every checkout and session scratchpad.
+An epic path inside a checkout must be git-ignored (`git check-ignore -q`); else refuse and use the default.
+The G1 writer creates it on confirmation; each PR reads it, and sc-ship updates carries and handoffs.
+
+```json
+{ "goal": "<epic goal>",
+  "plan": [{ "id": "P1", "title": "...", "status": "active", "branch": "...", "pr": "...",
+             "dependsOn": [] }],
+  "current": "P1",
+  "decisions": [{ "id": "E1", "text": "...", "by": "...", "at": "<iso>" }],
+  "carries": [{ "id": "K1", "from": "P1", "finding": "...", "target": "P2", "status": "open",
+                "evidence": "..." }],
+  "handoffs": [{ "from": "P1", "at": "<iso>", "log": "<archived gate log>", "notes": "..." }],
+  "stallMinutes": 60 }
+```
+
+Plan status is `planned` | `active` | `merged` | `dropped`; `dependsOn` is an array of plan ids.
+Carry target is `P<n>` | `issue:<n>` | null; status is `open` | `fixed` | `retargeted` | `filed`.
+Ids (`P<n>`, `E<n>`, `K<n>`) are unique and never reused; plan items and carries are never deleted.
+Change their status instead. `current` names the current plan item.
+Decisions bind later PRs: each later G1 lists them.
+Contradicting a decision needs the user's words and a new `E<n>` whose text supersedes it.
+Plan edits (split, add, drop) need user confirmation, an active cycle `route` row and a new `decisions` entry.
+
 `offEqualsBase` (written by sc-qa; read by G9, resume and `/status`) records the OFF-path comparison.
 It is a map keyed by flag: `{ "<flag>": { result, evidence, baseSha, tree } }`.
 Each `state.offEqualsBase[<flag>].result` is `pass`, `fail` or `degrade`.
@@ -582,12 +621,14 @@ compares worktree evidence with it and with `gates`:
 | evidence | mismatch it reports | effect |
 |---|---|---|
 | a tree-dependent gate (G5–G9) with any value — `pass`, `degrade`, `checklist`, `fail`, or a diff-dependent `n/a` such as `n/a: Tier S — <reason>` — whose `gateTrees[G]` is missing, or differs from the current tree identity outside the docs globs (§Tree identity). Only a config-based `n/a` (e.g. `n/a: no releaseSmoke config`) and, with `route.kind = "design-only"`, `n/a: route — design-only route` are exempt | the gate judged a different tree | clear the gate (clearing G9 also clears every `releaseSmoke` entry, `"n/a"` included — applicability depends on the diff); continue at its owner |
+| absent `state.artifactDir` (before 0.3.38) | unknown artifact directory | record the directory stages actually used if found; else report |
+| `state.epic.file` missing on disk | missing epic file | report and park; never recreate silently |
 | stale `offEqualsBase[<flag>].tree` vs `gateTrees.G9` | stale OFF evidence | clear it and G9; never reuse |
 | `pendingDecisions` on resume | owner answers pending or recorded | keep every entry as is |
 | uncommitted or untracked files (`git status --porcelain`) | changes while the recorded stage is before `sc-tdd` | report only — tree-dependent gates are judged by the row above |
 | commits since the base (`git log <base>..HEAD`) | code committed while the recorded stage is before `sc-tdd` (not on a design-only route, whose commits are design docs); a G4/G5 `pass` with no change at all | report; clear a pass that lost its evidence |
 | test files in the diff vs the base | **tests exist but G4 not recorded** | continue at `sc-tdd`, which confirms Red (against the base if code is already there) before recording G4 |
-| a recorded `pass` whose other evidence is gone — a missing artifact path, coverage report or test file, or a verified required source whose transcript path no longer exists | the gate and what vanished | clear the gate; reset that required source to `pending`; continue at its owner |
+| a recorded `pass` whose other evidence is gone — a missing artifact path, coverage report or test file, or a verified required source whose transcript path no longer exists | the gate and what vanished | clear the gate; reset that required source to `pending`; continue at its owner; missing `state.artifactDir`: report and clear every gate whose evidence lives there; clearing wins over a recorded pass |
 | a `qaEnv` with `restored` absent or not `true` | environment restore pending or mismatched | report and run restore with read-back before continuing; never clears a gate by itself |
 | a `manualGate` entry `passed` or `waived` whose `tree` differs from the current tree in a file under its `covers` (all files when absent) | an outcome on a tree that has since changed | set it back to `pending` and write a `manual-gate` row; never clear the entry |
 | a G5/G6 `pass` or `checklist` with a `testReports[G]` nature entry that is not `pass`, `n/a: <reason>` or (`checklist` only) `deferred: …`, a nature in `state.nature` with no entry, a `treeAfter` that differs from `gateTrees[G]`, a `"deferred: …"` string that does not name every suite of the nature or names one not in `baseline.unrunnableHere`, a `pass` with a `"deferred: …"` string entry or a non-empty `deferred` id list, or a `checklist` with neither (except a G6 whose `coverage` entry is `undetermined (ci-deferred)`) — while `testReports` exists; or with no `testReports` key at all | a pass on a stale, raced or missing test report; no key at all (a cycle started before 0.3.32 has none) | clear the gate and continue at `sc-implement`; only a wholly absent `testReports` key is report only |

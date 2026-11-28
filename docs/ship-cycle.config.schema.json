@@ -324,9 +324,21 @@
         }
       }
     },
+    "epic": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dir": { "type": "string" },
+        "stallMinutes": { "type": "integer", "default": 60 }
+      }
+    },
     "env": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
+        "$comment": { "type": "string" },
+        "artifactDir": { "type": "string" },
+        "stallMinutes": { "type": "integer", "default": 60 },
         "reuseDevServer": {
           "description": "Reuse an already-running dev server for QA. A bare port number, an object with an explicit health check, or true to auto-detect a running server.",
           "oneOf": [

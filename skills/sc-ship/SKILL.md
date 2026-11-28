@@ -117,6 +117,11 @@ profile, staleness and restore rules still apply.
   that capability. When the adapter is `manual` or not `ok`, print the PR body and the exact steps for the
   user to open by hand and report the PR as not opened. `rest` only if the user consented at G1 (never print
   or log the token). Do not write a REST client the user has not agreed to.
+- **Epic carries:** read the epic file and reconcile carries before passing G12 and again before merge.
+  Every carry targeting this PR must be `fixed` with evidence in this diff, `retargeted` to a later plan item
+  with a reason, or `filed` with an issue link; any still `open` fails G12. Failure wins.
+  At the final plan item's G12 no carry may remain `open` or target a later item; each must be fixed or filed.
+
 - **Never stage generated/CI-built artifacts** listed in overlay `commit.excludePaths` (e.g. a bundle
   output dir a QA step built locally); the kit defaults `**/failures/**` and `**/__diff_output__/**` are
   unioned with it. Auto-revert / don't-stage them before committing (`git checkout --
@@ -468,6 +473,7 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
      link-free: re-run step 1's sweep and confirm it prints nothing before you walk away.** A failed
      directory delete is a **warning, not a gate**; a delete that recursed through a link is **damage**,
      not a warning.
+- Retain the epic link before deleting state so the final G13 handoff can update the epic file.
 - **Delete this cycle's state file** (`.claude/ship-cycle/<branch-slug>.json`): the branch is gone, so its
   branch-keyed state is dead — leaving it would show as a phantom active cycle in `/status`.
 - Sync the base branch.
@@ -476,6 +482,10 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   created), the gate log archived, and the base synced, set `gates.G13 = pass` in state — the run's terminal gate. Cleanup is
   best-effort: a locked
   worktree/directory is a **warning, not a blocker**, so record the warning and still mark G13 `pass`.
+
+At G13 of an epic PR append a `handoffs` entry with the archived gate log path and notes of at most 10 lines.
+Set the plan item `merged` and `current` to the next item, then stop.
+
 - **Then offer `sc-retro`** — one line, opt-in: it diagnoses this cycle from the archived log, the cost
   readout and the transcript. It is never a gate, so G13 does not wait for it.
 
