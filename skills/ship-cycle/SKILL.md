@@ -84,6 +84,31 @@ park the cycle and ask the user, who decides the next step, `sc-design` included
 
 Between every stage, artifacts pass through the state-file handoff rule below.
 
+## Asynchronous owner decisions
+
+When a gate would wait on an absent owner, the orchestrator writes a `state.pendingDecisions[]` entry.
+Record the question, options, default, artifact, askedAt and gate before proceeding; answers start null.
+For owner agreement, the recorded default is the async exception; it cannot waive a failing check.
+
+The gate may pass on that recorded default; all other gate conditions still apply and a failure wins.
+Record `answer` only from the user's own turn, with `by: "user"` and `answeredAt`.
+Equal to `default` closes the decision; different reopens sc-design for that decision only.
+A loop-cap extension request is a pending decision: options `extend one round` / `stop`, default `stop`.
+Its question states the round's estimated cost; an unanswered extension never authorizes another round.
+
+Async mockup answers follow visual-check.md step 2, including its exception to prior `ownerPresent: false`.
+
+## Budget routing
+
+At PREFLIGHT copy overlay `budget` to `state.budget`; absent keys preserve today's behaviour.
+Merge lenses over `maxLensAgents` as in sc-review; print the agent/checklist mapping at PREFLIGHT and G1.
+No more than `maxConcurrentAgents` stage agents run at once: implementers, lenses and QA share this cap.
+Queue excess agents; `env.maxConcurrentHeavy` remains the separate heavy-work limit (§heavy-work.md).
+G1 routing shows estimated tokens per round for design and review from earlier cycles' cost readouts.
+Without earlier cost data, show `unknown`, never invented; use the same estimate in cap-extension questions.
+Per-stage token use comes from the host when exposed, else `unavailable` (§model-routing.md — Cost readout).
+A later budget change appends a `route` log row; only raising a cap counts as cost growth.
+
 ## Route plan — which stages run, decided at G1
 
 PREFLIGHT sets the size tier from the diff before the requirements exist; it has to, since brainstorm already
@@ -419,7 +444,7 @@ release valve, §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking) — and
 
 | Gate | Pass condition | On failure |
 |---|---|---|
-| G1 | acceptance criteria stated verifiably + **route plan**, user-agreed together | re-brainstorm |
+| G1 | acceptance criteria stated verifiably + **route plan**, user-agreed together; budget values, lens merge and design/review round estimates shown (§Budget routing) | re-brainstorm |
 | G2/G3 | interfaces specified + 0 unresolved critic objections + cross-artifact check `clear` or `n/a`; required sources missing → `undetermined`, never `pass` (§Route plan) | re-design |
 | G4 | failing tests exist for the change's logic (Red evidence) — or, for layout/copy/config, the execution-based verification is named instead (§core 3); every `state.reviewFocus` entry pinned (test or named `n/a`) | reject |
 | G5 | build succeeds + new tests pass (Green), read from a fresh `state.testReports` entry per nature on an unchanged tree (§sc-implement); a nature whose suites are all unrunnable here, or a non-empty `deferred` id list → `checklist` + cross-artifact check `clear` or `n/a` | build-fixer, red-gate protocol |
@@ -427,10 +452,10 @@ release valve, §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking) — and
 | G7 | (if an artifact ships) real build succeeds | build-fixer, red-gate protocol |
 | G7b | (if the nature declares `bootCheck`) full-context **eager** boot/context-load smoke passes on a non-inert change | build-fixer, red-gate protocol (env can't load → checklist) |
 | G8 | 0 Critical/High (authz, paywall, anemic, N+1); every finding has a disposition (fixed-here / filed `#NN`); every `state.unverifiable` item dispositioned; no `reviewJobs` entry still `running`/`launching`, `gitFreeze` released; no merged overlapping sibling guard PR outside HEAD's history (§Stage 0.9); UI → designer passes | → sc-implement (design flaw → sc-design) |
-| G9 | 0 new defects in integration/E2E vs `state.baseline` (ignoring `unrunnableHere`; `flaky` not exempt; under `ci-status-only` every defect blocks unless its suite is in `run.rechecked`); seams reproduced; ITs that **can** run here actually ran; release-artifact smoke when `appliesTo` is touched (§sc-qa Release-artifact smoke); write-blocked flows as sole criterion coverage → `degrade` | → sc-implement, red-gate protocol |
+| G9 | 0 new defects in integration/E2E vs `state.baseline` (ignoring `unrunnableHere`; `flaky` not exempt; under `ci-status-only` every defect blocks unless its suite is in `run.rechecked`); seams reproduced; ITs that **can** run here actually ran; release-artifact smoke when `appliesTo` is touched (§sc-qa Release-artifact smoke); write-blocked flows as sole criterion coverage → `degrade`; flagged OFF==base required: difference → `fail`, cannot run → `degrade` (§sc-qa) | → sc-implement, red-gate protocol |
 | G10 | docs matching the change exist + cross-artifact check `clear` or `n/a` (§`${CLAUDE_PLUGIN_ROOT}/docs/cross-artifact-check.md`) | writer (a hit outside the docs globs → sc-implement) |
 | G11 | every claim mapped 1:1 to a test/build/QA log; a UI nature's looks → `state.visualCheck`: appearance only; not stale; `ownerPresent` true (owner-confirmed on a profile; otherwise the pre-merge manual gate); required sources missing → `undetermined`, never `pass` (§Route plan) | rework |
-| G12 | build+test+review+QA passed, and every matched overlay `releaseChecklist` item ran green or (`manual`) is on the pre-merge manual gate — a `degrade` G9 / `checklist` G5, G6 or G7b counts **only** when its item is on the pre-merge manual gate (a `deferred` release smoke included), and an `"n/a: <reason>"` gate counts with its reason carried to the PR body (not a whole-stage G2/G3, G4 or G9 `n/a` whose route entry is `run`, unless it is a config `n/a`); sibling guards re-checked at G12 (§Stage 0.9); sibling guards also re-checked right before merge and on a resume continuing at or before merge; **branch merges cleanly into** overlay `vcs.defaultBase` (merge-tree probe + host `mergeable`); PR body's **Gate summary** matches a fresh render from state + log, re-checked right before merge; the merge then waits for every pre-merge manual-gate item `passed` or `waived` on the current tree, and a failed item fails the gate it came from, under that gate's loop cap (§sc-ship); on a design-only route the whole condition is replaced by the document sign-off accepted in the user's words (§`${CLAUDE_PLUGIN_ROOT}/docs/design-only-route.md`) | merge base + resolve, re-verify |
+| G12 | build+test+review+QA passed, and every matched overlay `releaseChecklist` item ran green or (`manual`) is on the pre-merge manual gate — a `degrade` G9 / `checklist` G5, G6 or G7b counts **only** when its item is on the pre-merge manual gate (a `deferred` release smoke included), and an `"n/a: <reason>"` gate counts with its reason carried to the PR body (not a whole-stage G2/G3, G4 or G9 `n/a` whose route entry is `run`, unless it is a config `n/a`); sibling guards re-checked at G12 (§Stage 0.9); sibling guards also re-checked right before merge and on a resume continuing at or before merge; **branch merges cleanly into** overlay `vcs.defaultBase` (merge-tree probe + host `mergeable`); PR body's **Gate summary** matches a fresh render from state + log, re-checked right before merge; the merge then waits for every pre-merge manual-gate item `passed` or `waived` on the current tree, and a failed item fails the gate it came from, under that gate's loop cap (§sc-ship); on a design-only route the whole condition is replaced by the document sign-off accepted in the user's words (§`${CLAUDE_PLUGIN_ROOT}/docs/design-only-route.md`); flip PR clears every ledger item: evidenced `passed` or user-only `waived`; any `open` fails (§sc-ship) | merge base + resolve, re-verify |
 | G13 | merged branch deleted (local + remote); feature worktree removed if created (**linked dep stores unlinked first**, never deleted through); cycle state file deleted; gate log archived, not deleted; base synced; on a design-only route a kept docs branch is not deleted and a worktree holding uncommitted sign-off docs is not removed | — |
 
 **Red-gate protocol** — every build-fixer or debugger the "On failure" column sends reproduces first, then

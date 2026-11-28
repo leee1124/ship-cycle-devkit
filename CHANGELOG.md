@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.37 — Flag-aware QA, asynchronous owner decisions and token budget (#128 #129 #130)
+
+- **Why.** Flagged work needs OFF-path proof and a durable flag-on ledger (#128); absent owners need
+  recorded defaults and scoped late answers (#129); review spend needs explicit controls (#130).
+- **Rules.** Every flagged PR compares OFF to base; flip PRs clear every committed ledger item at G12.
+  Pending owner decisions carry defaults into the PR; changed answers reopen only their design delta
+  and audit earlier PRs. Budget routing merges checklists, preserves cold independence, caps stage
+  concurrency and dials delta review. G1 and cap-extension questions show measured estimates or unknown.
+  Overlay adds `changeNature[].flagged` and `budget`; state adds `offEqualsBase`, `flagFlip`,
+  `pendingDecisions` and `budget`, absent on cycles started before 0.3.37.
+  Resume clears stale OFF evidence and keeps decisions; `/status` prints flag and decision summaries.
+- **Tests.** `check_b3_rules` pins limiting clauses, schema contracts, state shape/paragraphs and gate rows;
+  B3 selftest mutations remove each required clause and change schema constraints one at a time.
+
+
 ## 0.3.36 — Required-source evidence and QA environment safety (#136 #126)
 
 - **Why.** Source-use claims lacked transcript evidence (#136); QA could write to shared targets or

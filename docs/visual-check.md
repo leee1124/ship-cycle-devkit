@@ -37,6 +37,12 @@ can write; it is not proof. The proof is checked at G11 (Visual evidence below).
    Read-back covers only the saved values in `deviceRestore`.
    A differing read-back is `restored:"mismatch: <key>"`, never `restored:true`;
    report it to the user and add a pre-merge manual-gate item. Only equal read-backs allow true.
+   Async mockups: labelled variants the owner answers from count as the loop's 2–3 prototypes.
+   Record `state.visualCheck[<nature>].result: "owner-confirmed"` with the answer's user turn as evidence
+   in `state.visualCheck[<nature>].owner`, even though the owner was absent when the variants were made.
+   This answer permits confirmation despite earlier `route.ownerPresent: false`; unanswered mockups do not.
+   The usual profile, staleness and cleanup checks still apply.
+
 3. **Ask in plain words what to look at**: the screen, how to reach the state, the one thing that changed,
    the accessibility-floor checks below. Not "does it look good?".
 4. **Iterate without re-entering sc-review — before the first sc-review only.** A tweak is

@@ -9,6 +9,14 @@ the mechanics that only matter when something unusual happens to its name or its
 { "goal": "...", "branch": "...", "worktreePath": "...", "stage": "sc-design",
   "gates": { "G1": "pass", "G2": "n/a: route — config bump, nothing to design", "G4": "pass" },
   "gateTrees": { "G5": "<tree id of the worktree the build/tests ran on>" },
+  "offEqualsBase": { "result": "pass", "evidence": "<screenshot or render diff>",
+                     "baseSha": "<base commit>", "tree": "<tree id, equal to gateTrees.G9>" },
+  "flagFlip": "<flag>",
+  "pendingDecisions": [{ "id": "D1", "question": "<owner question>", "options": ["<option>"],
+                         "default": "<option>", "artifact": "<options file, including mockups>",
+                         "askedAt": "<iso>", "gate": "G1", "answeredAt": null, "answer": null, "by": null }],
+  "budget": { "maxLensAgents": 3, "maxConcurrentAgents": 2,
+              "deltaReReview": "high-only", "reReviewTier": "by-severity" },
   "requiredSources": [{ "id": "S1", "stage": "sc-design", "gate": "G2/G3", "kind": "file",
                         "ref": "<source path>", "result": "pending", "evidence": null, "by": null }],
   "qaTargets": [{ "name": "QA account", "kind": "account", "match": "<account id>",
@@ -362,6 +370,36 @@ change. Later fix briefs for the same
 failure carry its rejected entries; three rejected route as `BLOCKED` (design defect). It sets no gate.
 Rules: `${CLAUDE_PLUGIN_ROOT}/docs/red-gate.md`.
 
+`offEqualsBase` (written by sc-qa; read by G9, resume and `/status`) records the OFF-path comparison.
+Its exact result path is `state.offEqualsBase.result`: `pass`, `fail` or `degrade`.
+`evidence` is the screenshot or render diff; `baseSha` is the compared base commit; `tree` is the QA tree.
+Every flagged nature must pass for `pass`; any difference wins as `fail`, else any cannot-run is `degrade`.
+Aggregate every comparison's evidence in this one record; never overwrite an earlier failure with a pass.
+Absent on a cycle started before 0.3.37. Rules: §sc-qa — Flag-OFF comparison.
+
+`flagFlip` (written by sc-brainstorm at G1; read by sc-ship at G12) is `state.flagFlip: "<flag>"`.
+It marks a diff changing that flag's default to ON; G12 reads its committed ledger.
+Absent on a cycle started before 0.3.37. Rules: §sc-ship — PR (G12).
+
+`pendingDecisions` (written by the orchestrator; read by sc-design, sc-ship, resume and `/status`)
+records `id: "D<n>"`, `question`, `options`, `default`, `artifact`, `askedAt`, `gate`,
+`answeredAt: null`, `answer: null`, `by: null`; `artifact` is the file holding options, mockups included.
+Answers live only at `state.pendingDecisions[].answer`, with `answeredAt` and `by: "user"` on that entry.
+An entry is pending while `answeredAt` is null; resume keeps every entry as is.
+Absent on a cycle started before 0.3.37. Rules: §ship-cycle — Asynchronous owner decisions.
+
+`budget` (written by the orchestrator at PREFLIGHT; read by routing, sc-review and stage dispatch)
+copies only supplied overlay values into `state.budget`: `maxLensAgents`, `maxConcurrentAgents`,
+`deltaReReview` and `reReviewTier`; absent keys keep today's behaviour. Show these values at G1.
+Later edits are route changes: append a `route` log row; raising a cap is cost growth, lowering is not.
+Absent on a cycle started before 0.3.37. Rules: §ship-cycle — Budget routing.
+
+The flag ledger is a committed JSON array at `changeNature[].flagged.ledger`, repo-relative;
+default `.claude/ship-cycle/flags/<flag>.json`. It survives PRs; branch state is deleted at G13.
+Each ledger item is `{ id: "F<n>", item, from: "<PR or branch>", addedAt,
+status: "open"|"passed"|"waived", evidence, by }`. Ids are unique in the ledger and never reused.
+The exact ledger result path is `[<item index>].status`; this is not a branch-state field.
+
 `requiredSources` (written by the top-level orchestrator at G1 and the consuming gate;
 read by G2/G3, G11, resume and `/status`) records `id`, `stage`, `gate`, `kind`, `ref`,
 `result`, `evidence` and `by`. Gate is `G2/G3` or `G11`; kind is `skill`, `file` or `url`.
@@ -536,6 +574,8 @@ compares worktree evidence with it and with `gates`:
 | evidence | mismatch it reports | effect |
 |---|---|---|
 | a tree-dependent gate (G5–G9) with any value — `pass`, `degrade`, `checklist`, `fail`, or a diff-dependent `n/a` such as `n/a: Tier S — <reason>` — whose `gateTrees[G]` is missing, or differs from the current tree identity outside the docs globs (§Tree identity). Only a config-based `n/a` (e.g. `n/a: no releaseSmoke config`) and, with `route.kind = "design-only"`, `n/a: route — design-only route` are exempt | the gate judged a different tree | clear the gate (clearing G9 also clears every `releaseSmoke` entry, `"n/a"` included — applicability depends on the diff); continue at its owner |
+| stale `offEqualsBase.tree` vs `gateTrees.G9` | stale OFF evidence | clear it and G9; never reuse |
+| `pendingDecisions` on resume | owner answers pending or recorded | keep every entry as is |
 | uncommitted or untracked files (`git status --porcelain`) | changes while the recorded stage is before `sc-tdd` | report only — tree-dependent gates are judged by the row above |
 | commits since the base (`git log <base>..HEAD`) | code committed while the recorded stage is before `sc-tdd` (not on a design-only route, whose commits are design docs); a G4/G5 `pass` with no change at all | report; clear a pass that lost its evidence |
 | test files in the diff vs the base | **tests exist but G4 not recorded** | continue at `sc-tdd`, which confirms Red (against the base if code is already there) before recording G4 |
@@ -567,6 +607,8 @@ spend a cycle's retries.
 Output, printed and appended to `reconcile`: `recordedStage`, `continueFrom`, each mismatch with its
 evidence (path, sha, missing file), and the gates it `cleared` — or `no mismatches`. The gate log gets one
 `cleared` line per cleared gate and one `resume` line (§Gate log).
+
+Clearing G9 also clears `state.offEqualsBase`, for every result, including `fail` and `degrade`.
 
 ## Gate log
 

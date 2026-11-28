@@ -119,6 +119,15 @@
             "required": ["run", "profiles"],
             "additionalProperties": false
           },
+          "flagged": {
+            "type": "object", "required": ["flag"],
+            "properties": {
+              "flag": { "type": "string" },
+              "offEquals": { "type": "string", "enum": ["base"] },
+              "ledger": { "type": "string", "description": "Committed repo-relative JSON ledger; default .claude/ship-cycle/flags/<flag>.json." }
+            },
+            "additionalProperties": false
+          },
           "bootCheck": {
             "type": "array",
             "items": { "type": "string" },
@@ -274,6 +283,17 @@
         },
         "required": ["launch", "status", "fetch"]
       }
+    },
+    "budget": {
+      "type": "object",
+      "description": "Optional budget dial; omitted keys preserve current behaviour.",
+      "properties": {
+        "maxLensAgents": { "type": "integer", "minimum": 1 },
+        "maxConcurrentAgents": { "type": "integer", "minimum": 1 },
+        "deltaReReview": { "type": "string", "enum": ["high-only", "always"] },
+        "reReviewTier": { "type": "string", "enum": ["by-severity", "same"] }
+      },
+      "additionalProperties": false
     },
     "modelRouting": {
       "type": "object",

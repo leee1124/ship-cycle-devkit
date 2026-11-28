@@ -105,6 +105,13 @@ A separate agent attacks the design (the **union** of all architect docs when th
 - Return a list of objections. Iterate design ↔ review until the list is **empty**.
 
 ### Repeated critic rounds — the delta mode
+A late owner answer different from its default reopens sc-design in delta mode for that decision only.
+The architect and critic read only changed sections and cited lines for this decision delta.
+The >40% full-round rule does not trigger for a decision delta.
+If the answer changes scope, G1 re-runs for the delta first.
+List every open or merged PR built on the default; audit each or file an issue, never silently leave one.
+This reopen counts against sc-design's loop cap as growth, not failure: no `loops` increment.
+
 A round after the first re-reviews **what changed**, not the whole design again. Re-reading every section
 re-pays round 1 for text nobody touched, and a critic with no memory of the last round re-raises points the
 user already settled. Each round is recorded in `state.designReview.rounds` (shape:

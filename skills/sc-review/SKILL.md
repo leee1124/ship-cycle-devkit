@@ -89,6 +89,16 @@ is an outcome, never dialed away by Tier S or a route (`${CLAUDE_PLUGIN_ROOT}/do
   (`${CLAUDE_PLUGIN_ROOT}/docs/unverifiable-from-diff.md`). Its items are frozen with its findings, before
   the review-focus list is sent; items it adds after are `postList: true`.
 
+The cold checklist includes the fixed check **"OFF path unchanged?"** on every PR of a flagged nature.
+
+When effective lenses exceed `state.budget.maxLensAgents`, merge them into fewer agents with named checklists.
+Security, data integrity, a11y for UI and cold floors stay as checklists — never dropped.
+The cold lens stays its own agent, spec-blind; never merge it with a spec-aware lens.
+If the cap cannot preserve both independence and every floor, stop for a routing decision; floors win.
+Print which lenses run in each agent with PREFLIGHT routing and show the merge at G1.
+
+The budget merge above overrides one-agent-per-lens dispatch; every named checklist still runs.
+
 ## Running the lenses (agent mapping + fallback)
 Lens names are **roles, not fixed agent types**. Map each to whatever your environment provides, and
 **verify the agent type exists before spawning** — and treat a lens that errored, was never spawned, or
@@ -317,6 +327,14 @@ filed-as `#NN`; a fixed pin is shown failing against the pre-change tree (`verif
 ## Re-review after fixes — the delta pass
 An edit after the first review — including a live-visual-loop tweak during a re-show, G9 or G11 — comes here:
 delta re-review, then G5–G7, counted against the loop cap (`${CLAUDE_PLUGIN_ROOT}/docs/visual-check.md`).
+`state.budget.deltaReReview: "high-only"` runs G8 delta re-review only after Critical/High fixes.
+Medium/Low-only fixes instead get the fixer's own verification plus the next gate.
+`deltaReReview: "always"` or absent keeps the existing delta rule; structural full-review rules still apply.
+With `state.budget.reReviewTier: "by-severity"`, Critical/High fixes use the review's tier;
+Medium/Low-only fixes use one tier lower when a delta runs; at the lowest tier, keep that tier.
+`reReviewTier: "same"` or absent keeps the same tier; this dial overrides the same-tier default below.
+Medium+ still open at the loop cap → stop; the budget never weakens this condition.
+
 A re-review of fixes for findings you already have is **not a second full review**. Re-running every lens
 over the whole branch re-pays the first review's cost to re-read code nobody changed, and it is where most
 of a cycle's review spend goes once the first pass has landed. Scope it to what moved:

@@ -8,6 +8,9 @@ description: Stage 1 of ship-cycle. Discovery/brainstorming — refuse to write 
 **No code until the problem is agreed.** A fast implementation of the wrong thing is the most
 expensive outcome. This stage ends when the user accepts a design direction — not before.
 
+For a diff changing a flag's default to ON, mark `state.flagFlip: "<flag>"` at G1.
+Show the flag's ledger and the G12 clearing requirement with the acceptance criteria.
+
 ## Do
 1. **Restate the goal** in your own words; surface what's ambiguous or unstated.
 2. **Ask clarifying questions** for genuine forks (scope, users, constraints, edge cases, success

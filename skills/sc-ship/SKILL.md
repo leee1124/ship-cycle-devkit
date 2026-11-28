@@ -90,6 +90,12 @@ When every criterion is mapped, set `gates.G11 = pass` in state, so `/status` an
 mapped" from "just entered sc-ship". While an unproven criterion loops back, leave G11 unset; record a bare
 `fail` only if the cycle stops at G11, and name the criterion in the loop-back report, not in the value.
 
+Checks needed only before flag-on (screen reader, transient UI, native-dialog follow-up) go into the
+committed flag ledger in this PR's own diff, with `status: "open"`, instead of per-PR manual-gate items.
+Label each such claim **`deferred-until-flag-on`** in the claim map; OFF-path differences are never deferred.
+
+For async mockup answers, G11 applies visual-check.md step 2 even if `route.ownerPresent` was false.
+
 ## PR (G12)
 - **Check `state.gitFreeze.active` first — do not commit, push, rebase or move the branch while it is
   set** (§sc-review — Git-write freeze). An external reviewer reading this branch out of process hangs on a
@@ -176,6 +182,15 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
   auto-close on merge) or `Refs #NN` (partial → progress comment, keep open). Assign the milestone if
   `vcs.tracker.milestones` is on.
 - Carry sc-qa's write-blocked flows as **review-only** in the claim map.
+Record a ledger waiver verbatim in that item's `evidence`, with `by: "user"`.
+
+- A flip PR (`state.flagFlip`) clears its ledger at its own G12 and rechecks it right before merge.
+  Every item must be `passed` with evidence or `waived` in the user's own words with `by: "user"`.
+  Any `open` item fails G12; an invalid waiver or a pass without evidence also fails. Failure wins.
+  No other PR may mark any ledger item `passed` or `waived` without the user asking.
+- The PR body's Gate summary has a **Pending decisions** row listing every pending decision and its default.
+  Read `state.pendingDecisions`; refresh this row whenever the Gate summary is re-rendered.
+
 - At G12 read `state.qaEnv`: pending restore or mismatch needs restore with read-back and a manual-gate item.
 - Include write-blocked flows, restore mismatches and G11 unverifiable sources on the pre-merge manual gate.
   Required-source items use `from:"G11"`; verify sources before judging G11 (§ship-cycle Route plan).
