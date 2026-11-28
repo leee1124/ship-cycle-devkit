@@ -151,6 +151,7 @@ the mechanics that only matter when something unusual happens to its name or its
               "at": "<iso>" }],
   "rulings": [{ "id": "R1", "at": "<iso>", "kind": "test-vs-design",
                 "test": "src/test/RateLimitTest.java:42", "design": "docs/design.md:17",
+                "criteria": [{ "id": "<criterion id>", "text": "<exact text>" }],
                 "ruling": "design", "by": "orchestrator", "reason": "<one sentence>",
                 "tree": "<tree id the ruling was made on>", "supersedes": null }],
   "siblingGuards": [{ "at": "<iso>", "gate": "G8", "baseSha": "<base commit>", "host": "cli:gh",
@@ -358,11 +359,15 @@ Rules: `${CLAUDE_PLUGIN_ROOT}/docs/red-gate.md`.
 append-only, one entry per test-vs-design ruling: `id`, `at`, `kind`, the `test` and the design clause as
 `path:line`, the `ruling` (`design` or `test`), `by` (`orchestrator` or `user`), `reason` and the `tree`.
 Absent on a cycle started before 0.3.35. Rules: §sc-implement — A test that contradicts the design.
+Each ruling snapshots every traced G1 criterion in `criteria` as `{ "id": "<criterion id>",
+"text": "<exact text>" }`; use `[]` when none. G1 criteria live in state, excluded by Tree identity.
+Reuse requires every snapshot text to equal that criterion's current text in state, matched by `id`.
+A changed or missing criterion requires a new ruling with `supersedes: "R<n>"`.
 Before reuse, sc-implement compares the ruling tree against the current tree identity (§Tree identity):
 
 ```bash
 git diff <ruling tree> <current tree id> -- \
-  <cited test file> <cited design file> <files holding the traced G1 criterion>
+  <cited test file> <cited design file>
 ```
 
 The current tree includes uncommitted and untracked files; any change to the cited lines changes premises.
@@ -518,7 +523,7 @@ agent. Entries are written from a finished report only, so none is ever
 pending; a round that died without reporting left no entry, and its hypothesis is simply untested.
 
 **Rulings survive the reconcile.** `rulings` is never cleared or trimmed by a resume, like `debug`:
-entries remain audit history; reuse requires unchanged premises under the `tree` check above.
+entries remain audit history; reuse requires the tree and criteria snapshot checks above.
 
 **A clear does not count against `loops`.** The cap bounds attempts that *failed*; a clear means the
 evidence for a past attempt is gone, not that the work failed — counting it would let a crashed session

@@ -355,6 +355,7 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
    Store that result at check level, even with no siblings. An unchecked G12 or pre-merge recheck
    puts a pre-merge manual-gate item
    from `"G12"`, `closableBy: "agent"`: "check sibling guard tests".
+   Sibling-guard origins derive `closableBy: "agent"` unconditionally; enumeration is required for `passed`.
    It is `passed` only by a later `siblingGuards` entry with check-level `outcome: "checked"`
    on the current `baseSha` and no unresolved overlap. The agent records that entry (`at`, `baseSha`),
    command, exit code and capture, with the usual `manual-gate` gate-log row (§sc-ship).

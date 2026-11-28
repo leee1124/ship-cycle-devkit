@@ -1311,14 +1311,49 @@ CASES = [
         '(or G5 `checklist`) while',
     ),
     (
+        'B1 r3 (H1 snapshot shape)',
+        lambda r: mutate(r / "docs/state-file.md", '"criteria": [{ "id": "<criterion id>", "text": "<exact text>" }],', "round-3 requirement removed"),
+        '"criteria": [{ "id": "<criterion id>", "text": "<exact text>" }],',
+    ),
+    (
+        'B1 r3 (H1 snapshot scope)',
+        lambda r: mutate(r / "docs/state-file.md", 'Each ruling snapshots every traced G1 criterion in `criteria` as `{ "id": "<criterion id>",', "round-3 requirement removed"),
+        'Each ruling snapshots every traced G1 criterion in `criteria` as `{ "id": "<criterion id>",',
+    ),
+    (
+        'B1 r3 (H1 no criteria)',
+        lambda r: mutate(r / "docs/state-file.md", '"text": "<exact text>" }`; use `[]` when none. G1 criteria live in state, excluded by Tree identity.', "round-3 requirement removed"),
+        '"text": "<exact text>" }`; use `[]` when none. G1 criteria live in state, excluded by Tree identity.',
+    ),
+    (
+        'B1 r3 (H1 snapshot comparison)',
+        lambda r: mutate(r / "docs/state-file.md", "Reuse requires every snapshot text to equal that criterion's current text in state, matched by `id`.", "round-3 requirement removed"),
+        "Reuse requires every snapshot text to equal that criterion's current text in state, matched by `id`.",
+    ),
+    (
+        'B1 r3 (H1 changed or missing)',
+        lambda r: mutate(r / "docs/state-file.md", 'A changed or missing criterion requires a new ruling with `supersedes: "R<n>"`.', "round-3 requirement removed"),
+        'A changed or missing criterion requires a new ruling with `supersedes: "R<n>"`.',
+    ),
+    (
+        'B1 r3 (M ship ownership)',
+        lambda r: mutate(r / "skills/sc-ship/SKILL.md", 'Sibling-guard origins derive `closableBy: "agent"` unconditionally; enumeration is required for `passed`.', "round-3 requirement removed"),
+        'Sibling-guard origins derive `closableBy: "agent"` unconditionally; enumeration is required for `passed`.',
+    ),
+    (
+        'B1 r3 (M Stage 0.9 ownership)',
+        lambda r: mutate(r / "skills/ship-cycle/SKILL.md", 'Sibling-guard origins derive `closableBy: "agent"` unconditionally; enumeration is required for `passed`.', "round-3 requirement removed"),
+        'Sibling-guard origins derive `closableBy: "agent"` unconditionally; enumeration is required for `passed`.',
+    ),
+    (
         'B1 r2 (H1 current diff)',
         lambda r: mutate(r / 'docs/state-file.md', 'git diff <ruling tree> <current tree id> -- \\', "round-2 requirement removed"),
         'git diff <ruling tree> <current tree id> --',
     ),
     (
         'B1 r2 (H1 premise files)',
-        lambda r: mutate(r / 'docs/state-file.md', '  <cited test file> <cited design file> <files holding the traced G1 criterion>', "round-2 requirement removed"),
-        '<cited test file> <cited design file> <files holding the traced G1 criterion>',
+        lambda r: mutate(r / 'docs/state-file.md', '  <cited test file> <cited design file>', "round-2 requirement removed"),
+        '<cited test file> <cited design file>',
     ),
     (
         'B1 r2 (H1 uncommitted)',
@@ -1327,8 +1362,8 @@ CASES = [
     ),
     (
         'B1 r2 (H2 derivation)',
-        lambda r: mutate(r / 'skills/sc-ship/SKILL.md', 'or a sibling guard check (§ship-cycle Stage 0.9) an adapter can now enumerate, and `owner` for every other', "round-2 requirement removed"),
-        'or a sibling guard check (§ship-cycle Stage 0.9) an adapter can now enumerate, and `owner` for every other',
+        lambda r: mutate(r / 'skills/sc-ship/SKILL.md', 'or unconditionally for a sibling-guard origin (§ship-cycle Stage 0.9), and `owner` for every other', "round-2 requirement removed"),
+        'or unconditionally for a sibling-guard origin (§ship-cycle Stage 0.9), and `owner` for every other',
     ),
     (
         'B1 r2 (H2 closure)',
@@ -1467,8 +1502,8 @@ CASES = [
     ),
     (
         'B1 r1 (M5 history)',
-        lambda r: mutate(r / 'docs/state-file.md', 'entries remain audit history; reuse requires unchanged premises under the `tree` check above.', 'a ruling already made is not asked again.'),
-        'entries remain audit history; reuse requires unchanged premises under the `tree` check above.',
+        lambda r: mutate(r / 'docs/state-file.md', 'entries remain audit history; reuse requires the tree and criteria snapshot checks above.', 'a ruling already made is not asked again.'),
+        'entries remain audit history; reuse requires the tree and criteria snapshot checks above.',
     ),
     (
         'B1 r1 (M6 guard globs)',
@@ -1668,7 +1703,7 @@ CASES = [
     (
         'B1 (#134 #135 #137): state shape has a ruling entry',
         lambda r: mutate(r / "docs" / "state-file.md", '"kind": "test-vs-design",', '"kinds": "test-vs-design",'),
-        'entry (id, at, kind, test, design, ruling, by, reason, tree, supersedes)',
+        'entry (id, at, kind, test, design, ruling, by, reason, tree, supersedes, criteria)',
     ),
     (
         'B1 (#134 #135 #137): state shape has sibling entries',

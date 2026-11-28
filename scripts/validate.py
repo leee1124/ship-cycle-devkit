@@ -2903,7 +2903,7 @@ B1_TOKENS += (
     (Path('docs/state-file.md'), 'Before reuse, sc-implement compares the ruling tree against the current tree identity (§Tree identity):'),
     (Path('docs/state-file.md'), 'The cited test lines, design clause and any G1 criterion it traces to must be unchanged.'),
     (Path('docs/state-file.md'), 'Changed premises require a new ruling with `supersedes: "R<n>"`; the default is `null`.'),
-    (Path('docs/state-file.md'), 'entries remain audit history; reuse requires unchanged premises under the `tree` check above.'),
+    (Path('docs/state-file.md'), 'entries remain audit history; reuse requires the tree and criteria snapshot checks above.'),
     (Path('skills/ship-cycle/SKILL.md'), '(`**/__snapshots__/**`, `**/*.snap`, `**/goldens/**`) and files named `*ratchet*` or `*allowlist*`,'),
     (Path('skills/ship-cycle/SKILL.md'), "covering the paths of the guard file's own changeNature."),
     (Path('skills/sc-qa/SKILL.md'), 'when the golden update is part of the change'),
@@ -2911,9 +2911,9 @@ B1_TOKENS += (
 
 B1_TOKENS += (
     (Path('docs/state-file.md'), 'git diff <ruling tree> <current tree id> -- \\'),
-    (Path('docs/state-file.md'), '<cited test file> <cited design file> <files holding the traced G1 criterion>'),
+    (Path('docs/state-file.md'), '<cited test file> <cited design file>'),
     (Path('docs/state-file.md'), 'The current tree includes uncommitted and untracked files; any change to the cited lines changes premises.'),
-    (Path('skills/sc-ship/SKILL.md'), 'or a sibling guard check (§ship-cycle Stage 0.9) an adapter can now enumerate, and `owner` for every other'),
+    (Path('skills/sc-ship/SKILL.md'), 'or unconditionally for a sibling-guard origin (§ship-cycle Stage 0.9), and `owner` for every other'),
     (Path('skills/sc-ship/SKILL.md'), 'with check-level `outcome: "checked"` on the current `baseSha` and no unresolved overlap.'),
     (Path('skills/sc-ship/SKILL.md'), 'The agent records that entry (`at`, `baseSha`) as evidence with the command, exit code and capture;'),
     (Path('skills/sc-ship/SKILL.md'), 'write the usual `manual-gate` gate-log row. If the host can never enumerate, the user may waive'),
@@ -2925,7 +2925,17 @@ B1_TOKENS += (
     (Path('docs/impl-status.md'), 'Ordinary concerns keep no `reason`; only a test-vs-design conflict gets this ruling reason.'),
 )
 
-RULING_KEYS = ("id", "at", "kind", "test", "design", "ruling", "by", "reason", "tree", "supersedes")
+B1_TOKENS += (
+    (Path('docs/state-file.md'), '"criteria": [{ "id": "<criterion id>", "text": "<exact text>" }],'),
+    (Path('docs/state-file.md'), 'Each ruling snapshots every traced G1 criterion in `criteria` as `{ "id": "<criterion id>",'),
+    (Path('docs/state-file.md'), '"text": "<exact text>" }`; use `[]` when none. G1 criteria live in state, excluded by Tree identity.'),
+    (Path('docs/state-file.md'), "Reuse requires every snapshot text to equal that criterion's current text in state, matched by `id`."),
+    (Path('docs/state-file.md'), 'A changed or missing criterion requires a new ruling with `supersedes: "R<n>"`.'),
+    (Path('skills/sc-ship/SKILL.md'), 'Sibling-guard origins derive `closableBy: "agent"` unconditionally; enumeration is required for `passed`.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'Sibling-guard origins derive `closableBy: "agent"` unconditionally; enumeration is required for `passed`.'),
+)
+
+RULING_KEYS = ("id", "at", "kind", "test", "design", "ruling", "by", "reason", "tree", "supersedes", "criteria")
 SIBLING_KEYS = ("at", "gate", "baseSha", "host", "outcome", "siblings")
 SIBLING_ENTRY_KEYS = ("pr", "state", "guardFiles", "overlap", "outcome")
 

@@ -212,7 +212,7 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
     releaseChecklist item, `ci` for an unrunnable-here suite, a `deferred`
     test-report nature or id list or `ci-deferred` coverage (the CI job link),
     `agent` only for a G7b boot checklist item an agent can now run here,
-    or a sibling guard check (§ship-cycle Stage 0.9) an adapter can now enumerate, and `owner` for every other
+    or unconditionally for a sibling-guard origin (§ship-cycle Stage 0.9), and `owner` for every other
     origin; `covers`, derived the same way G11's staleness diff is (the item's nature's `match` ∪ its
     declared `design.*` paths ∪ `visualCheck.sharedPaths`), or absent, meaning every file.
   - **Outcomes.** `pending` when the PR opens, then `passed`, `failed` or `waived`. A `passed` recorded by
@@ -220,6 +220,7 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
     from a user turn (§sc-retro — User turns), never an agent's relay of them; an agent's or CI run records
     the command, its own exit code and the capture or job link. `waived` needs the user's own words naming
     the item's `id`. A go to merge is never an outcome.
+    Sibling-guard origins derive `closableBy: "agent"` unconditionally; enumeration is required for `passed`.
     A sibling guard item is `passed` only by a later `siblingGuards` entry
     with check-level `outcome: "checked"` on the current `baseSha` and no unresolved overlap.
     The agent records that entry (`at`, `baseSha`) as evidence with the command, exit code and capture;
