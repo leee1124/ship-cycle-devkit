@@ -1965,6 +1965,7 @@ IMPL_ROUTES = {
     "`BLOCKED` (too large)": ("split",),
     "`BLOCKED` (design defect)": ("sc-design", "loop cap", "user decides"),
     "`BLOCKED` (no report)": ("resume once", "fresh", "missing context once", "then stop"),
+    "`BLOCKED` (test contradicts design)": ("ruling", "`state.rulings`", "never a fix round"),
 }
 IMPL_ROUTE_BULLETS = ("Never re-dispatch unchanged", "Failure-driven re-dispatches count", "G5…G11",
                       "once per gate loop-back", "increments the parent's counter once",
@@ -2832,6 +2833,122 @@ def check_unverifiable(root: Path, f: Findings) -> None:
         f.error(shown(STATE_SHAPE_DOC),
                 f"unverifiable.disposition lacks one of {', '.join(UV_DISPOSITION_KEYS)}")
 
+# 0.3.35 (#134 #135 #137): visual-harness hygiene, test-vs-design rulings, sibling guard tests.
+SK = Path("skills")
+B1_TOKENS = (
+    (SK / "sc-tdd" / "SKILL.md", "pins the clock (fixed `currentDate` or fake timers), the time zone and the locale"),
+    (SK / "sc-tdd" / "SKILL.md", "output that follows the wall clock, time zone or locale is a test defect"),
+    (SK / "sc-tdd" / "SKILL.md", "G4 does not pass on it"),
+    (SK / "sc-review" / "SKILL.md", "golden depends on wall clock"),
+    (SK / "sc-ship" / "SKILL.md", "the kit defaults `**/failures/**` and `**/__diff_output__/**` are unioned with it"),
+    (SK / "sc-ship" / "SKILL.md", "a default glob applies only to files untracked on the base"),
+    (SK / "sc-ship" / "SKILL.md", "a base-tracked file it matches is never reverted, only flagged in the PR body"),
+    (SK / "sc-ship" / "SKILL.md", "an overlay glob is always reverted and never staged"),
+    (SK / "sc-ship" / "SKILL.md", "applies to every commit in the cycle, sc-implement's included"),
+    (SK / "sc-ship" / "SKILL.md", "no G11 row says clean or pass while a failure artefact exists"),
+    (SK / "sc-qa" / "SKILL.md", "output dir is cleared before the run"),
+    (SK / "sc-qa" / "SKILL.md", "makes it a failed diff: a G9 defect"),
+    (SK / "sc-qa" / "SKILL.md", "the updated golden is committed and the artefacts are not"),
+    (SK / "sc-qa" / "SKILL.md", "not cleared before the run → `undetermined`, never clean"),
+    (SK / "sc-qa" / "SKILL.md", "No evidence index, QA summary or G11 row says clean or pass while such a file exists"),
+    (Path("docs") / "impl-status.md", "**test contradicts design**"),
+    (Path("docs") / "impl-status.md", "`path:line` in the G3-passed design"),
+    (Path("docs") / "impl-status.md", "never edits the contradicted assertion"),
+    (Path("docs") / "impl-status.md", "`DONE_WITH_CONCERNS` whose concern is such a conflict is routed the same way"),
+    (SK / "sc-implement" / "SKILL.md", "the orchestrator never sends it to a generic fix round"),
+    (SK / "sc-implement" / "SKILL.md", "the user rules (`by: \"user\"`) when the test or the clause traces to a G1 acceptance criterion"),
+    (SK / "sc-implement" / "SKILL.md", "or the test is outside the change's natures"),
+    (SK / "sc-implement" / "SKILL.md", "its brief carries the ruling id"),
+    (SK / "sc-implement" / "SKILL.md", "only the named assertion may change"),
+    (SK / "sc-implement" / "SKILL.md", "the edit cites the design clause in a comment"),
+    (SK / "sc-implement" / "SKILL.md", "does not count toward `loops[G]`"),
+    (SK / "sc-implement" / "SKILL.md", "shares the per-brief context-fetch cap of 3"),
+    (SK / "sc-implement" / "SKILL.md", "`test` wins → sc-design, counted like `BLOCKED` (design defect)"),
+    (SK / "sc-implement" / "SKILL.md", "A second contradiction on the same test → the user rules"),
+    (SK / "sc-review" / "SKILL.md", "a ruled test edit matches the design clause it cites"),
+    (SK / "sc-ship" / "SKILL.md", "lists every `state.rulings` entry"),
+    (SK / "ship-cycle" / "SKILL.md", "9. **Sibling guard check**"),
+    (SK / "ship-cycle" / "SKILL.md", "`vcs.guardTests`"),
+    (SK / "ship-cycle" / "SKILL.md", "open, or merged after this branch's merge-base and not in HEAD's history"),
+    (SK / "ship-cycle" / "SKILL.md", "entering sc-review (before G8) and again at G12"),
+    (SK / "ship-cycle" / "SKILL.md", "G8 cannot pass while a merged overlapping sibling is not in HEAD's history"),
+    (SK / "ship-cycle" / "SKILL.md", "rebase first; the new tree re-runs G5–G7 through `gateTrees`"),
+    (SK / "ship-cycle" / "SKILL.md", "an open overlapping sibling needs a recorded `reason` and a PR-body warning"),
+    (SK / "ship-cycle" / "SKILL.md", "a sibling merged since the G8 check with an overlap fails G12"),
+    (SK / "ship-cycle" / "SKILL.md", "`outcome: \"unchecked: host <status>\"`"),
+    (SK / "ship-cycle" / "SKILL.md", "a pre-merge manual-gate item at G12, never `none`"),
+    (SK / "ship-cycle" / "SKILL.md", "a rebase is not a failure and adds no `loops` increment"),
+    (SK / "ship-cycle" / "SKILL.md", "complements sc-ship's textual sibling probe"),
+    (SK / "ship-cycle" / "SKILL.md", "no merged overlapping sibling guard PR outside HEAD's history (§Stage 0.9)"),
+    (SK / "ship-cycle" / "SKILL.md", "sibling guards re-checked at G12 (§Stage 0.9)"),
+    (SK / "sc-review" / "SKILL.md", "sibling guard check (§ship-cycle Stage 0.9) runs before G8"),
+    (SK / "sc-ship" / "SKILL.md", "lists every sibling guard outcome that is an open overlap or `unchecked`"),
+    (Path("commands") / "status.md", "Rulings: N (design X · test Y)"),
+    (Path("commands") / "status.md", "Sibling guards: <gate> @<baseSha7> — N overlapping (open X, merged Y)"),
+)
+RULING_KEYS = ("id", "at", "kind", "test", "design", "ruling", "by", "reason", "tree")
+SIBLING_KEYS = ("at", "gate", "baseSha", "host", "siblings")
+SIBLING_ENTRY_KEYS = ("pr", "state", "guardFiles", "overlap", "outcome")
+
+
+def check_b1_rules(root: Path, f: Findings) -> None:
+    """#134 #135 #137: harness hygiene, test-vs-design rulings and sibling guard tests are pinned.
+
+    Guards the tokens of each limiting clause in the skills/docs named in B1_TOKENS, the overlay schema's
+    `commit.excludePaths` and `vcs.guardTests`, and the `rulings` / `siblingGuards` state fields (shape,
+    writer/reader paragraph, reconcile survival, absent-before note).
+    """
+    flat: dict[Path, str] = {}
+    for rel, token in B1_TOKENS:
+        if rel not in flat:
+            flat[rel] = _flat(read(root / rel)) if (root / rel).is_file() else ""
+        if token not in flat[rel]:
+            f.error(shown(rel), f"does not state the 0.3.35 rule {token!r}")
+    schema = load_json(root, OVERLAY_SCHEMA, f)
+    if schema is not None:
+        props = schema.get("properties", {})
+        ex = ((props.get("commit") or {}).get("properties") or {}).get("excludePaths") or {}
+        if ex.get("type") != "array" or "**/failures/**" not in ex.get("description", "") \
+                or "untracked on the base" not in ex.get("description", ""):
+            f.error(shown(OVERLAY_SCHEMA), "no commit.excludePaths array documenting the default globs")
+        gt = ((props.get("vcs") or {}).get("properties") or {}).get("guardTests") or {}
+        item = (gt.get("items") or {}).get("properties") or {}
+        if gt.get("type") != "array" or "match" not in item or "covers" not in item:
+            f.error(shown(OVERLAY_SCHEMA), "no vcs.guardTests array of {match, covers}")
+    shape = root / STATE_SHAPE_DOC
+    if not shape.is_file():
+        return
+    text = read(shape)
+    blocks = re.findall(r"```json\n(.*?)\n```", text, re.S)
+    try:
+        state = json.loads(blocks[0]) if blocks else {}
+    except json.JSONDecodeError:
+        state = {}
+    rulings = state.get("rulings")
+    if not isinstance(rulings, list) or not rulings or any(k not in rulings[0] for k in RULING_KEYS):
+        f.error(shown(STATE_SHAPE_DOC), "state shape has no valid 'rulings' entry (" + ", ".join(RULING_KEYS) + ")")
+    guards = state.get("siblingGuards")
+    sib = (guards[0].get("siblings") or [{}])[0] if isinstance(guards, list) and guards else {}
+    if not isinstance(guards, list) or not guards or any(k not in guards[0] for k in SIBLING_KEYS) \
+            or any(k not in sib for k in SIBLING_ENTRY_KEYS):
+        f.error(shown(STATE_SHAPE_DOC), "state shape has no valid 'siblingGuards' entry ("
+                + ", ".join(SIBLING_KEYS) + "; siblings: " + ", ".join(SIBLING_ENTRY_KEYS) + ")")
+    for head, tokens in (
+            ("`rulings` (written by the orchestrator", ("read by sc-implement, sc-review, sc-ship and `/status`",
+                                                       "Absent on a cycle started before 0.3.35", "append-only")),
+            ("`siblingGuards` (written by the orchestrator", ("read by G8, G12, `/status` and the PR body",
+                                                              "Absent on a cycle started before 0.3.35",
+                                                              "counts for its gate only at that gate on the current `baseSha`",
+                                                              "G12 always re-runs, so the reconcile has no row for it")),
+            ("**Rulings survive the reconcile.**", ("`rulings` is never cleared or trimmed by a resume",))):
+        para = " ".join(_paragraph(text, head).split())
+        if not para:
+            f.error(shown(STATE_SHAPE_DOC), f"no paragraph starting {head!r}")
+        for token in tokens:
+            if para and token not in para:
+                f.error(shown(STATE_SHAPE_DOC), f"paragraph {head!r} does not state {token!r}")
+
+
 def main(argv: list[str]) -> int:
     root = Path(argv[1]).resolve() if len(argv) > 1 else Path(__file__).resolve().parent.parent
     f = Findings()
@@ -2869,6 +2986,7 @@ def main(argv: list[str]) -> int:
     check_red_gate(root, f)
     check_review_focus(root, f)
     check_unverifiable(root, f)
+    check_b1_rules(root, f)
 
     for w in f.warnings:
         print(f"warning  {w}")

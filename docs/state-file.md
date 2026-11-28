@@ -149,6 +149,13 @@ the mechanics that only matter when something unusual happens to its name or its
               "tree": "<tree id the re-run ran on>",
               "revert": "git apply -R <scratch>/change.patch · tree back to <pre-change tree id>",
               "at": "<iso>" }],
+  "rulings": [{ "id": "R1", "at": "<iso>", "kind": "test-vs-design",
+                "test": "src/test/RateLimitTest.java:42", "design": "docs/design.md:17",
+                "ruling": "design", "by": "orchestrator", "reason": "<one sentence>",
+                "tree": "<tree id the ruling was made on>" }],
+  "siblingGuards": [{ "at": "<iso>", "gate": "G8", "baseSha": "<base commit>", "host": "cli:gh",
+                      "siblings": [{ "pr": 142, "state": "open", "guardFiles": ["src/__snapshots__/a.snap"],
+                                     "overlap": ["src/ui/**"], "outcome": "none" }] }],
   "telemetry": { "upgrades": ["auth → security lens: high→top"],
                  "stages": { "review": { "tier": "top", "model": "opus", "effort": "high",
                                          "tokens": null, "cost": null },
@@ -346,6 +353,18 @@ change. Later fix briefs for the same
 failure carry its rejected entries; three rejected route as `BLOCKED` (design defect). It sets no gate.
 Rules: `${CLAUDE_PLUGIN_ROOT}/docs/red-gate.md`.
 
+`rulings` (written by the orchestrator; read by sc-implement, sc-review, sc-ship and `/status`) is
+append-only, one entry per test-vs-design ruling: `id`, `at`, `kind`, the `test` and the design clause as
+`path:line`, the `ruling` (`design` or `test`), `by` (`orchestrator` or `user`), `reason` and the `tree`.
+Absent on a cycle started before 0.3.35. Rules: §sc-implement — A test that contradicts the design.
+
+`siblingGuards` (written by the orchestrator at each check; read by G8, G12, `/status` and the PR body)
+holds one entry per check: its `gate`, the `baseSha` and `host` it ran on and each overlapping sibling PR
+with its `state`, `guardFiles`, `overlap` and `outcome` (`none`, `rebased`, `reason: <text>` or
+`unchecked: host <status>`). A check counts for its gate only at that gate on the current `baseSha`; G12
+always re-runs, so the reconcile has no row for it. Absent on a cycle started before 0.3.35. Rules:
+§ship-cycle — Stage 0.9.
+
 `parked` is `null` unless `stage` is `parked` (§Parking). `reconcile` is append-only, one entry per resume
 (§Resume reconcile).
 
@@ -480,6 +499,9 @@ points at.
 clears: the rejected entries survive a restart, so no disproved cause is retried by the next session or
 agent. Entries are written from a finished report only, so none is ever
 pending; a round that died without reporting left no entry, and its hypothesis is simply untested.
+
+**Rulings survive the reconcile.** `rulings` is never cleared or trimmed by a resume, like `debug`: a
+ruling already made is not asked again.
 
 **A clear does not count against `loops`.** The cap bounds attempts that *failed*; a clear means the
 evidence for a past attempt is gone, not that the work failed — counting it would let a crashed session

@@ -102,8 +102,13 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
   user to open by hand and report the PR as not opened. `rest` only if the user consented at G1 (never print
   or log the token). Do not write a REST client the user has not agreed to.
 - **Never stage generated/CI-built artifacts** listed in overlay `commit.excludePaths` (e.g. a bundle
-  output dir a QA step built locally). Auto-revert / don't-stage them before committing (`git checkout --
-  <path>` + `git clean` the untracked ones) so commits stay **source-only**. Forgetting this is easy — a QA
+  output dir a QA step built locally); the kit defaults `**/failures/**` and `**/__diff_output__/**` are
+  unioned with it. Auto-revert / don't-stage them before committing (`git checkout --
+  <path>` + `git clean` the untracked ones) so commits stay **source-only**; a default glob applies only to
+  files untracked on the base (new in this cycle): a base-tracked file it matches is never reverted, only
+  flagged in the PR body; an overlay glob is always reverted and never staged. This applies to every commit
+  in the cycle, sc-implement's included. A failed diff or golden run (§sc-qa) leaves such files: no G11 row
+  says clean or pass while a failure artefact exists. Forgetting this is easy — a QA
   build leaves a large generated diff in the tree — and committing a bundle bloats the PR and rots on the
   next CI build. When the setting is absent, still skip obvious build outputs (`dist/`, `build/`, bundle
   dirs) and flag them rather than committing blindly.
@@ -124,6 +129,9 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
   file in this diff** (host API: open PRs → changed files) and, if any overlap, warn in the PR body which
   sibling PR shares which file so the merge order is a conscious choice (union-merge at merge time, not a
   surprise). This is a heads-up, not a gate.
+- **Rulings and guard siblings in the PR body.** The body lists every `state.rulings` entry (id, test, clause,
+  ruling, by) and lists every sibling guard outcome that is an open overlap or `unchecked`
+  (§ship-cycle Stage 0.9).
 - **Coverage line, per nature, from `state.coverage`**: `percent` against `floor`, or the n/a string
   verbatim, so "never measured" cannot read as "covered". **Refuse to proceed** on any `undetermined`
   entry unless it is `undetermined (ci-deferred)` and listed on the pre-merge manual gate below.

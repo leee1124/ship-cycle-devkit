@@ -85,12 +85,13 @@ never claimed. Then route:
 | Status (reason) | Route |
 |---|---|
 | `DONE` | → G5, which runs its own commands; **Not verified** items run there or stay unclaimed |
-| `DONE_WITH_CONCERNS` | fix round by default; skip only with a recorded reason it is not correctness/scope |
+| `DONE_WITH_CONCERNS` | fix round by default (a test-vs-design conflict → ruling); skip only with a recorded reason it is not correctness/scope |
 | `NEEDS_CONTEXT` | find the fact (repo, contract, user) → re-dispatch; unobtainable or 3 fetches → stop |
 | `BLOCKED` (missing context) | as `NEEDS_CONTEXT` |
 | `BLOCKED` (reasoning limit) | fresh agent one tier up via `tierMap`; top tier → split; unsplittable → stop |
 | `BLOCKED` (too large) | split into smaller dispatches, each with its own report; unsplittable → sc-design |
 | `BLOCKED` (design defect) | → sc-design; counts toward the loop cap; at the cap the user decides |
+| `BLOCKED` (test contradicts design) | a ruling in `state.rulings` (below); never a fix round |
 | `BLOCKED` (no report) | resume once (else fresh + handoff); unknown → missing context once, then stop |
 
 A fix that adds structure (§`${CLAUDE_PLUGIN_ROOT}/docs/red-gate.md` — A fix that adds structure goes to
@@ -108,6 +109,16 @@ sc-design first) is reported as `BLOCKED` (design defect), not made.
 - **Context fetches have their own cap.** A `NEEDS_CONTEXT` / missing-context re-dispatch does not count
   against `loops[G]`; it has its own per-brief cap of 3 (count the brief's `telemetry.implStatus` entries
   with that status or reason), then stop and ask the user.
+- **A test that contradicts the design is a ruling, not a failure.** The report names the test, the design
+  clause and the conflict (so does a `DONE_WITH_CONCERNS` whose concern is one). The implementer never edits
+  the contradicted assertion and the orchestrator never sends it to a generic fix round: it appends a
+  `state.rulings[]` entry (`R<n>`, `kind: "test-vs-design"`); the user rules (`by: "user"`) when the test or
+  the clause traces to a G1 acceptance criterion, or the test is outside the change's natures; otherwise the
+  orchestrator. `design` wins → re-dispatch; its brief carries the ruling id, only the named assertion may
+  change and the edit cites the design clause in a comment. That re-dispatch does not count toward
+  `loops[G]` but shares the per-brief context-fetch cap of 3. `test` wins → sc-design, counted like
+  `BLOCKED` (design defect); at the cap the user decides. A second contradiction on the same test → the
+  user rules.
 - **Stop, never loop.** When the fact is unobtainable, the brief is unsplittable at the top tier, the
   kind of block cannot be determined, or either cap is reached: stop, park the cycle
   (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking) and ask the user, or route to sc-design when the

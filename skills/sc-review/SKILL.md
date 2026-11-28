@@ -40,8 +40,10 @@ is an outcome, never dialed away by Tier S or a route (`${CLAUDE_PLUGIN_ROOT}/do
   reading their own change. **Detect** it by grepping the project's own log output for the *shape* of its
   secrets (a token prefix, a key pattern); **remediate** by moving the credential out of the URL where the
   API allows, and pinning client loggers that see URLs/headers above their chatty default.
-- **quality**: logic defects, **anemic domain model** (business logic stranded in services, entities as
-  getter/setter bags — constitution #7), **magic numbers/strings** (unnamed literals with domain meaning;
+- **quality**: logic defects, **ruled test edits** (a ruled test edit matches the design clause it cites,
+  `state.rulings`), **anemic domain model** (business logic stranded in services, entities as
+  getter/setter bags — constitution #7), **golden depends on wall clock** (a snapshot/golden test with no
+  pinned clock, time zone or locale), **magic numbers/strings** (unnamed literals with domain meaning;
   a closed set not modeled as an enum / union / frozen object — #3), SOLID violations, dead code, silent
   `catch {}`.
 - **performance**: N+1, unbounded queries / load-all-then-filter, missing indexes, needless re-render.
@@ -356,6 +358,7 @@ of a cycle's review spend goes once the first pass has landed. Scope it to what 
   exactly like the first pass's.
 
 ## Gate G8 (to advance to `sc-qa`)
+The sibling guard check (§ship-cycle Stage 0.9) runs before G8 is judged, on the current base.
 - **0 Critical/High** after verification. Address survivors in `sc-implement`, then re-review — a
   delta pass (§Re-review after fixes) unless an escalation condition calls for a full re-review.
 - **No `state.reviewJobs` entry is still `running` or `launching`**, and `state.gitFreeze` is released. An

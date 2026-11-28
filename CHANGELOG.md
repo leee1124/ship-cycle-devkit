@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.35 — Visual-harness hygiene, test-vs-design rulings, sibling guard tests (#135 #137 #134)
+
+- **Why.** Three gaps a real cycle hit. A golden suite that follows the wall clock, or a diff run that leaves
+  `failures/` output, passed as clean and got committed (#135). An existing test that contradicted the
+  approved design had no route: it was sent to a generic fix round, or its assertion was edited blindly
+  (#137). A sibling PR merging a snapshot or ratchet file broke this branch only after merge (#134).
+- **Rules.** sc-tdd (G4): a new or changed golden/snapshot/screenshot test pins clock, time zone and locale,
+  or G4 rejects it; sc-review's quality lens names "golden depends on wall clock". Overlay
+  `commit.excludePaths` is now declared; the defaults `**/failures/**` and `**/__diff_output__/**` are
+  unioned in but touch only files untracked on the base (a tracked match is flagged, never reverted), for
+  every commit of the cycle. sc-qa/G11: a diff or golden run clears its output dir first (else
+  `undetermined`) and any failure artefact makes it a failed diff, never clean. A sixth `BLOCKED` reason,
+  **test contradicts design**, routes to a ruling in the new `state.rulings` (orchestrator, or the user when
+  the test or clause traces to a G1 criterion); `design` wins → only the named assertion changes, not a loop
+  but within the context-fetch cap; `test` wins → sc-design; a second contradiction → the user. New overlay
+  `vcs.guardTests` and state `siblingGuards`: PREFLIGHT item 9, before G8 and at G12 check sibling PRs that
+  change a guard file covering this diff; a merged one blocks G8 until rebased, an open one needs a recorded
+  reason, an unreachable host is `unchecked` and a manual-gate item. `/status` prints both. Both fields are
+  absent on a cycle started before 0.3.35.
+- **Tests.** `check_b1_rules` pins each limiting clause, the schema fields and the state shape/paragraphs;
+  58 new selftest mutations.
+
 ## 0.3.34 — A deferred test-report nature makes G5/G6 `checklist`, with a precedence and a manual-gate item (#131 follow-up)
 
 - **Why.** 0.3.32's last review round made a wholly unrunnable (`"deferred: …"`) nature turn the gate

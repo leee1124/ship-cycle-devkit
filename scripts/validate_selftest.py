@@ -1311,6 +1311,296 @@ CASES = [
         '(or G5 `checklist`) while',
     ),
     (
+        'B1 (#134 #135 #137): tdd clock, zone and locale pinned',
+        lambda r: mutate(r / "skills" / "sc-tdd" / "SKILL.md", '`currentDate` or fake timers), the time zone and the locale:', '`currentDate` or fake timers) and the time zone:'),
+        'pins the clock (fixed `currentDate` or fake timers)',
+    ),
+    (
+        'B1 (#134 #135 #137): tdd wall-clock output is a test defect',
+        lambda r: mutate(r / "skills" / "sc-tdd" / "SKILL.md", 'or locale is a test defect, and G4', 'or locale is a test smell, and G4'),
+        'is a test defect',
+    ),
+    (
+        'B1 (#134 #135 #137): review golden depends on wall clock',
+        lambda r: mutate(r / "skills" / "sc-review" / "SKILL.md", '**golden depends on wall clock**', '**golden is flaky**'),
+        'golden depends on wall clock',
+    ),
+    (
+        'B1 (#134 #135 #137): review ruled test edit matches clause',
+        lambda r: mutate(r / "skills" / "sc-review" / "SKILL.md", '(a ruled test edit matches the design clause it cites,', '(a ruled test edit is read,'),
+        'a ruled test edit matches the design clause it cites',
+    ),
+    (
+        'B1 (#134 #135 #137): review sibling check before G8',
+        lambda r: mutate(r / "skills" / "sc-review" / "SKILL.md", 'runs before G8 is judged', 'runs after G8 is judged'),
+        'runs before G8',
+    ),
+    (
+        'B1 (#134 #135 #137): ship default globs unioned',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", '`**/failures/**` and `**/__diff_output__/**` are', '`**/failures/**` are'),
+        'are unioned with it',
+    ),
+    (
+        'B1 (#134 #135 #137): ship default glob only on untracked',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'a default glob applies only to', 'a default glob applies to'),
+        'applies only to files untracked on the base',
+    ),
+    (
+        'B1 (#134 #135 #137): ship base-tracked never reverted',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'a base-tracked file it matches is never reverted, only', 'a base-tracked file it matches is reverted, only'),
+        'never reverted, only flagged in the PR body',
+    ),
+    (
+        'B1 (#134 #135 #137): ship overlay glob keeps reverting',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'an overlay glob is always reverted and never staged', 'an overlay glob is flagged'),
+        'an overlay glob is always reverted and never staged',
+    ),
+    (
+        'B1 (#134 #135 #137): ship defaults apply to every commit',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'This applies to every commit', 'This applies to the final commit'),
+        'applies to every commit in the cycle',
+    ),
+    (
+        'B1 (#134 #135 #137): ship no clean G11 row with artefacts',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'says clean or pass while a failure artefact exists', 'may say clean'),
+        'no G11 row says clean or pass',
+    ),
+    (
+        'B1 (#134 #135 #137): ship PR body lists rulings',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'The body lists every `state.rulings` entry', 'The body lists the `state.rulings` count'),
+        'lists every `state.rulings` entry',
+    ),
+    (
+        'B1 (#134 #135 #137): qa output cleared before run',
+        lambda r: mutate(r / "skills" / "sc-qa" / "SKILL.md", 'its output dir is cleared before', 'its output dir is kept before'),
+        'output dir is cleared before the run',
+    ),
+    (
+        'B1 (#134 #135 #137): qa artefact makes a failed diff',
+        lambda r: mutate(r / "skills" / "sc-qa" / "SKILL.md", 'diff: a G9 defect — or, when the golden update', 'diff: a G10 note — or, when the golden update'),
+        'makes it a failed diff: a G9 defect',
+    ),
+    (
+        'B1 (#134 #135 #137): qa updated golden committed, artefacts not',
+        lambda r: mutate(r / "skills" / "sc-qa" / "SKILL.md", 'the updated golden is committed and', 'the updated golden is dropped and'),
+        'the updated golden is committed and the artefacts are not',
+    ),
+    (
+        'B1 (#134 #135 #137): qa uncleared run is undetermined',
+        lambda r: mutate(r / "skills" / "sc-qa" / "SKILL.md", 'not cleared before the run → `undetermined`, never clean', 'not cleared before the run → clean'),
+        'never clean',
+    ),
+    (
+        'B1 (#134 #135 #137): qa no clean claim with artefacts',
+        lambda r: mutate(r / "skills" / "sc-qa" / "SKILL.md", 'No evidence index, QA summary or G11 row says clean or pass while such a file exists.', 'No evidence index says clean.'),
+        'No evidence index, QA summary or G11 row says clean or pass',
+    ),
+    (
+        'B1 (#134 #135 #137): status doc names the sixth reason',
+        lambda r: mutate(r / "docs" / "impl-status.md", 'A sixth, **test contradicts design**,', 'A sixth, **test mismatch**,'),
+        '**test contradicts design**',
+    ),
+    (
+        'B1 (#134 #135 #137): status doc names the design clause',
+        lambda r: mutate(r / "docs" / "impl-status.md", '(`path:line` in the G3-passed design)', '(`path:line`)'),
+        'in the G3-passed design',
+    ),
+    (
+        'B1 (#134 #135 #137): status doc forbids editing the assertion',
+        lambda r: mutate(r / "docs" / "impl-status.md", 'implementer never edits the contradicted', 'implementer may edit the contradicted'),
+        'never edits the contradicted assertion',
+    ),
+    (
+        'B1 (#134 #135 #137): status doc routes concerns like a block',
+        lambda r: mutate(r / "docs" / "impl-status.md", 'conflict is routed the same way.', 'conflict goes to a fix round.'),
+        'whose concern is such a conflict is routed the same way',
+    ),
+    (
+        'B1 (#134 #135 #137): implement routing row for the sixth reason',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", '| `BLOCKED` (test contradicts design) | a ruling in `state.rulings` (below); never a fix round |', '| `BLOCKED` (test contradicts design) | fix round |'),
+        'routing row `BLOCKED` (test contradicts design)',
+    ),
+    (
+        'B1 (#134 #135 #137): implement no generic fix round',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'and the orchestrator never sends it to a generic fix round: it appends a', 'and the orchestrator sends it to a fix round: it appends a'),
+        'never sends it to a generic fix round',
+    ),
+    (
+        'B1 (#134 #135 #137): implement user rules on acceptance criterion',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'the user rules (`by: "user"`) when the test or', 'the orchestrator rules when the test or'),
+        'when the test or the clause traces to a G1 acceptance criterion',
+    ),
+    (
+        'B1 (#134 #135 #137): implement user rules outside natures',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", "outside the change's natures", "inside the change's natures"),
+        'is outside the change',
+    ),
+    (
+        'B1 (#134 #135 #137): implement ruling id in the brief',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'its brief carries the ruling id', 'its brief is unchanged'),
+        'its brief carries the ruling id',
+    ),
+    (
+        'B1 (#134 #135 #137): implement only the named assertion',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'only the named assertion may', 'any assertion may'),
+        'only the named assertion may change',
+    ),
+    (
+        'B1 (#134 #135 #137): implement edit cites the clause',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'the edit cites the design clause in a comment', 'the edit is silent'),
+        'the edit cites the design clause in a comment',
+    ),
+    (
+        'B1 (#134 #135 #137): implement ruling is not a loop',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'That re-dispatch does not count toward', 'That re-dispatch counts toward'),
+        'does not count toward `loops[G]`',
+    ),
+    (
+        'B1 (#134 #135 #137): implement ruling shares the fetch cap',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", '`loops[G]` but shares the per-brief context-fetch cap of 3.', '`loops[G]` and has no cap.'),
+        'shares the per-brief context-fetch cap of 3',
+    ),
+    (
+        'B1 (#134 #135 #137): implement test wins goes to sc-design',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", '`test` wins → sc-design, counted like', '`test` wins → the user, counted like'),
+        '`test` wins → sc-design, counted like `BLOCKED` (design defect)',
+    ),
+    (
+        'B1 (#134 #135 #137): implement second contradiction to user',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'A second contradiction on the same test → the', 'A second contradiction on the same test → a fix round, the'),
+        'A second contradiction on the same test → the user rules',
+    ),
+    (
+        'B1 (#134 #135 #137): state shape has a ruling entry',
+        lambda r: mutate(r / "docs" / "state-file.md", '"kind": "test-vs-design",', '"kinds": "test-vs-design",'),
+        'entry (id, at, kind, test, design, ruling, by, reason, tree)',
+    ),
+    (
+        'B1 (#134 #135 #137): state shape has sibling entries',
+        lambda r: mutate(r / "docs" / "state-file.md", '"outcome": "none" }] }],', '"result": "none" }] }],'),
+        'siblings: pr, state, guardFiles, overlap, outcome',
+    ),
+    (
+        'B1 (#134 #135 #137): state rulings readers named',
+        lambda r: mutate(r / "docs" / "state-file.md", '(written by the orchestrator; read by sc-implement, sc-review, sc-ship and `/status`) is', '(written by the orchestrator; read by sc-implement) is'),
+        'read by sc-implement, sc-review, sc-ship and `/status`',
+    ),
+    (
+        'B1 (#134 #135 #137): state rulings absent before 0.3.35',
+        lambda r: mutate(r / "docs" / "state-file.md", 'Absent on a cycle started before 0.3.35. Rules: §sc-implement', 'Rules: §sc-implement'),
+        "paragraph '`rulings` (written by the orchestrator' does not state 'Absent on a cycle started before 0.3.35'",
+    ),
+    (
+        'B1 (#134 #135 #137): state siblingGuards readers named',
+        lambda r: mutate(r / "docs" / "state-file.md", 'read by G8, G12, `/status` and the PR body)', 'read by G8)'),
+        'read by G8, G12, `/status` and the PR body',
+    ),
+    (
+        'B1 (#134 #135 #137): state siblingGuards staleness',
+        lambda r: mutate(r / "docs" / "state-file.md", 'A check counts for its gate only at that gate on the current `baseSha`;', 'A check counts for any gate;'),
+        'counts for its gate only at that gate on the current `baseSha`',
+    ),
+    (
+        'B1 (#134 #135 #137): state siblingGuards no reconcile row',
+        lambda r: mutate(r / "docs" / "state-file.md", 'always re-runs, so the reconcile has no row for it.', 'always re-runs.'),
+        'G12 always re-runs, so the reconcile has no row for it',
+    ),
+    (
+        'B1 (#134 #135 #137): state rulings survive reconcile',
+        lambda r: mutate(r / "docs" / "state-file.md", '`rulings` is never cleared or trimmed by a resume, like `debug`', '`rulings` is trimmed by a resume, like `debug`'),
+        '`rulings` is never cleared or trimmed by a resume',
+    ),
+    (
+        'B1 (#134 #135 #137): schema excludePaths declared',
+        lambda r: mutate(r / "docs" / "ship-cycle.config.schema.json", '"excludePaths": {', '"excludePathz": {'),
+        'no commit.excludePaths array documenting the default globs',
+    ),
+    (
+        'B1 (#134 #135 #137): schema guardTests declared',
+        lambda r: mutate(r / "docs" / "ship-cycle.config.schema.json", '"guardTests": {', '"guardTest": {'),
+        'no vcs.guardTests array',
+    ),
+    (
+        'B1 (#134 #135 #137): orchestrator preflight item 9',
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", '9. **Sibling guard check** (after init', '9. **Sibling check** (after init'),
+        '9. **Sibling guard check**',
+    ),
+    (
+        'B1 (#134 #135 #137): orchestrator guard overlay field',
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", 'come from overlay `vcs.guardTests` (`[{ match, covers }]`)', 'come from the overlay'),
+        '`vcs.guardTests`',
+    ),
+    (
+        'B1 (#134 #135 #137): orchestrator sibling definition',
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", "open, or merged after this branch's merge-base and not in HEAD's history, listed", 'open, listed'),
+        'merge-base and not in HEAD',
+    ),
+    (
+        'B1 (#134 #135 #137): orchestrator check timing',
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", 'and again at G12; append one', 'and again at G9; append one'),
+        'entering sc-review (before G8) and again at G12',
+    ),
+    (
+        'B1 (#134 #135 #137): orchestrator G8 blocks on merged sibling',
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", 'G8 cannot pass while a merged', 'G8 may pass while a merged'),
+        'G8 cannot pass while a merged overlapping sibling',
+    ),
+    (
+        'B1 (#134 #135 #137): orchestrator rebase re-runs G5-G7',
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", 'rebase first; the new tree re-runs G5–G7 through', 'rebase first; the new tree re-runs G5 through'),
+        're-runs G5–G7 through `gateTrees`',
+    ),
+    (
+        'B1 (#134 #135 #137): orchestrator open sibling needs reason',
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", 'an open overlapping sibling needs a recorded `reason` and a PR-body warning', 'an open overlapping sibling needs nothing'),
+        'an open overlapping sibling needs a recorded `reason`',
+    ),
+    (
+        'B1 (#134 #135 #137): orchestrator G12 fails on newly merged sibling',
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", 'with an overlap fails G12', 'with an overlap passes G12'),
+        'with an overlap fails G12',
+    ),
+    (
+        'B1 (#134 #135 #137): orchestrator unchecked host outcome',
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", '`outcome: "unchecked: host <status>"`,', '`outcome: "none"`,'),
+        'unchecked: host <status>',
+    ),
+    (
+        'B1 (#134 #135 #137): orchestrator unchecked is a manual-gate item',
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", 'a pre-merge manual-gate item at G12, never `none`;', 'an item at G12;'),
+        'a pre-merge manual-gate item at G12, never `none`',
+    ),
+    (
+        'B1 (#134 #135 #137): orchestrator rebase is not a loop',
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", 'a rebase is not a failure and adds no `loops`', 'a rebase is a failure and adds a `loops`'),
+        'a rebase is not a failure and adds no `loops` increment',
+    ),
+    (
+        'B1 (#134 #135 #137): orchestrator complements the textual probe',
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", "It complements sc-ship's textual sibling probe and does not replace it.", 'It replaces the textual probe.'),
+        'complements sc-ship',
+    ),
+    (
+        'B1 (#134 #135 #137): orchestrator G8 row names sibling guards',
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", "no merged overlapping sibling guard PR outside HEAD's history (§Stage 0.9);", ''),
+        'no merged overlapping sibling guard PR outside HEAD',
+    ),
+    (
+        'B1 (#134 #135 #137): orchestrator G12 row names sibling guards',
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", 'sibling guards re-checked at G12 (§Stage 0.9);', ''),
+        'sibling guards re-checked at G12',
+    ),
+    (
+        'B1 (#134 #135 #137): status prints rulings',
+        lambda r: mutate(r / "commands" / "status.md", '`Rulings: N (design X · test Y)`', '`Rulings: N`'),
+        'Rulings: N (design X · test Y)',
+    ),
+    (
+        'B1 (#134 #135 #137): status prints sibling guards',
+        lambda r: mutate(r / "commands" / "status.md", '`Sibling guards: <gate> @<baseSha7> — N', '`Sibling guards: <gate> — N'),
+        'Sibling guards: <gate> @<baseSha7>',
+    ),
+    (
         'test-report freshness (#131): a leftover report may count',
         lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", '`reportMtime > runStartedAt`', 'a report exists'),
         "does not state '`reportMtime > runStartedAt`'",
