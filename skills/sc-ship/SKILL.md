@@ -175,6 +175,10 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
 - Body summarizes the review + QA results and **links the tracked issue**: `Closes #NN` (fully done →
   auto-close on merge) or `Refs #NN` (partial → progress comment, keep open). Assign the milestone if
   `vcs.tracker.milestones` is on.
+- Carry sc-qa's write-blocked flows as **review-only** in the claim map.
+- At G12 read `state.qaEnv`: pending restore or mismatch needs restore with read-back and a manual-gate item.
+- Include write-blocked flows, restore mismatches and G11 unverifiable sources on the pre-merge manual gate.
+  Required-source items use `from:"G11"`; verify sources before judging G11 (§ship-cycle Route plan).
 - **Surface any deferred manual checks recorded in state as a pre-merge manual gate.** If a stage could
   not verify something in this environment and recorded a checklist item — a `gates.G7b: checklist` boot
   deferral (sc-implement couldn't load a full context locally), sc-qa's device-gap / reachability-blocked

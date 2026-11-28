@@ -9,6 +9,28 @@ When implementation is **split by stack**, nobody owned end-to-end — so a sepa
 system up and checks it **independently and adversarially**, distinct from the unit tests the
 implementers wrote.
 
+## Write targets and environment restore
+Before any data-changing step — create/edit/delete, a settings write or an install — run the precheck.
+Read the active account, device and backend from command output and compare each with `match`.
+Overlay `qa.writeTargets` names each target's `name`, `kind`, `match` and `writable`.
+Absent overlay targets → use targets the user names at G1, recorded in `state.qaTargets` (`by:"user"`).
+None named → every target is not writable (fail-closed).
+Permit the step only if every affected target is identified and matches a `writable: true` entry.
+Any matching `writable: false` entry denies the step; denial wins.
+Entries matching the same target with conflicting `writable` values → park and ask.
+Name that flow `write-blocked`; degrade it to contract/review-only.
+Carry it to sc-ship's claim map as **review-only** and put the unverified flow on the pre-merge manual gate.
+Target not listed or not identifiable → park and ask; never improvise a target.
+If write-blocked flows are the only coverage of a criterion, G9 is `degrade`.
+Before changing anything, record `state.qaEnv`: emulator (AVD/image running), build (package +
+version/hash installed), and settings (each key's value read before change).
+Restore on success and on abort, then read back every value.
+A differing read-back sets `restored:"mismatch: <key>"`, never `restored:true`.
+Report the mismatch to the user and add a pre-merge manual-gate item; only equal read-backs allow true.
+Overlay `qa.restore` may supply environment restore commands; `visualCheck.restore` stays the command list.
+A write-block or a restore is not a failure: no `loops` increment.
+The existing reachability-blocked QA rule (#21) stays as is.
+
 ## Do
 - **Bring the system up** and exercise the **core user flows** for real (actual API calls / E2E driver),
   not mocked.

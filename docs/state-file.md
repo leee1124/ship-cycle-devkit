@@ -9,6 +9,12 @@ the mechanics that only matter when something unusual happens to its name or its
 { "goal": "...", "branch": "...", "worktreePath": "...", "stage": "sc-design",
   "gates": { "G1": "pass", "G2": "n/a: route — config bump, nothing to design", "G4": "pass" },
   "gateTrees": { "G5": "<tree id of the worktree the build/tests ran on>" },
+  "requiredSources": [{ "id": "S1", "stage": "sc-design", "gate": "G2/G3", "kind": "file",
+                        "ref": "<source path>", "result": "pending", "evidence": null, "by": null }],
+  "qaTargets": [{ "name": "QA account", "kind": "account", "match": "<account id>",
+                  "writable": true, "by": "user" }],
+  "qaEnv": { "emulator": "<AVD/image running>", "build": "<package + version/hash installed>",
+             "settings": { "<key>": "<value read before change>" }, "restored": true },
   "loops": { "G8": 1 },
   "env": { "host": { "adapter": "cli:gh", "status": "ok" } },
   "nature": ["backend"], "risk": ["auth"], "size": "L", "branchCreated": true,
@@ -82,7 +88,7 @@ the mechanics that only matter when something unusual happens to its name or its
                                "owner": "<the owner's own words>", "writtenBy": "top-level session",
                                "deviceRestore": { "font_scale": "1.0", "wm size": "Physical size: 1080x2340",
                                                   "wm density": "Physical density: 450" },
-                               "cleanup": { "labelGrep": "variant A|B|C → 0 hits",
+                               "restored": true, "cleanup": { "labelGrep": "variant A|B|C → 0 hits",
                                             "diffStat": "<git diff --stat preLoopTree..>: no losing-variant file" },
                                "captures": [] },
                    "backend": "n/a" },
@@ -356,6 +362,24 @@ change. Later fix briefs for the same
 failure carry its rejected entries; three rejected route as `BLOCKED` (design defect). It sets no gate.
 Rules: `${CLAUDE_PLUGIN_ROOT}/docs/red-gate.md`.
 
+`requiredSources` (written by the top-level orchestrator at G1 and the consuming gate;
+read by G2/G3, G11, resume and `/status`) records `id`, `stage`, `gate`, `kind`, `ref`,
+`result`, `evidence` and `by`. Gate is `G2/G3` or `G11`; kind is `skill`, `file` or `url`.
+Result is `pending`, `verified`, `missing` or `unverifiable: <reason>`.
+Evidence is null or `<transcript path>:<line>`; by is null or `user`.
+Evidence is a transcript line, not a tree: no tree staleness.
+Absent on a cycle started before 0.3.36. Rules: §ship-cycle — Route plan.
+
+`qaTargets` (written by the orchestrator at G1 from the user's named targets when overlay targets are absent;
+read by sc-qa) records `name`, `kind`, `match`, `writable` and `by:"user"`.
+Kinds are `account`, `device` or `backend`; match is account id/e-mail, device serial/AVD name or backend URL.
+Absent on a cycle started before 0.3.36. Rules: §sc-qa — Write targets and environment restore.
+
+`qaEnv` (written by sc-qa; read by G9, G12, `/status` and resume) records the prior
+`emulator`, `build` and `settings` before changes, then `restored` after read-back.
+Restored is absent while pending, true only on equal read-backs, or `mismatch: <key>`.
+Absent on a cycle started before 0.3.36. Rules: §sc-qa — Write targets and environment restore.
+
 `rulings` (written by the orchestrator; read by sc-implement, sc-review, sc-ship and `/status`) is
 append-only, one entry per test-vs-design ruling: `id`, `at`, `kind`, the `test` and the design clause as
 `path:line`, the `ruling` (`design` or `test`), `by` (`orchestrator` or `user`), `reason` and the `tree`.
@@ -413,6 +437,9 @@ conversation, and `owner-confirmed` needs `route.ownerPresent === true`), the pr
 in `deviceRestore`, the prototype `cleanup` check, and capture paths in the state or scratch dir — or `"n/a"`
 (not a UI nature). Anything but `owner-confirmed` goes on the pre-merge manual gate. Rules are in
 `${CLAUDE_PLUGIN_ROOT}/docs/visual-check.md`.
+
+`visualCheck[<nature>].restored` is `true` or `"mismatch: <key>"`, beside `deviceRestore`, never inside it.
+It is absent while pending; read-back covers only the saved values in `deviceRestore`.
 
 ## The slug
 
@@ -512,7 +539,8 @@ compares worktree evidence with it and with `gates`:
 | uncommitted or untracked files (`git status --porcelain`) | changes while the recorded stage is before `sc-tdd` | report only — tree-dependent gates are judged by the row above |
 | commits since the base (`git log <base>..HEAD`) | code committed while the recorded stage is before `sc-tdd` (not on a design-only route, whose commits are design docs); a G4/G5 `pass` with no change at all | report; clear a pass that lost its evidence |
 | test files in the diff vs the base | **tests exist but G4 not recorded** | continue at `sc-tdd`, which confirms Red (against the base if code is already there) before recording G4 |
-| a recorded `pass` whose other evidence is gone — a missing artifact path, coverage report or test file | the gate and what vanished | clear the gate; continue at its owner |
+| a recorded `pass` whose other evidence is gone — a missing artifact path, coverage report or test file, or a verified required source whose transcript path no longer exists | the gate and what vanished | clear the gate; reset that required source to `pending`; continue at its owner |
+| a `qaEnv` with `restored` absent or not `true` | environment restore pending or mismatched | report and run restore with read-back before continuing; never clears a gate by itself |
 | a `manualGate` entry `passed` or `waived` whose `tree` differs from the current tree in a file under its `covers` (all files when absent) | an outcome on a tree that has since changed | set it back to `pending` and write a `manual-gate` row; never clear the entry |
 | a G5/G6 `pass` or `checklist` with a `testReports[G]` nature entry that is not `pass`, `n/a: <reason>` or (`checklist` only) `deferred: …`, a nature in `state.nature` with no entry, a `treeAfter` that differs from `gateTrees[G]`, a `"deferred: …"` string that does not name every suite of the nature or names one not in `baseline.unrunnableHere`, a `pass` with a `"deferred: …"` string entry or a non-empty `deferred` id list, or a `checklist` with neither (except a G6 whose `coverage` entry is `undetermined (ci-deferred)`) — while `testReports` exists; or with no `testReports` key at all | a pass on a stale, raced or missing test report; no key at all (a cycle started before 0.3.32 has none) | clear the gate and continue at `sc-implement`; only a wholly absent `testReports` key is report only |
 | a gate recorded `pass` for a stage **after** the recorded stage (G8 `pass` while it reads `sc-tdd`) | a pass the pipeline could not have produced yet | clear the gate |
