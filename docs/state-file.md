@@ -9,8 +9,8 @@ the mechanics that only matter when something unusual happens to its name or its
 { "goal": "...", "branch": "...", "worktreePath": "...", "stage": "sc-design",
   "gates": { "G1": "pass", "G2": "n/a: route — config bump, nothing to design", "G4": "pass" },
   "gateTrees": { "G5": "<tree id of the worktree the build/tests ran on>" },
-  "offEqualsBase": { "result": "pass", "evidence": "<screenshot or render diff>",
-                     "baseSha": "<base commit>", "tree": "<tree id, equal to gateTrees.G9>" },
+  "offEqualsBase": { "<flag>": { "result": "pass", "evidence": "<screenshot or render diff>",
+                     "baseSha": "<base commit>", "tree": "<tree id, equal to gateTrees.G9>" } },
   "flagFlip": "<flag>",
   "pendingDecisions": [{ "id": "D1", "question": "<owner question>", "options": ["<option>"],
                          "default": "<option>", "artifact": "<options file, including mockups>",
@@ -357,6 +357,7 @@ recorded before 0.3.22 sits in `waveReviews[].unresolved` and keeps that path �
 
 `route.ownerPresent` (asked for UI natures; non-UI natures may set it later by asking — an
 unverifiable-from-diff `owner-decision`) says whether the owner will watch the live visual loop or answer.
+The narrow async variant exception in visual-check.md step 2 also applies here.
 Only `true` permits an `owner-confirmed` visual check; absent or `false` fails closed. Growth via an
 owner decision does not reverse a UI owner's explicit `false` for the visual loop. It has its own rule,
 not the growth-only one: `false → true` is allowed only by asking the owner, and a nature that grows to a UI
@@ -371,10 +372,11 @@ failure carry its rejected entries; three rejected route as `BLOCKED` (design de
 Rules: `${CLAUDE_PLUGIN_ROOT}/docs/red-gate.md`.
 
 `offEqualsBase` (written by sc-qa; read by G9, resume and `/status`) records the OFF-path comparison.
-Its exact result path is `state.offEqualsBase.result`: `pass`, `fail` or `degrade`.
+It is a map keyed by flag: `{ "<flag>": { result, evidence, baseSha, tree } }`.
+Each `state.offEqualsBase[<flag>].result` is `pass`, `fail` or `degrade`.
 `evidence` is the screenshot or render diff; `baseSha` is the compared base commit; `tree` is the QA tree.
 Every flagged nature must pass for `pass`; any difference wins as `fail`, else any cannot-run is `degrade`.
-Aggregate every comparison's evidence in this one record; never overwrite an earlier failure with a pass.
+Aggregate evidence within each flag's entry; never overwrite an earlier failure with a pass.
 Absent on a cycle started before 0.3.37. Rules: §sc-qa — Flag-OFF comparison.
 
 `flagFlip` (written by sc-brainstorm at G1; read by sc-ship at G12) is `state.flagFlip: "<flag>"`.
@@ -398,6 +400,11 @@ The flag ledger is a committed JSON array at `changeNature[].flagged.ledger`, re
 default `.claude/ship-cycle/flags/<flag>.json`. It survives PRs; branch state is deleted at G13.
 Each ledger item is `{ id: "F<n>", item, from: "<PR or branch>", addedAt,
 status: "open"|"passed"|"waived", evidence, by }`. Ids are unique in the ledger and never reused.
+Ledger items are never deleted or renumbered.
+At G12 of every PR touching a flag ledger, and always on the flip PR, compare it with the base branch copy.
+Every base item id must still exist with the same `item`; missing or rewritten items fail G12.
+Only open→passed (with evidence) or open→waived (user's own words, `by:"user"`) may change status.
+Any other status transition fails G12; unchanged statuses are allowed.
 The exact ledger result path is `[<item index>].status`; this is not a branch-state field.
 
 `requiredSources` (written by the top-level orchestrator at G1 and the consuming gate;
@@ -471,7 +478,8 @@ evidence per flow, any `deferred` parts — or `"n/a"` (diff did not touch `appl
 `result` `owner-confirmed` / `agent-captured` / `"unverified: <reason>"`, the `tree` it was judged on and the
 `preLoopTree` (reset by every loop that builds variants), the profiles, what was checked, the owner's words
 and `writtenBy` (owner-confirmed only; **advisory** — G11 re-verifies the owner words in the top-level
-conversation, and `owner-confirmed` needs `route.ownerPresent === true`), the prior device values
+conversation, and `owner-confirmed` needs `route.ownerPresent === true`, except for the async variant rule),
+the prior device values
 in `deviceRestore`, the prototype `cleanup` check, and capture paths in the state or scratch dir — or `"n/a"`
 (not a UI nature). Anything but `owner-confirmed` goes on the pre-merge manual gate. Rules are in
 `${CLAUDE_PLUGIN_ROOT}/docs/visual-check.md`.
@@ -574,7 +582,7 @@ compares worktree evidence with it and with `gates`:
 | evidence | mismatch it reports | effect |
 |---|---|---|
 | a tree-dependent gate (G5–G9) with any value — `pass`, `degrade`, `checklist`, `fail`, or a diff-dependent `n/a` such as `n/a: Tier S — <reason>` — whose `gateTrees[G]` is missing, or differs from the current tree identity outside the docs globs (§Tree identity). Only a config-based `n/a` (e.g. `n/a: no releaseSmoke config`) and, with `route.kind = "design-only"`, `n/a: route — design-only route` are exempt | the gate judged a different tree | clear the gate (clearing G9 also clears every `releaseSmoke` entry, `"n/a"` included — applicability depends on the diff); continue at its owner |
-| stale `offEqualsBase.tree` vs `gateTrees.G9` | stale OFF evidence | clear it and G9; never reuse |
+| stale `offEqualsBase[<flag>].tree` vs `gateTrees.G9` | stale OFF evidence | clear it and G9; never reuse |
 | `pendingDecisions` on resume | owner answers pending or recorded | keep every entry as is |
 | uncommitted or untracked files (`git status --porcelain`) | changes while the recorded stage is before `sc-tdd` | report only — tree-dependent gates are judged by the row above |
 | commits since the base (`git log <base>..HEAD`) | code committed while the recorded stage is before `sc-tdd` (not on a design-only route, whose commits are design docs); a G4/G5 `pass` with no change at all | report; clear a pass that lost its evidence |
@@ -600,9 +608,9 @@ pending; a round that died without reporting left no entry, and its hypothesis i
 **Rulings survive the reconcile.** `rulings` is never cleared or trimmed by a resume, like `debug`:
 entries remain audit history; reuse requires the tree and criteria snapshot checks above.
 
-**A clear does not count against `loops`.** The cap bounds attempts that *failed*; a clear means the
-evidence for a past attempt is gone, not that the work failed — counting it would let a crashed session
-spend a cycle's retries.
+**A clear does not count against `loops`.** The cap also counts each decision-delta reopen round. A clear
+means the evidence for a past attempt is gone, not that the work failed — counting it would let a
+crashed session spend a cycle's retries.
 
 Output, printed and appended to `reconcile`: `recordedStage`, `continueFrom`, each mismatch with its
 evidence (path, sha, missing file), and the gates it `cleared` — or `no mismatches`. The gate log gets one

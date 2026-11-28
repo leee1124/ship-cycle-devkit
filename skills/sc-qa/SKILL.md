@@ -226,10 +226,11 @@ the artefacts are not. No evidence index, QA summary or G11 row says clean or pa
 
 Every PR touching a flagged nature runs an `offEqualsBase` step, including Tier S and routed QA skips.
 Compare the flag-OFF build or render against the base commit using a screenshot or render diff.
-Write `state.offEqualsBase: { result, evidence, baseSha, tree }`; `tree` must equal `gateTrees.G9`.
+Write `state.offEqualsBase[<flag>]: { result, evidence, baseSha, tree }`; `tree` equals `gateTrees.G9`.
 Identical is part of G9 `pass`; a difference makes G9 `fail`.
 Cannot run makes G9 `degrade` with a pre-merge manual-gate item, unless any check failed: `fail` wins.
-Every flagged comparison must be identical for pass; record all evidence in `state.offEqualsBase.evidence`.
+Every flagged comparison must be identical for pass; record all evidence in
+`state.offEqualsBase[<flag>].evidence`.
 Clearing G9 clears this result; a stale `tree` is never reused.
 
 ## Gate G9 (to advance to `sc-ship`)

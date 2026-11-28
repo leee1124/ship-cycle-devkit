@@ -97,7 +97,8 @@ Otherwise parse the JSON and print a compact, scannable status report:
   `pass` gate, and a `checklist` G5/G6 with neither (unless G6's coverage is ci-deferred).
 - **Flag** from the flagged overlay, `state.offEqualsBase` and its committed ledger:
   `Flag <flag>: OFF==base pass|fail|degrade|pending · ledger open N`, or `none`; print each flagged flag.
-  Missing or stale OFF evidence is `pending`; count every ledger item whose `status` is `open`.
+  Read each flag's own `state.offEqualsBase[<flag>]` entry; no entry or stale evidence is `pending`.
+  Count every ledger item whose `status` is `open`.
 - **Pending decisions** from `state.pendingDecisions`: `Pending decisions: N (oldest <askedAt>)`, or `none`.
   Count entries with `answeredAt: null`; oldest is the earliest `askedAt` among them.
 

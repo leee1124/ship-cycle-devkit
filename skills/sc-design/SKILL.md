@@ -110,7 +110,8 @@ The architect and critic read only changed sections and cited lines for this dec
 The >40% full-round rule does not trigger for a decision delta.
 If the answer changes scope, G1 re-runs for the delta first.
 List every open or merged PR built on the default; audit each or file an issue, never silently leave one.
-This reopen counts against sc-design's loop cap as growth, not failure: no `loops` increment.
+Each decision-delta reopen round increments the design gate in `state.loops` by one, like any other round.
+At the one loop cap, continuing requires a loop-cap extension in `pendingDecisions`; no separate counter.
 
 A round after the first re-reviews **what changed**, not the whole design again. Re-reading every section
 re-pays round 1 for text nobody touched, and a critic with no memory of the last round re-raises points the
@@ -149,6 +150,8 @@ against the section it points to.
   larger snapshot's line count); the change reaches an axis or seam no previous round read, or changes a seam
   signature or contract another axis relies on; a bake-off synthesis replaced the doc; the stage is re-entered
   after G3 passed (a loop-back); or the previous snapshot is missing. The reason goes in the round record.
+  A decision-delta reopen is exempt from both the >40% and post-G3 re-entry full-round triggers;
+  it reads only changed sections and cited lines.
 - **G3 reads the last finished round**: zero `open` objections in the critic's own output — an architect's
   `fixed` or `disputed` answer that no later round ruled on is still `open`.
 - **Log every finished round** as a G2/G3 row whose evidence is `critic round <n> · delta|full · <k> open`:
