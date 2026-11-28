@@ -193,6 +193,13 @@ dev-build E2E was green. This section is the one source of truth for the rule; o
 
 The entry lives in `state.releaseSmoke`, one per nature (shape: `${CLAUDE_PLUGIN_ROOT}/docs/state-file.md`).
 
+## A diff or golden run leaves no failure artefacts
+When a screenshot-diff harness (`visualCheck.diff`) or a golden suite runs, its output dir is cleared before
+the run; not cleared before the run → `undetermined`, never clean. After the run, any file in that output
+matching the default failure-artefact globs (`**/failures/**`, `**/__diff_output__/**`) makes it a failed
+diff: a G9 defect — or, when the golden update is part of the change, the updated golden is committed and
+the artefacts are not. No evidence index, QA summary or G11 row says clean or pass while such a file exists.
+
 ## Gate G9 (to advance to `sc-ship`)
 - Core flows reproduced; **0 new defects** (new vs `state.baseline`, ignoring `baseline.unrunnableHere`;
   `baseline.flaky` is not exempt; under `ci-status-only` every defect blocks unless its suite is in

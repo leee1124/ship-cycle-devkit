@@ -70,6 +70,9 @@ verification to review/QA rather than writing a vacuous test.
 ## Don't
 - Don't implement the feature to make them pass — that's `sc-implement`.
 - Don't write vacuous tests (asserting trivialities) to fake Red.
+- **Pin the harness.** A new or changed golden, snapshot or screenshot test pins the clock (fixed
+  `currentDate` or fake timers), the time zone and the locale: output that follows the wall clock, time zone
+  or locale is a test defect, and G4 does not pass on it.
 
 ## Gate G4 (to advance to `sc-implement`)
 - Failing tests exist for the **core logic** of every acceptance criterion, and you have **run them and

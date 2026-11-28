@@ -149,6 +149,16 @@ the mechanics that only matter when something unusual happens to its name or its
               "tree": "<tree id the re-run ran on>",
               "revert": "git apply -R <scratch>/change.patch · tree back to <pre-change tree id>",
               "at": "<iso>" }],
+  "criteria": [{ "id": "C1", "text": "<exact text>", "source": "g1" }],
+  "rulings": [{ "id": "R1", "at": "<iso>", "kind": "test-vs-design",
+                "test": "src/test/RateLimitTest.java:42", "design": "docs/design.md:17",
+                "criteria": [{ "id": "<criterion id>", "text": "<exact text>" }],
+                "ruling": "design", "by": "orchestrator", "reason": "<one sentence>",
+                "tree": "<tree id the ruling was made on>", "supersedes": null }],
+  "siblingGuards": [{ "at": "<iso>", "gate": "G8", "baseSha": "<base commit>", "host": "cli:gh",
+                      "outcome": "checked",
+                      "siblings": [{ "pr": 142, "state": "open", "guardFiles": ["src/__snapshots__/a.snap"],
+                                     "overlap": ["src/ui/**"], "outcome": "none" }] }],
   "telemetry": { "upgrades": ["auth → security lens: high→top"],
                  "stages": { "review": { "tier": "top", "model": "opus", "effort": "high",
                                          "tokens": null, "cost": null },
@@ -346,6 +356,44 @@ change. Later fix briefs for the same
 failure carry its rejected entries; three rejected route as `BLOCKED` (design defect). It sets no gate.
 Rules: `${CLAUDE_PLUGIN_ROOT}/docs/red-gate.md`.
 
+`rulings` (written by the orchestrator; read by sc-implement, sc-review, sc-ship and `/status`) is
+append-only, one entry per test-vs-design ruling: `id`, `at`, `kind`, the `test` and the design clause as
+`path:line`, the `ruling` (`design` or `test`), `by` (`orchestrator` or `user`), `reason` and the `tree`.
+Absent on a cycle started before 0.3.35. Rules: §sc-implement — A test that contradicts the design.
+Criterion ids are `C<n>`, unique within the cycle, assigned in recording order, never renumbered or reused.
+Editing a criterion keeps its id and changes `text`, making the snapshot stale; removed ids stay retired.
+`source` is `g1` or `design-derived`. Rulings' `criteria[].id` refer to `state.criteria[].id`.
+Legacy state with criteria without ids (or no `criteria` field): resume reconcile assigns ids once
+in recorded order and writes a reconcile entry. Until then, no ruling tracing to criteria may be reused:
+treat the criterion as missing → new ruling with `supersedes`.
+Each ruling snapshots every traced G1 criterion in `criteria` as `{ "id": "<criterion id>",
+"text": "<exact text>" }`; use `[]` when none. G1 criteria live in state, excluded by Tree identity.
+Reuse requires every snapshot text to equal that criterion's current text in state, matched by `id`.
+A changed or missing criterion requires a new ruling with `supersedes: "R<n>"`.
+Before reuse, sc-implement compares the ruling tree against the current tree identity (§Tree identity):
+
+```bash
+git diff <ruling tree> <current tree id> -- \
+  <cited test file> <cited design file>
+```
+
+The current tree includes uncommitted and untracked files; any change to the cited lines changes premises.
+The cited test lines, design clause and any G1 criterion it traces to must be unchanged.
+Changed premises require a new ruling with `supersedes: "R<n>"`; the default is `null`.
+
+`siblingGuards` (written by the orchestrator at each check; read by G8, G12, `/status` and the PR body)
+holds one entry per check: its `gate`, the `baseSha` and `host` it ran on. Its
+check-level `outcome` is `checked` or `unchecked: <reason>`; `siblings` may be `[]`.
+Each overlapping sibling PR keeps its `state`, `guardFiles`, `overlap` and per-sibling
+`outcome` (`none`, `rebased`, `reason: <text>`). An unchecked G12 or pre-merge check creates
+the agent-closable manual item defined in §ship-cycle Stage 0.9; passing requires a later checked entry
+on the current `baseSha` with no unresolved overlap, recorded as evidence (`at`, `baseSha`) by the agent
+with command, exit code, capture and a `manual-gate` log row (§sc-ship). If the host can never enumerate,
+the user may waive the item in their own words naming its `id`.
+A check counts for its gate only at that gate on the current `baseSha`; G12
+always re-runs, so the reconcile has no row for it. Absent on a cycle started before 0.3.35. Rules:
+§ship-cycle — Stage 0.9.
+
 `parked` is `null` unless `stage` is `parked` (§Parking). `reconcile` is append-only, one entry per resume
 (§Resume reconcile).
 
@@ -480,6 +528,9 @@ points at.
 clears: the rejected entries survive a restart, so no disproved cause is retried by the next session or
 agent. Entries are written from a finished report only, so none is ever
 pending; a round that died without reporting left no entry, and its hypothesis is simply untested.
+
+**Rulings survive the reconcile.** `rulings` is never cleared or trimmed by a resume, like `debug`:
+entries remain audit history; reuse requires the tree and criteria snapshot checks above.
 
 **A clear does not count against `loops`.** The cap bounds attempts that *failed*; a clear means the
 evidence for a past attempt is gone, not that the work failed — counting it would let a crashed session

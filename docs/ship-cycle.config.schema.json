@@ -14,6 +14,18 @@
         "protectedBranches": { "type": "array", "items": { "type": "string" } },
         "mergeAuthority": { "enum": ["none", "per-pr", "standing"], "default": "per-pr", "description": "Who merges. none: the kit never merges, it hands over a mergeable PR and stops at G12 (G13 runs when the user reports or the host shows the merge). per-pr (default): the user's go per PR; a standing grant from the user's words is allowed with scope cycle only. standing: a standing grant may also have scope session." },
         "hostAdapter": { "type": "string", "description": "Optional. Pins the code-host adapter PREFLIGHT would otherwise probe for: cli:gh, cli:glab, mcp:<server>, rest or manual. Unset, PREFLIGHT probes." },
+        "guardTests": {
+          "type": "array",
+          "description": "Optional. Guard files that fail when a sibling PR changes what they cover. Absent: snapshot/golden globs and files named *ratchet* or *allowlist*, covering the paths of the guard file's own changeNature.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "match": { "type": "array", "items": { "type": "string" }, "description": "Globs of the guard files." },
+              "covers": { "type": "array", "items": { "type": "string" }, "description": "Globs of the paths they guard." }
+            },
+            "required": ["match", "covers"]
+          }
+        },
         "tracker": {
           "type": "object",
           "properties": {
@@ -23,6 +35,16 @@
         }
       },
       "required": ["defaultBase", "protectedBranches"]
+    },
+    "commit": {
+      "type": "object",
+      "properties": {
+        "excludePaths": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Globs of generated artifacts never staged; sc-ship reverts them. The kit defaults **/failures/** and **/__diff_output__/** are unioned in, but apply only to files untracked on the base (a base-tracked match is flagged, never reverted)."
+        }
+      }
     },
     "changeNature": {
       "type": "array",

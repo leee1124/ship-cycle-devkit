@@ -102,8 +102,13 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
   user to open by hand and report the PR as not opened. `rest` only if the user consented at G1 (never print
   or log the token). Do not write a REST client the user has not agreed to.
 - **Never stage generated/CI-built artifacts** listed in overlay `commit.excludePaths` (e.g. a bundle
-  output dir a QA step built locally). Auto-revert / don't-stage them before committing (`git checkout --
-  <path>` + `git clean` the untracked ones) so commits stay **source-only**. Forgetting this is easy — a QA
+  output dir a QA step built locally); the kit defaults `**/failures/**` and `**/__diff_output__/**` are
+  unioned with it. Auto-revert / don't-stage them before committing (`git checkout --
+  <path>` + `git clean` the untracked ones) so commits stay **source-only**; a default glob applies only to
+  files untracked on the base (new in this cycle): a base-tracked file it matches is never reverted, only
+  flagged in the PR body; an overlay glob is always reverted and never staged. This applies to every commit
+  in the cycle, sc-implement's included. A failed diff or golden run (§sc-qa) leaves such files: no G11 row
+  says clean or pass while a failure artefact exists. Forgetting this is easy — a QA
   build leaves a large generated diff in the tree — and committing a bundle bloats the PR and rots on the
   next CI build. When the setting is absent, still skip obvious build outputs (`dist/`, `build/`, bundle
   dirs) and flag them rather than committing blindly.
@@ -124,6 +129,9 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
   file in this diff** (host API: open PRs → changed files) and, if any overlap, warn in the PR body which
   sibling PR shares which file so the merge order is a conscious choice (union-merge at merge time, not a
   surprise). This is a heads-up, not a gate.
+- **Rulings and guard siblings in the PR body.** The body lists every `state.rulings` entry (id, test, clause,
+  ruling, by) and lists every sibling guard outcome that is an open overlap or `unchecked`
+  (§ship-cycle Stage 0.9).
 - **Coverage line, per nature, from `state.coverage`**: `percent` against `floor`, or the n/a string
   verbatim, so "never measured" cannot read as "covered". **Refuse to proceed** on any `undetermined`
   entry unless it is `undetermined (ci-deferred)` and listed on the pre-merge manual gate below.
@@ -203,7 +211,8 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
     never blocks; `closableBy`, derived from the origin, never chosen — `reviewer` for a `manual: true`
     releaseChecklist item, `ci` for an unrunnable-here suite, a `deferred`
     test-report nature or id list or `ci-deferred` coverage (the CI job link),
-    `agent` only for a G7b boot checklist item an agent can now run here, and `owner` for every other
+    `agent` only for a G7b boot checklist item an agent can now run here,
+    or unconditionally for a sibling-guard origin (§ship-cycle Stage 0.9), and `owner` for every other
     origin; `covers`, derived the same way G11's staleness diff is (the item's nature's `match` ∪ its
     declared `design.*` paths ∪ `visualCheck.sharedPaths`), or absent, meaning every file.
   - **Outcomes.** `pending` when the PR opens, then `passed`, `failed` or `waived`. A `passed` recorded by
@@ -211,6 +220,12 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
     from a user turn (§sc-retro — User turns), never an agent's relay of them; an agent's or CI run records
     the command, its own exit code and the capture or job link. `waived` needs the user's own words naming
     the item's `id`. A go to merge is never an outcome.
+    Sibling-guard origins derive `closableBy: "agent"` unconditionally; enumeration is required for `passed`.
+    A sibling guard item is `passed` only by a later `siblingGuards` entry
+    with check-level `outcome: "checked"` on the current `baseSha` and no unresolved overlap.
+    The agent records that entry (`at`, `baseSha`) as evidence with the command, exit code and capture;
+    write the usual `manual-gate` gate-log row. If the host can never enumerate, the user may waive
+    the item in their own words naming its `id`, under the same waive rule.
   - **On every outcome**, write a `manual-gate` gate-log row and, in the same step, patch the PR body's
     **Manual gate line** (under the Gate summary: `manual gate: <k> passed · <k> failed → loop <n>/3 ·
     <k> pending · <k> waived · <k> notice`, each item with its `closableBy`) and Gate summary, so a PR body written before a failure cannot still read
@@ -324,6 +339,10 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
   as they are now and, if the body's no longer matches that fresh render, **patch the body** before
   merging — a summary rendered when the PR opened goes stale as soon as a later gate, loop or clear
   lands. The same re-check runs the manual-gate stale rule (§A pre-merge manual-gate item has an outcome).
+  Re-run the sibling guard check immediately before the merge call, including on a resume
+  that continues at or before the merge; append its check-level outcome and refresh its manual gate.
+  A new overlapping merged sibling fails G12; an unchecked result requires the G12 manual check.
+  Apply §ship-cycle Stage 0.9 enumeration and manual-item closure rules before merging.
 
 - **Merge authority.** Who merges is the overlay's `vcs.mergeAuthority` (absent means `"per-pr"`); many
   teams merge in the host UI, so never assume the agent does.

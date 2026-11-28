@@ -334,6 +334,35 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
    file left behind first (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log). Migrate a legacy bare state
    file for this branch first if one exists, and refuse if the target already belongs to a different
    `branch` (§State).
+9. **Sibling guard check** (after init, so no item is renumbered). A *sibling* is a PR on `vcs.defaultBase`,
+   open, or merged after this branch's merge-base and not in HEAD's history, listed through the code-host
+   adapter. It *overlaps* when it changes a guard file whose `covers` globs match this diff. Guard files
+   come from overlay `vcs.guardTests` (`[{ match, covers }]`); absent, they are snapshot/golden globs
+   (`**/__snapshots__/**`, `**/*.snap`, `**/goldens/**`) and files named `*ratchet*` or `*allowlist*`,
+   covering the paths of the guard file's own changeNature. Run it here, on entering sc-review (before G8)
+   and again at G12; append one `state.siblingGuards[]` entry per run. G8 cannot pass while a merged
+   overlapping sibling is not in HEAD's history: rebase first; the new tree re-runs G5–G7 through
+   `gateTrees`; an open overlapping sibling needs a recorded `reason` and a PR-body warning (merge order).
+   G12 always re-runs: a sibling merged since the G8 check with an overlap fails G12 (its existing merge
+   base + resolve + re-verify). Host adapter not `ok`, or `manual` → `outcome: "unchecked: host <status>"`,
+   a pre-merge manual-gate item at G12, never `none`; a rebase is not a failure and adds no `loops`
+   increment, and a red after it loops under its own gate. A check counts for its gate only at that gate on
+   the current `baseSha`. It complements sc-ship's textual sibling probe and does not replace it.
+   A check is `checked` only after the adapter enumerates open PRs, PRs merged after the merge-base,
+   and each PR’s changed files completely (all pages).
+   Missing operations, a failed query, or incomplete/paginated-but-unfinished results
+   produce `unchecked: <reason>`, even when `state.env.host.status` is `ok`.
+   Store that result at check level, even with no siblings. An unchecked G12 or pre-merge recheck
+   puts a pre-merge manual-gate item
+   from `"G12"`, `closableBy: "agent"`: "check sibling guard tests".
+   Sibling-guard origins derive `closableBy: "agent"` unconditionally; enumeration is required for `passed`.
+   It is `passed` only by a later `siblingGuards` entry with check-level `outcome: "checked"`
+   on the current `baseSha` and no unresolved overlap. The agent records that entry (`at`, `baseSha`),
+   command, exit code and capture, with the usual `manual-gate` gate-log row (§sc-ship).
+   If the host can never enumerate, the user may set it to `waived`
+   naming the id in their own words. Refresh this item at G12 and the pre-merge recheck.
+   Re-run the check right before merge, including a resume continuing at or before merge;
+   a new merged overlap fails G12 under the same rule above.
 
 ## State (real, not a metaphor)
 
@@ -374,11 +403,11 @@ release valve, §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking) — and
 | G6 | no failures **new vs `state.baseline`**, from a fresh `state.testReports` entry per nature (`unrunnableHere` suites are neither pass nor regression; `baseline.flaky` cases are not exempt; under `ci-status-only` every failure blocks unless its suite is in `run.rechecked`); core coverage from the **report** clears its floor, or `"n/a: no coverage config"`; ci-deferred coverage or a deferred test-report nature / id list → `checklist` (§sc-implement G6) | debugger → sc-implement, red-gate protocol (undetermined → fix the coverage run) |
 | G7 | (if an artifact ships) real build succeeds | build-fixer, red-gate protocol |
 | G7b | (if the nature declares `bootCheck`) full-context **eager** boot/context-load smoke passes on a non-inert change | build-fixer, red-gate protocol (env can't load → checklist) |
-| G8 | 0 Critical/High (authz, paywall, anemic, N+1); every finding has a disposition (fixed-here / filed `#NN`); every `state.unverifiable` item dispositioned; no `reviewJobs` entry still `running`/`launching`, `gitFreeze` released; UI → designer passes | → sc-implement (design flaw → sc-design) |
+| G8 | 0 Critical/High (authz, paywall, anemic, N+1); every finding has a disposition (fixed-here / filed `#NN`); every `state.unverifiable` item dispositioned; no `reviewJobs` entry still `running`/`launching`, `gitFreeze` released; no merged overlapping sibling guard PR outside HEAD's history (§Stage 0.9); UI → designer passes | → sc-implement (design flaw → sc-design) |
 | G9 | 0 new defects in integration/E2E vs `state.baseline` (ignoring `unrunnableHere`; `flaky` not exempt; under `ci-status-only` every defect blocks unless its suite is in `run.rechecked`); seams reproduced; ITs that **can** run here actually ran; release-artifact smoke when `appliesTo` is touched (§sc-qa Release-artifact smoke) | → sc-implement, red-gate protocol |
 | G10 | docs matching the change exist + cross-artifact check `clear` or `n/a` (§`${CLAUDE_PLUGIN_ROOT}/docs/cross-artifact-check.md`) | writer (a hit outside the docs globs → sc-implement) |
 | G11 | every claim mapped 1:1 to a test/build/QA log; a UI nature's looks → `state.visualCheck`: appearance only; not stale; `ownerPresent` true (owner-confirmed on a profile; otherwise the pre-merge manual gate) | rework |
-| G12 | build+test+review+QA passed, and every matched overlay `releaseChecklist` item ran green or (`manual`) is on the pre-merge manual gate — a `degrade` G9 / `checklist` G5, G6 or G7b counts **only** when its item is on the pre-merge manual gate (a `deferred` release smoke included), and an `"n/a: <reason>"` gate counts with its reason carried to the PR body (not a whole-stage G2/G3, G4 or G9 `n/a` whose route entry is `run`, unless it is a config `n/a`); **branch merges cleanly into** overlay `vcs.defaultBase` (merge-tree probe + host `mergeable`); PR body's **Gate summary** matches a fresh render from state + log, re-checked right before merge; the merge then waits for every pre-merge manual-gate item `passed` or `waived` on the current tree, and a failed item fails the gate it came from, under that gate's loop cap (§sc-ship); on a design-only route the whole condition is replaced by the document sign-off accepted in the user's words (§`${CLAUDE_PLUGIN_ROOT}/docs/design-only-route.md`) | merge base + resolve, re-verify |
+| G12 | build+test+review+QA passed, and every matched overlay `releaseChecklist` item ran green or (`manual`) is on the pre-merge manual gate — a `degrade` G9 / `checklist` G5, G6 or G7b counts **only** when its item is on the pre-merge manual gate (a `deferred` release smoke included), and an `"n/a: <reason>"` gate counts with its reason carried to the PR body (not a whole-stage G2/G3, G4 or G9 `n/a` whose route entry is `run`, unless it is a config `n/a`); sibling guards re-checked at G12 (§Stage 0.9); sibling guards also re-checked right before merge and on a resume continuing at or before merge; **branch merges cleanly into** overlay `vcs.defaultBase` (merge-tree probe + host `mergeable`); PR body's **Gate summary** matches a fresh render from state + log, re-checked right before merge; the merge then waits for every pre-merge manual-gate item `passed` or `waived` on the current tree, and a failed item fails the gate it came from, under that gate's loop cap (§sc-ship); on a design-only route the whole condition is replaced by the document sign-off accepted in the user's words (§`${CLAUDE_PLUGIN_ROOT}/docs/design-only-route.md`) | merge base + resolve, re-verify |
 | G13 | merged branch deleted (local + remote); feature worktree removed if created (**linked dep stores unlinked first**, never deleted through); cycle state file deleted; gate log archived, not deleted; base synced; on a design-only route a kept docs branch is not deleted and a worktree holding uncommitted sign-off docs is not removed | — |
 
 **Red-gate protocol** — every build-fixer or debugger the "On failure" column sends reproduces first, then

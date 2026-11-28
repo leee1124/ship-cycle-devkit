@@ -21,7 +21,11 @@ without it is incomplete.
   (tried and could not solve it), **too large** (the brief does not fit one run) or **design defect** (the
   plan or interface is wrong). Stopping mid-run for any reason — a hung command, a tool it lacks, a turn or
   time limit — is `BLOCKED` with that reason. A fifth reason, **no report**, is written only by the
-  orchestrator, when an implementer's turn ended without this block.
+  orchestrator, when an implementer's turn ended without this block. A sixth, **test contradicts design**,
+  names an existing test whose assertion contradicts the approved design: the report gives the test
+  (`path:line`), the design clause (`path:line` in the G3-passed design) and the conflict, and the
+  implementer never edits the contradicted assertion. A `DONE_WITH_CONCERNS` whose concern is such a
+  conflict is routed the same way.
 - `NEEDS_CONTEXT` — it stopped before guessing: a named fact it needs (a contract, a file, a decision) is
   missing from the brief and not findable in the repo.
 
@@ -85,8 +89,12 @@ sc-implement appends one entry per implementer report to `state.telemetry.implSt
 
 - `brief` names the brief (stack and task) so every re-dispatch of the same brief is counted together;
   `gate` is the gate whose loop-back dispatched the round (`G5` on a first dispatch).
-- `agent` is `fresh` or `resumed`; `reason` is set on `BLOCKED` only; `change` names what the next
-  dispatch changed and is `null` when the route was not a re-dispatch.
+- `agent` is `fresh` or `resumed`; `reason` is set on `BLOCKED`;
+  set `reason: "test contradicts design"` on `DONE_WITH_CONCERNS` only for a conflict routed to a ruling.
+  Ordinary concerns keep no `reason`; only a test-vs-design conflict gets this ruling reason.
+  `change` names what the next dispatch changed and is `null` when the route was not a re-dispatch.
+  The per-brief cap of 3 counts entries with the same `brief`: status `NEEDS_CONTEXT`,
+  reason `missing context`, or reason `test contradicts design` (§sc-implement).
 - `tier` and `model` are set only when the route changed the tier — the new tier and the model resolved
   for it — and are `null` otherwise. A brief's current tier is the latest non-null `tier` among its
   entries, else the tier `state.models['implement']` was resolved from.
