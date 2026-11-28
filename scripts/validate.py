@@ -1675,7 +1675,7 @@ RETRO_SECTION_TOKENS = {
     "Inputs": ("run on state + log only and say so", "runtime-adapters.md",
                "`ls ~/.claude/projects/*/<session-id>.jsonl`", "by session id first",
                "using counts only", "never extracted text from a candidate",
-               "not found → cost is `unavailable`", "grep -n -o"),
+               "Report the cost readout as `unavailable` only when neither path holds it.", "grep -n -o"),
     "Dimensions": ("**Loops & re-reviews**", "**Review effectiveness**", "**Stage / route fit**",
                    "**Cost / time**", "**User friction**", "heavy-work.md", "never an estimate",
                    "the content and approval rules above"),
@@ -3342,6 +3342,15 @@ def check_b3_rules(root: Path, f: Findings) -> None:
 
 # 0.3.38 (#127): epic cycles and durable artifacts.
 B4_TOKENS = (
+    ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', 'In an epic, if archiving fails, copy the complete gate log into `state.artifactDir`.'),
+    ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', 'Keep this recovery copy durable, outside every removable worktree.'),
+    ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', "Update the just-written `handoffs` entry's `log` to the recovery copy's actual path."),
+    ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', 'Verify that file exists before removing the worktree; if recovery fails, stop teardown.'),
+    ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', "Outside an epic, a failed move is a warning: print the log's last rows into this run's readout."),
+    ('skills/sc-retro/SKILL.md', 'Inputs', 'Read the cost readout from `state.artifactDir` (§sc-ship Cleanup).'),
+    ('skills/sc-retro/SKILL.md', 'Inputs', "When state is gone, read it from the epic handoff's `artifactDir`."),
+    ('skills/sc-retro/SKILL.md', 'Inputs', 'Report the cost readout as `unavailable` only when neither path holds it.'),
+    ('skills/sc-retro/SKILL.md', 'Report', 'The report intentionally uses a location outside the artifact-dir rule because it outlives the cycle.'),
     ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', '- **First G13 step, after confirmed merge:** persist the epic handoff before any destructive cleanup.'),
     ('docs/state-file.md', 'Shape', '"artifactDir": "<durable artifact dir>",'),
     ('docs/state-file.md', 'Shape', '"epic": { "file": "<epic dir>/epic.json", "pr": "P1" },'),
@@ -3450,6 +3459,9 @@ B4_SCHEMA = (
 
 def check_b4_rules(root: Path, f: Findings) -> None:
     for file, section, token in B4_TOKENS:
+        if not (root / file).is_file():
+            f.error(file, "missing")
+            continue
         text = read(root / file)
         if section.startswith("|"):
             text = next((line for line in text.splitlines() if line.startswith(section)), "")

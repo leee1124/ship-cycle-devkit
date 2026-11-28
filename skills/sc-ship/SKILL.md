@@ -447,8 +447,12 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   does. A readout emitted after either one reports nothing.
 - **Archive the gate log before the worktree removal**, by the procedure in
   §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log (Lifetime); G13's final row goes to the archive,
-  not to state. A failed move is a warning: print the log's last rows into this run's readout rather than
-  lose them.
+  not to state.
+  In an epic, if archiving fails, copy the complete gate log into `state.artifactDir`.
+  Keep this recovery copy durable, outside every removable worktree.
+  Update the just-written `handoffs` entry's `log` to the recovery copy's actual path.
+  Verify that file exists before removing the worktree; if recovery fails, stop teardown.
+  Outside an epic, a failed move is a warning: print the log's last rows into this run's readout.
 - Once merged: delete the branch **local + remote** (constitution #9); never delete protected branches.
   The remote delete is idempotent — already gone is not an error (the host may auto-delete on merge; a
   404/422 there is success, not a failure to report).
