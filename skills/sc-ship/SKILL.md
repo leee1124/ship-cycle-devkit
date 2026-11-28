@@ -121,6 +121,9 @@ profile, staleness and restore rules still apply.
   Every carry targeting this PR must be `fixed` with evidence in this diff, `retargeted` to a later plan item
   with a reason, or `filed` with an issue link; any still `open` fails G12. Failure wins.
   At the final plan item's G12 no carry may remain `open` or target a later item; each must be fixed or filed.
+  Retarget only to a later plan item whose status is `planned` or `active`; never `dropped` or `merged`.
+  Before dropping a plan item, resolve every carry targeting it: fix, retarget to an eligible item, or file.
+  The final plan item is the last item not `dropped`.
 
 - **Never stage generated/CI-built artifacts** listed in overlay `commit.excludePaths` (e.g. a bundle
   output dir a QA step built locally); the kit defaults `**/failures/**` and `**/__diff_output__/**` are
@@ -409,6 +412,13 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   or `merge: standing, <scope>, granted <at>`), re-rendered with the summary.
 
 ## Cleanup (G13)
+- **First G13 step, after confirmed merge:** persist the epic handoff before any destructive cleanup.
+  In an epic, write to `state.epic.file` before state can be removed.
+  Append a `handoffs` entry with archive path, `artifactDir: state.artifactDir` and ≤10 lines of notes.
+  Set the plan item `merged` and advance `current` to the next non-dropped item (null when none remains).
+  Only then archive the log, remove worktrees or branches, and delete state. Stop after cleanup.
+  `state.artifactDir` and the epic dir must be outside the feature worktree and every per-stack worktree.
+  In the main checkout both must be git-ignored (`git check-ignore -q`); else refuse and use the default.
 - **Teardown starts only after a host-confirmed merge — a merge attempt is not a merge.** After the merge
   call, read the PR back and require `merged` with a merge commit sha; a rejected call (a sibling PR's
   conflict, a failed check) or an unknown result means no teardown step runs — none of
@@ -420,8 +430,9 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   not this cycle's feature worktree and is not yours to prune, and `git worktree prune` is repo-scoped.
   Reaching G13 with a `running` job means G8 was set while a review was still reading: stop and resolve it,
   don't tear down around it.
-- **Emit the cost readout first — before anything in this section deletes anything**
-  (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Cost readout). Print, and write to an artifact dir **outside the worktree**, one row per stage: **resolved
+- **Emit the cost readout after the epic handoff — before anything here deletes anything**
+  (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Cost readout).
+  Print, and write to `state.artifactDir`, one row per stage: **resolved
   tier, model, effort** and whatever usage the host actually exposed (tokens/cost/wall-clock), plus the run
   total and which risk-gated upgrades fired (`telemetry.upgrades`), plus one line per
   `telemetry.implStatus` entry (round, brief, status, reason, route) so stalls and re-dispatches are seen,
@@ -473,7 +484,6 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
      link-free: re-run step 1's sweep and confirm it prints nothing before you walk away.** A failed
      directory delete is a **warning, not a gate**; a delete that recursed through a link is **damage**,
      not a warning.
-- Retain the epic link before deleting state so the final G13 handoff can update the epic file.
 - **Delete this cycle's state file** (`.claude/ship-cycle/<branch-slug>.json`): the branch is gone, so its
   branch-keyed state is dead — leaving it would show as a phantom active cycle in `/status`.
 - Sync the base branch.
@@ -482,9 +492,6 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   created), the gate log archived, and the base synced, set `gates.G13 = pass` in state — the run's terminal gate. Cleanup is
   best-effort: a locked
   worktree/directory is a **warning, not a blocker**, so record the warning and still mark G13 `pass`.
-
-At G13 of an epic PR append a `handoffs` entry with the archived gate log path and notes of at most 10 lines.
-Set the plan item `merged` and `current` to the next item, then stop.
 
 - **Then offer `sc-retro`** — one line, opt-in: it diagnoses this cycle from the archived log, the cost
   readout and the transcript. It is never a gate, so G13 does not wait for it.

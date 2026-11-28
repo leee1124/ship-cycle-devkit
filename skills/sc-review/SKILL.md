@@ -157,10 +157,9 @@ return":
    commit. The capture is the window that needs
    protecting: a concurrent `checkout`/`branch -f` *during* it doesn't hang anything — it silently produces
    a diff against the wrong base, which is worse, because a corrupted review input reads exactly like a
-   clean one. Write the snapshot **and** the eventual `resultPath` to an artifact dir **outside the
-   worktree**, the same rule the cost readout follows and for the same reason (§sc-ship G13): G12
-   `git clean`s untracked files and G13 removes the worktree and this cycle's state file, so anything
-   inside is gone before the PR merges — and a deferral whose evidence was deleted is a claim, not a record.
+   clean one. Write the snapshot **and** the eventual `resultPath` to `state.artifactDir`.
+   `state.artifactDir` and the epic dir must be outside the feature worktree and every per-stack worktree.
+   In the main checkout both must be git-ignored (`git check-ignore -q`); else refuse and use the default.
 2. **Release the freeze as soon as the snapshot exists — explicitly, recording `releasedAt` and `releasedBy: "self"` — before you
    launch.** The reviewer then reads something nobody will touch and the branch is free for the whole
    review. Prefer this always: it is the difference between "this branch is locked for forty minutes" and
