@@ -186,6 +186,386 @@ def swap_focus_steps(root: Path) -> None:
 # (name, mutate_fn, substring that must appear in the output)
 CASES = [
     (
+        'B2 (clause 1: skills/ship-cycle/SKILL.md)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'At G1, only the top-level orchestrator declares required sources, never a subagent.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 2: skills/ship-cycle/SKILL.md)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', "Take them from the user's words or overlay `design.requiredSources`; record `state.requiredSources`.", 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 3: skills/ship-cycle/SKILL.md)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'The stage brief lists each source verbatim with its id.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 4: skills/ship-cycle/SKILL.md)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'Design docs consume sources at G2/G3; design deliverables (UI/visual outputs) consume them at G11.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 5: skills/ship-cycle/SKILL.md)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', "Before judging the consuming gate, grep the stage agent's transcript for the skill invocation,", 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 6: skills/ship-cycle/SKILL.md)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'file read or URL fetch of `ref`; any run of that stage in this cycle counts.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 7: skills/ship-cycle/SKILL.md)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', "host transcript row, including subagent files.", 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 8: skills/ship-cycle/SKILL.md)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'Use bounded `grep -n` on the tool name + ref for line numbers; never read whole lines (as in sc-retro).', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 9: skills/ship-cycle/SKILL.md)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'The agent\'s own report ("I read X") is model output, never evidence.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 10: skills/ship-cycle/SKILL.md)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'Any `missing` source makes its consuming gate `undetermined`, never `pass`.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 11: skills/ship-cycle/SKILL.md)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'Re-dispatch the stage once naming the missing ids; count it as a loop of the consuming gate.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 12: skills/ship-cycle/SKILL.md)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', "Use that gate's one cap rule; at the cap the user decides.", 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 13: skills/ship-cycle/SKILL.md)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'No transcript reachable (out-of-process agent or host without transcripts) → `unverifiable: <reason>`.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 14: skills/ship-cycle/SKILL.md)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'At G2/G3, park and ask the user; acceptance is in their own words (`by:"user"`), recorded in the gate log.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 15: skills/ship-cycle/SKILL.md)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'At G11, an unverifiable source becomes a pre-merge manual-gate item (`from:"G11"`).', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 16: skills/ship-cycle/SKILL.md)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'Never mark a source `verified` without `evidence`.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 17: skills/ship-cycle/SKILL.md)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'This checks inputs were used; the cross-artifact check still checks agreement between artefacts.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 18: skills/sc-qa/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'Before any data-changing step — create/edit/delete, a settings write or an install — run the precheck.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 19: skills/sc-qa/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'Read the active account, device and backend from command output and compare each with `match`.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 20: skills/sc-qa/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', "Overlay `qa.writeTargets` names each target's `name`, `kind`, `match` and `writable`.", 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 21: skills/sc-qa/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'Absent overlay targets → use targets the user names at G1, recorded in `state.qaTargets` (`by:"user"`).', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 22: skills/sc-qa/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'None named → every target is not writable (fail-closed).', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 23: skills/sc-qa/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'A matching writable target permits the step; `writable:false` → refuse the step.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 24: skills/sc-qa/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'Name that flow `write-blocked`; degrade it to contract/review-only.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 25: skills/sc-qa/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', "Carry it to sc-ship's claim map as **review-only** and put the unverified flow on the pre-merge manual gate.", 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 26: skills/sc-qa/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'Target not listed or not identifiable → park and ask; never improvise a target.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 27: skills/sc-qa/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'If write-blocked flows are the only coverage of a criterion, G9 is `degrade`.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 28: skills/sc-qa/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'Before changing anything, record `state.qaEnv`: emulator (AVD/image running), build (package +', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 29: skills/sc-qa/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', "version/hash installed), and settings (each key's value read before change).", 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 30: skills/sc-qa/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'Restore on success and on abort, then read back every value.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 31: skills/sc-qa/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'A differing read-back sets `restored:"mismatch: <key>"`, never `restored:true`.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 32: skills/sc-qa/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'Report the mismatch to the user and add a pre-merge manual-gate item; only equal read-backs allow true.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 33: skills/sc-qa/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'Overlay `qa.restore` may supply environment restore commands; `visualCheck.restore` stays the command list.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 34: skills/sc-qa/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'A write-block or a restore is not a failure: no `loops` increment.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 35: skills/sc-qa/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'The existing reachability-blocked QA rule (#21) stays as is.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 36: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', '`requiredSources` (written by the top-level orchestrator at G1 and the consuming gate;', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 37: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', 'read by G2/G3, G11, resume and `/status`) records `id`, `stage`, `gate`, `kind`, `ref`,', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 38: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', '`result`, `evidence` and `by`. Gate is `G2/G3` or `G11`; kind is `skill`, `file` or `url`.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 39: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', 'Result is `pending`, `verified`, `missing` or `unverifiable: <reason>`.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 40: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', 'Evidence is null or `<transcript path>:<line>`; by is null or `user`.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 41: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', 'Evidence is a transcript line, not a tree: no tree staleness.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 42: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', "`qaTargets` (written by the orchestrator at G1 from the user's named targets when overlay targets are absent;", 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 43: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', 'read by sc-qa) records `name`, `kind`, `match`, `writable` and `by:"user"`.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 44: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', 'Kinds are `account`, `device` or `backend`; match is account id/e-mail, device serial/AVD name or backend URL.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 45: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', '`qaEnv` (written by sc-qa; read by G9, G12, `/status` and resume) records the prior', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 46: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', '`emulator`, `build` and `settings` before changes, then `restored` after read-back.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 47: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', 'Restored is absent while pending, true only on equal read-backs, or `mismatch: <key>`.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 48: docs/visual-check.md)',
+        lambda r: mutate(r / 'docs/visual-check.md', 'After restoring, read back every value in `deviceRestore`, after success or abort.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 49: docs/visual-check.md)',
+        lambda r: mutate(r / 'docs/visual-check.md', 'A differing read-back is `restored:"mismatch: <key>"`, never `restored:true`;', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 50: docs/visual-check.md)',
+        lambda r: mutate(r / 'docs/visual-check.md', 'report it to the user and add a pre-merge manual-gate item. Only equal read-backs allow true.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 51: commands/status.md)',
+        lambda r: mutate(r / 'commands/status.md', '- **Required sources** from `requiredSources`:', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 52: commands/status.md)',
+        lambda r: mutate(r / 'commands/status.md', '`Required sources: N (verified X · missing Y · unverifiable Z)`, or `none`.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 53: commands/status.md)',
+        lambda r: mutate(r / 'commands/status.md', '- **QA env** from `qaEnv`: `QA env: restored | pending | mismatch: <keys>`, or `none`.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 54: skills/sc-ship/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-ship/SKILL.md', "- Carry sc-qa's write-blocked flows as **review-only** in the claim map.", 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 55: skills/sc-ship/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-ship/SKILL.md', '- At G12 read `state.qaEnv`: pending restore or mismatch needs restore with read-back and a manual-gate item.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 56: skills/sc-ship/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-ship/SKILL.md', '- Include write-blocked flows, restore mismatches and G11 unverifiable sources on the pre-merge manual gate.', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 57: skills/sc-ship/SKILL.md)',
+        lambda r: mutate(r / 'skills/sc-ship/SKILL.md', 'Required-source items use `from:"G11"`; verify sources before judging G11 (§ship-cycle Route plan).', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 58: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', '"requiredSources": [{ "id": "S1", "stage": "sc-design", "gate": "G2/G3", "kind": "file",', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 59: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', '"ref": "<source path>", "result": "pending", "evidence": null, "by": null }],', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 60: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', '"qaTargets": [{ "name": "QA account", "kind": "account", "match": "<account id>",', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 61: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', '"writable": true, "by": "user" }],', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 62: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', '"qaEnv": { "emulator": "<AVD/image running>", "build": "<package + version/hash installed>",', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 63: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', '"settings": { "<key>": "<value read before change>" }, "restored": true },', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 64: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', '| a `qaEnv` with `restored` absent or not `true` | environment restore pending or mismatched | report and run restore with read-back before continuing; never clears a gate by itself |', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 65: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', 'coverage report or test file, or a verified required source whose transcript path no longer exists', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (clause 66: docs/state-file.md)',
+        lambda r: mutate(r / 'docs/state-file.md', 'clear the gate; reset that required source to `pending`; continue at its owner', 'B2_REMOVED'),
+        'B2 rule',
+    ),
+    (
+        'B2 (G2/G3 gate row)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', '| G2/G3 | interfaces specified + 0 unresolved critic objections + cross-artifact check `clear` or `n/a`; required sources missing → `undetermined`, never `pass` (§Route plan) | re-design |', 'B2_REMOVED'),
+        'B2 G2/G3 row missing',
+    ),
+    (
+        'B2 (G11 gate row)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', "| G11 | every claim mapped 1:1 to a test/build/QA log; a UI nature's looks → `state.visualCheck`: appearance only; not stale; `ownerPresent` true (owner-confirmed on a profile; otherwise the pre-merge manual gate); required sources missing → `undetermined`, never `pass` (§Route plan) | rework |", 'B2_REMOVED'),
+        'B2 G11 row missing',
+    ),
+    (
+        'B2 (G9 gate row)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'write-blocked flows as sole criterion coverage → `degrade`', 'B2_REMOVED'),
+        'B2 G9 row missing',
+    ),
+    (
+        'B2 (requiredSources absent-before paragraph)',
+        lambda r: mutate(r / 'docs/state-file.md', '`requiredSources` (written by the top-level orchestrator at G1 and the consuming gate;', 'B2_REMOVED'),
+        'B2 requiredSources absent-before note missing',
+    ),
+    (
+        'B2 (qaTargets absent-before paragraph)',
+        lambda r: mutate(r / 'docs/state-file.md', "`qaTargets` (written by the orchestrator at G1 from the user's named targets when overlay targets are absent;", 'B2_REMOVED'),
+        'B2 qaTargets absent-before note missing',
+    ),
+    (
+        'B2 (qaEnv absent-before paragraph)',
+        lambda r: mutate(r / 'docs/state-file.md', '`qaEnv` (written by sc-qa; read by G9, G12, `/status` and resume) records the prior', 'B2_REMOVED'),
+        'B2 qaEnv absent-before note missing',
+    ),
+    (
+        'B2 (overlay design.requiredSources)',
+        lambda r: mutate(r / 'docs/ship-cycle.config.schema.json', '"requiredSources": {', '"requiredSourcesRemoved": {'),
+        'B2 schema missing design.requiredSources array',
+    ),
+    (
+        'B2 (overlay qa.writeTargets)',
+        lambda r: mutate(r / 'docs/ship-cycle.config.schema.json', '"writeTargets": {', '"writeTargetsRemoved": {'),
+        'B2 schema missing qa.writeTargets array',
+    ),
+    (
+        'B2 (overlay qa.restore)',
+        lambda r: mutate(r / 'docs/ship-cycle.config.schema.json', '"restore": { "type": "array", "items": { "type": "string" } }', '"restoreRemoved": { "type": "array", "items": { "type": "string" } }'),
+        'B2 schema missing qa.restore array',
+    ),
+    (
+        'B2 (overlay writable)',
+        lambda r: mutate(r / 'docs/ship-cycle.config.schema.json', '"writable": { "type": "boolean" }', '"writableRemoved": { "type": "boolean" }'),
+        'B2 schema missing writable boolean',
+    ),
+    (
         "dangling doc reference",
         lambda r: mutate(
             r / "skills" / "ship-cycle" / "SKILL.md",

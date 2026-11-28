@@ -93,6 +93,25 @@ sc-brainstorm ends G1 with a **route plan** beside them, the user confirms both 
 (shape: `${CLAUDE_PLUGIN_ROOT}/docs/state-file.md`). Each stage reads `state.route` on entry instead of
 re-deriving its own skip.
 
+At G1, only the top-level orchestrator declares required sources, never a subagent.
+Take them from the user's words or overlay `design.requiredSources`; record `state.requiredSources`.
+The stage brief lists each source verbatim with its id.
+Design docs consume sources at G2/G3; design deliverables (UI/visual outputs) consume them at G11.
+Before judging the consuming gate, grep the stage agent's transcript for the skill invocation,
+file read or URL fetch of `ref`; any run of that stage in this cycle counts.
+Locate transcripts via `${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md`'s
+host transcript row, including subagent files.
+Use bounded `grep -n` on the tool name + ref for line numbers; never read whole lines (as in sc-retro).
+The agent's own report ("I read X") is model output, never evidence.
+Any `missing` source makes its consuming gate `undetermined`, never `pass`.
+Re-dispatch the stage once naming the missing ids; count it as a loop of the consuming gate.
+Use that gate's one cap rule; at the cap the user decides.
+No transcript reachable (out-of-process agent or host without transcripts) → `unverifiable: <reason>`.
+At G2/G3, park and ask the user; acceptance is in their own words (`by:"user"`), recorded in the gate log.
+At G11, an unverifiable source becomes a pre-merge manual-gate item (`from:"G11"`).
+Never mark a source `verified` without `evidence`.
+This checks inputs were used; the cross-artifact check still checks agreement between artefacts.
+
 - **Start from the tier** (§Stage 0.2, §Tier S path) and say where the plan departs from it: a stage added,
   the lenses and QA form chosen, a stage skipped with a one-line reason.
 - **Below the tier only for ceremony stages, with a reason the user saw.** `sc-design` and `sc-qa` may be
@@ -397,16 +416,16 @@ release valve, §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking) — and
 | Gate | Pass condition | On failure |
 |---|---|---|
 | G1 | acceptance criteria stated verifiably + **route plan**, user-agreed together | re-brainstorm |
-| G2/G3 | interfaces specified + 0 unresolved critic objections + cross-artifact check `clear` or `n/a` | re-design |
+| G2/G3 | interfaces specified + 0 unresolved critic objections + cross-artifact check `clear` or `n/a`; required sources missing → `undetermined`, never `pass` (§Route plan) | re-design |
 | G4 | failing tests exist for the change's logic (Red evidence) — or, for layout/copy/config, the execution-based verification is named instead (§core 3); every `state.reviewFocus` entry pinned (test or named `n/a`) | reject |
 | G5 | build succeeds + new tests pass (Green), read from a fresh `state.testReports` entry per nature on an unchanged tree (§sc-implement); a nature whose suites are all unrunnable here, or a non-empty `deferred` id list → `checklist` + cross-artifact check `clear` or `n/a` | build-fixer, red-gate protocol |
 | G6 | no failures **new vs `state.baseline`**, from a fresh `state.testReports` entry per nature (`unrunnableHere` suites are neither pass nor regression; `baseline.flaky` cases are not exempt; under `ci-status-only` every failure blocks unless its suite is in `run.rechecked`); core coverage from the **report** clears its floor, or `"n/a: no coverage config"`; ci-deferred coverage or a deferred test-report nature / id list → `checklist` (§sc-implement G6) | debugger → sc-implement, red-gate protocol (undetermined → fix the coverage run) |
 | G7 | (if an artifact ships) real build succeeds | build-fixer, red-gate protocol |
 | G7b | (if the nature declares `bootCheck`) full-context **eager** boot/context-load smoke passes on a non-inert change | build-fixer, red-gate protocol (env can't load → checklist) |
 | G8 | 0 Critical/High (authz, paywall, anemic, N+1); every finding has a disposition (fixed-here / filed `#NN`); every `state.unverifiable` item dispositioned; no `reviewJobs` entry still `running`/`launching`, `gitFreeze` released; no merged overlapping sibling guard PR outside HEAD's history (§Stage 0.9); UI → designer passes | → sc-implement (design flaw → sc-design) |
-| G9 | 0 new defects in integration/E2E vs `state.baseline` (ignoring `unrunnableHere`; `flaky` not exempt; under `ci-status-only` every defect blocks unless its suite is in `run.rechecked`); seams reproduced; ITs that **can** run here actually ran; release-artifact smoke when `appliesTo` is touched (§sc-qa Release-artifact smoke) | → sc-implement, red-gate protocol |
+| G9 | 0 new defects in integration/E2E vs `state.baseline` (ignoring `unrunnableHere`; `flaky` not exempt; under `ci-status-only` every defect blocks unless its suite is in `run.rechecked`); seams reproduced; ITs that **can** run here actually ran; release-artifact smoke when `appliesTo` is touched (§sc-qa Release-artifact smoke); write-blocked flows as sole criterion coverage → `degrade` | → sc-implement, red-gate protocol |
 | G10 | docs matching the change exist + cross-artifact check `clear` or `n/a` (§`${CLAUDE_PLUGIN_ROOT}/docs/cross-artifact-check.md`) | writer (a hit outside the docs globs → sc-implement) |
-| G11 | every claim mapped 1:1 to a test/build/QA log; a UI nature's looks → `state.visualCheck`: appearance only; not stale; `ownerPresent` true (owner-confirmed on a profile; otherwise the pre-merge manual gate) | rework |
+| G11 | every claim mapped 1:1 to a test/build/QA log; a UI nature's looks → `state.visualCheck`: appearance only; not stale; `ownerPresent` true (owner-confirmed on a profile; otherwise the pre-merge manual gate); required sources missing → `undetermined`, never `pass` (§Route plan) | rework |
 | G12 | build+test+review+QA passed, and every matched overlay `releaseChecklist` item ran green or (`manual`) is on the pre-merge manual gate — a `degrade` G9 / `checklist` G5, G6 or G7b counts **only** when its item is on the pre-merge manual gate (a `deferred` release smoke included), and an `"n/a: <reason>"` gate counts with its reason carried to the PR body (not a whole-stage G2/G3, G4 or G9 `n/a` whose route entry is `run`, unless it is a config `n/a`); sibling guards re-checked at G12 (§Stage 0.9); sibling guards also re-checked right before merge and on a resume continuing at or before merge; **branch merges cleanly into** overlay `vcs.defaultBase` (merge-tree probe + host `mergeable`); PR body's **Gate summary** matches a fresh render from state + log, re-checked right before merge; the merge then waits for every pre-merge manual-gate item `passed` or `waived` on the current tree, and a failed item fails the gate it came from, under that gate's loop cap (§sc-ship); on a design-only route the whole condition is replaced by the document sign-off accepted in the user's words (§`${CLAUDE_PLUGIN_ROOT}/docs/design-only-route.md`) | merge base + resolve, re-verify |
 | G13 | merged branch deleted (local + remote); feature worktree removed if created (**linked dep stores unlinked first**, never deleted through); cycle state file deleted; gate log archived, not deleted; base synced; on a design-only route a kept docs branch is not deleted and a worktree holding uncommitted sign-off docs is not removed | — |
 

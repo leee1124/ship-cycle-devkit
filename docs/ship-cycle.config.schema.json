@@ -158,9 +158,42 @@
       "type": "object",
       "properties": { "configPath": { "type": "string" } }
     },
+    "qa": {
+      "type": "object",
+      "properties": {
+        "writeTargets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "kind": { "enum": ["account", "device", "backend"] },
+              "match": {
+                "type": "string",
+                "description": "Account id/e-mail, device serial/AVD name or backend base URL."
+              },
+              "writable": { "type": "boolean" }
+            },
+            "required": ["name", "kind", "match", "writable"]
+          }
+        },
+        "restore": { "type": "array", "items": { "type": "string" } }
+      }
+    },
     "design": {
       "type": "object",
       "properties": {
+        "requiredSources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "kind": { "enum": ["skill", "file", "url"] },
+              "ref": { "type": "string" }
+            },
+            "required": ["kind", "ref"]
+          }
+        },
         "tokens": { "type": "array", "items": { "type": "string" } },
         "components": { "type": "array", "items": { "type": "string" } },
         "guide": { "type": "string" }

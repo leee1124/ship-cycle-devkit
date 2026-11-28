@@ -32,6 +32,9 @@ can write; it is not proof. The proof is checked at G11 (Visual evidence below).
    `state.visualCheck[<nature>].deviceRestore` (e.g. `settings get system font_scale`, `wm size`,
    `wm density`); when the loop ends — and on abort — put those recorded values back
    (`visualCheck.restore` names the commands).
+   After restoring, read back every value in `deviceRestore`, after success or abort.
+   A differing read-back is `restored:"mismatch: <key>"`, never `restored:true`;
+   report it to the user and add a pre-merge manual-gate item. Only equal read-backs allow true.
 3. **Ask in plain words what to look at**: the screen, how to reach the state, the one thing that changed,
    the accessibility-floor checks below. Not "does it look good?".
 4. **Iterate without re-entering sc-review — before the first sc-review only.** A tweak is

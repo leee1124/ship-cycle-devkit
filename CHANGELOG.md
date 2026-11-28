@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.36 — Required-source evidence and QA environment safety (#136 #126)
+
+- **Why.** Source-use claims lacked transcript evidence (#136); QA could write to shared targets or
+  leave the environment changed (#126).
+- **Rules.** The orchestrator declares required sources at G1 and verifies tool use in stage transcripts
+  at G2/G3 or G11. Missing sources make the gate undetermined; unavailable transcripts need user action.
+  QA checks writable targets from command output before changes and restores prior state with read-back
+  on success and abort. Write-blocked flows are review-only; restore mismatches reach the manual gate.
+  Overlay adds `design.requiredSources`, `qa.writeTargets` and `qa.restore`; state adds
+  `requiredSources`, `qaTargets` and `qaEnv`, absent on cycles started before 0.3.36.
+  Resume reconciles missing transcripts and pending restores; `/status` prints sources and QA restore.
+- **Tests.** `check_b2_rules` pins limiting clauses, schema fields, state shape/paragraphs and gate rows;
+  B2 selftest mutations remove each required clause.
+
+
 ## 0.3.35 — Visual-harness hygiene, test-vs-design rulings, sibling guard tests (#135 #137 #134)
 
 - **Why.** Three gaps a real cycle hit. A golden suite that follows the wall clock, or a diff run that leaves

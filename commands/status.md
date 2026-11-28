@@ -95,6 +95,9 @@ Otherwise parse the JSON and print a compact, scannable status report:
   `reportMtime ≤ runStartedAt` as stale, and, when `gates[G]` is `pass` or `checklist`, one whose `treeAfter`
   differs from `gateTrees[G]`; flag a `"deferred: …"` string entry or a non-empty `deferred` id list under a
   `pass` gate, and a `checklist` G5/G6 with neither (unless G6's coverage is ci-deferred).
+- **Required sources** from `requiredSources`:
+  `Required sources: N (verified X · missing Y · unverifiable Z)`, or `none`.
+- **QA env** from `qaEnv`: `QA env: restored | pending | mismatch: <keys>`, or `none`.
 - **Rulings** from `rulings`: `Rulings: N (design X · test Y)`, or `none` (absent on a cycle before 0.3.35).
 - **Sibling guards** from `siblingGuards`: the latest entry as `Sibling guards: <gate> @<baseSha7> — N
   overlapping (open X, merged Y)`, or `none`;

@@ -3015,6 +3015,104 @@ def check_b1_rules(root: Path, f: Findings) -> None:
                 f.error(shown(STATE_SHAPE_DOC), f"paragraph {head!r} does not state {token!r}")
 
 
+
+# 0.3.36 (#136 #126): transcript sources and QA environment safety.
+B2_TOKENS = (
+    (Path('skills/ship-cycle/SKILL.md'), 'At G1, only the top-level orchestrator declares required sources, never a subagent.'),
+    (Path('skills/ship-cycle/SKILL.md'), "Take them from the user's words or overlay `design.requiredSources`; record `state.requiredSources`."),
+    (Path('skills/ship-cycle/SKILL.md'), 'The stage brief lists each source verbatim with its id.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'Design docs consume sources at G2/G3; design deliverables (UI/visual outputs) consume them at G11.'),
+    (Path('skills/ship-cycle/SKILL.md'), "Before judging the consuming gate, grep the stage agent's transcript for the skill invocation,"),
+    (Path('skills/ship-cycle/SKILL.md'), 'file read or URL fetch of `ref`; any run of that stage in this cycle counts.'),
+    (Path('skills/ship-cycle/SKILL.md'), "Locate transcripts via `${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md`'s host transcript row, including subagent files."),
+    (Path('skills/ship-cycle/SKILL.md'), 'Use bounded `grep -n` on the tool name + ref for line numbers; never read whole lines (as in sc-retro).'),
+    (Path('skills/ship-cycle/SKILL.md'), 'The agent\'s own report ("I read X") is model output, never evidence.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'Any `missing` source makes its consuming gate `undetermined`, never `pass`.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'Re-dispatch the stage once naming the missing ids; count it as a loop of the consuming gate.'),
+    (Path('skills/ship-cycle/SKILL.md'), "Use that gate's one cap rule; at the cap the user decides."),
+    (Path('skills/ship-cycle/SKILL.md'), 'No transcript reachable (out-of-process agent or host without transcripts) → `unverifiable: <reason>`.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'At G2/G3, park and ask the user; acceptance is in their own words (`by:"user"`), recorded in the gate log.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'At G11, an unverifiable source becomes a pre-merge manual-gate item (`from:"G11"`).'),
+    (Path('skills/ship-cycle/SKILL.md'), 'Never mark a source `verified` without `evidence`.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'This checks inputs were used; the cross-artifact check still checks agreement between artefacts.'),
+    (Path('skills/sc-qa/SKILL.md'), 'Before any data-changing step — create/edit/delete, a settings write or an install — run the precheck.'),
+    (Path('skills/sc-qa/SKILL.md'), 'Read the active account, device and backend from command output and compare each with `match`.'),
+    (Path('skills/sc-qa/SKILL.md'), "Overlay `qa.writeTargets` names each target's `name`, `kind`, `match` and `writable`."),
+    (Path('skills/sc-qa/SKILL.md'), 'Absent overlay targets → use targets the user names at G1, recorded in `state.qaTargets` (`by:"user"`).'),
+    (Path('skills/sc-qa/SKILL.md'), 'None named → every target is not writable (fail-closed).'),
+    (Path('skills/sc-qa/SKILL.md'), 'A matching writable target permits the step; `writable:false` → refuse the step.'),
+    (Path('skills/sc-qa/SKILL.md'), 'Name that flow `write-blocked`; degrade it to contract/review-only.'),
+    (Path('skills/sc-qa/SKILL.md'), "Carry it to sc-ship's claim map as **review-only** and put the unverified flow on the pre-merge manual gate."),
+    (Path('skills/sc-qa/SKILL.md'), 'Target not listed or not identifiable → park and ask; never improvise a target.'),
+    (Path('skills/sc-qa/SKILL.md'), 'If write-blocked flows are the only coverage of a criterion, G9 is `degrade`.'),
+    (Path('skills/sc-qa/SKILL.md'), 'Before changing anything, record `state.qaEnv`: emulator (AVD/image running), build (package +'),
+    (Path('skills/sc-qa/SKILL.md'), "version/hash installed), and settings (each key's value read before change)."),
+    (Path('skills/sc-qa/SKILL.md'), 'Restore on success and on abort, then read back every value.'),
+    (Path('skills/sc-qa/SKILL.md'), 'A differing read-back sets `restored:"mismatch: <key>"`, never `restored:true`.'),
+    (Path('skills/sc-qa/SKILL.md'), 'Report the mismatch to the user and add a pre-merge manual-gate item; only equal read-backs allow true.'),
+    (Path('skills/sc-qa/SKILL.md'), 'Overlay `qa.restore` may supply environment restore commands; `visualCheck.restore` stays the command list.'),
+    (Path('skills/sc-qa/SKILL.md'), 'A write-block or a restore is not a failure: no `loops` increment.'),
+    (Path('skills/sc-qa/SKILL.md'), 'The existing reachability-blocked QA rule (#21) stays as is.'),
+    (Path('docs/state-file.md'), '`requiredSources` (written by the top-level orchestrator at G1 and the consuming gate;'),
+    (Path('docs/state-file.md'), 'read by G2/G3, G11, resume and `/status`) records `id`, `stage`, `gate`, `kind`, `ref`,'),
+    (Path('docs/state-file.md'), '`result`, `evidence` and `by`. Gate is `G2/G3` or `G11`; kind is `skill`, `file` or `url`.'),
+    (Path('docs/state-file.md'), 'Result is `pending`, `verified`, `missing` or `unverifiable: <reason>`.'),
+    (Path('docs/state-file.md'), 'Evidence is null or `<transcript path>:<line>`; by is null or `user`.'),
+    (Path('docs/state-file.md'), 'Evidence is a transcript line, not a tree: no tree staleness.'),
+    (Path('docs/state-file.md'), "`qaTargets` (written by the orchestrator at G1 from the user's named targets when overlay targets are absent;"),
+    (Path('docs/state-file.md'), 'read by sc-qa) records `name`, `kind`, `match`, `writable` and `by:"user"`.'),
+    (Path('docs/state-file.md'), 'Kinds are `account`, `device` or `backend`; match is account id/e-mail, device serial/AVD name or backend URL.'),
+    (Path('docs/state-file.md'), '`qaEnv` (written by sc-qa; read by G9, G12, `/status` and resume) records the prior'),
+    (Path('docs/state-file.md'), '`emulator`, `build` and `settings` before changes, then `restored` after read-back.'),
+    (Path('docs/state-file.md'), 'Restored is absent while pending, true only on equal read-backs, or `mismatch: <key>`.'),
+    (Path('docs/visual-check.md'), 'After restoring, read back every value in `deviceRestore`, after success or abort.'),
+    (Path('docs/visual-check.md'), 'A differing read-back is `restored:"mismatch: <key>"`, never `restored:true`;'),
+    (Path('docs/visual-check.md'), 'report it to the user and add a pre-merge manual-gate item. Only equal read-backs allow true.'),
+    (Path('commands/status.md'), '- **Required sources** from `requiredSources`:'),
+    (Path('commands/status.md'), '`Required sources: N (verified X · missing Y · unverifiable Z)`, or `none`.'),
+    (Path('commands/status.md'), '- **QA env** from `qaEnv`: `QA env: restored | pending | mismatch: <keys>`, or `none`.'),
+    (Path('skills/sc-ship/SKILL.md'), "- Carry sc-qa's write-blocked flows as **review-only** in the claim map."),
+    (Path('skills/sc-ship/SKILL.md'), '- At G12 read `state.qaEnv`: pending restore or mismatch needs restore with read-back and a manual-gate item.'),
+    (Path('skills/sc-ship/SKILL.md'), '- Include write-blocked flows, restore mismatches and G11 unverifiable sources on the pre-merge manual gate.'),
+    (Path('skills/sc-ship/SKILL.md'), 'Required-source items use `from:"G11"`; verify sources before judging G11 (§ship-cycle Route plan).'),
+    (Path('docs/state-file.md'), '"requiredSources": [{ "id": "S1", "stage": "sc-design", "gate": "G2/G3", "kind": "file",'),
+    (Path('docs/state-file.md'), '"ref": "<source path>", "result": "pending", "evidence": null, "by": null }],'),
+    (Path('docs/state-file.md'), '"qaTargets": [{ "name": "QA account", "kind": "account", "match": "<account id>",'),
+    (Path('docs/state-file.md'), '"writable": true, "by": "user" }],'),
+    (Path('docs/state-file.md'), '"qaEnv": { "emulator": "<AVD/image running>", "build": "<package + version/hash installed>",'),
+    (Path('docs/state-file.md'), '"settings": { "<key>": "<value read before change>" }, "restored": true },'),
+    (Path('docs/state-file.md'), '| a `qaEnv` with `restored` absent or not `true` | environment restore pending or mismatched | report and run restore with read-back before continuing; never clears a gate by itself |'),
+    (Path('docs/state-file.md'), 'coverage report or test file, or a verified required source whose transcript path no longer exists'),
+    (Path('docs/state-file.md'), 'clear the gate; reset that required source to `pending`; continue at its owner'),
+)
+
+def check_b2_rules(root: Path, f: Findings) -> None:
+    for rel, token in B2_TOKENS:
+        if token not in _flat(read(root / rel)):
+            f.error(shown(rel), f"does not state the B2 rule {token!r}")
+    text = read(root / SK / "ship-cycle" / "SKILL.md")
+    for gate, token in [('G2/G3', 'required sources missing → `undetermined`, never `pass` (§Route plan)'), ('G11', 'required sources missing → `undetermined`, never `pass` (§Route plan)'), ('G9', 'write-blocked flows as sole criterion coverage → `degrade`')]:
+        row = re.search(rf"^\| {re.escape(gate)} \|.*$", text, re.M)
+        if not row or token not in row.group(0):
+            f.error("skills/ship-cycle/SKILL.md", f"B2 {gate} row missing {token}")
+    text = read(root / STATE_SHAPE_DOC)
+    for key in ("requiredSources", "qaTargets", "qaEnv"):
+        para = _flat(_paragraph(text, f"`{key}` (written by"))
+        if "Absent on a cycle started before 0.3.36" not in para:
+            f.error(shown(STATE_SHAPE_DOC), f"B2 {key} absent-before note missing")
+    schema = load_json(root, OVERLAY_SCHEMA, f)
+    if schema is None:
+        return
+    props = schema.get("properties", {})
+    for parent, key in (("design", "requiredSources"), ("qa", "writeTargets"), ("qa", "restore")):
+        field = props.get(parent, {}).get("properties", {}).get(key, {})
+        if field.get("type") != "array":
+            f.error(shown(OVERLAY_SCHEMA), f"B2 schema missing {parent}.{key} array")
+    writable = props.get("qa", {}).get("properties", {}).get("writeTargets", {}).get("items", {}).get("properties", {}).get("writable", {})
+    if writable.get("type") != "boolean":
+        f.error(shown(OVERLAY_SCHEMA), "B2 schema missing writable boolean")
+
+
 def main(argv: list[str]) -> int:
     root = Path(argv[1]).resolve() if len(argv) > 1 else Path(__file__).resolve().parent.parent
     f = Findings()
@@ -3053,6 +3151,7 @@ def main(argv: list[str]) -> int:
     check_review_focus(root, f)
     check_unverifiable(root, f)
     check_b1_rules(root, f)
+    check_b2_rules(root, f)
 
     for w in f.warnings:
         print(f"warning  {w}")
