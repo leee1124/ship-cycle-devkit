@@ -359,7 +359,10 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
 - Gate: build + test + review + QA all passed, every matched overlay `releaseChecklist` machine item passed
   and every manual one is listed on the pre-merge manual gate — a `gates.G9: degrade` or a
   `gates.G5`/`gates.G6`/`gates.G7b: checklist` counts as
-  satisfied **only** when its item is on the pre-merge manual gate above, with its reason, and a gate
+  satisfied **only**
+  when its deferred check is a qualifying flag-on ledger item recorded in the ledger in this PR's diff
+  (`deferred-until-flag-on`), or its item is on the pre-merge manual gate with its reason (required for every
+  other deferral, including a `deferred` release smoke); a gate
   recorded as `"n/a: <reason>"` for a stage that plainly had nothing to do (§ship-cycle — Pipeline) counts
   as satisfied with its reason carried to the PR body (verbatim up to the cell cap) — except a
   whole-stage `n/a` (G2/G3, G4, G9) whose `state.route` entry is now `run` — a route `n/a` the stage outgrew

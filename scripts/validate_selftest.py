@@ -151,6 +151,27 @@ def mutate(path: Path, old: str, new: str, count: int = 1) -> None:
     path.write_text(text.replace(old, new, count), encoding="utf-8")
 
 
+def remove_async_clause(path: Path, old: str, clause: str) -> None:
+    """Remove one limit inside the uniquely identified exception, preserving its prefix."""
+    text = path.read_text(encoding="utf-8")
+    assert "\n" not in old and text.count(old) == 1, old
+    start = text.index(old)
+    end = text.index("rules still apply.", start) + len("rules still apply.")
+    exception = text[start:end]
+    assert exception.count(clause) == 1, clause
+    path.write_text(text[:start] + exception.replace(clause, "", 1) + text[end:], encoding="utf-8")
+
+
+def relocate_writer_advisory(root: Path) -> None:
+    """Keep the token in the document, but outside the writer introduction."""
+    path = root / "docs/visual-check.md"
+    old = "whether they will watch (or set `ownerPresent: false`). `writtenBy` is **advisory only** — a field anyone"
+    assert path.read_text(encoding="utf-8").count(old) == 1
+    mutate(path, old, old.replace("**advisory only**", "advisory"))
+    with path.open("a", encoding="utf-8") as stream:
+        stream.write("\n**advisory only**\n")
+
+
 def swap_red_steps(root: Path) -> None:
     """Move the hypothesis step above the read-the-error step in docs/red-gate.md."""
     path = root / "docs" / "red-gate.md"
@@ -337,18 +358,88 @@ CASES = [
     ('B3 r1 (pin 38)',
      lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'only with overlay `budget`: budget values, lens merge and design/review round estimates shown (§Budget routing)', 'B3_R1_REMOVED'),
      'B3 rule'),
-    ('B3 r1 (pin 39)',
-     lambda r: mutate(r / 'docs/visual-check.md', "Writer exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", 'B3_R1_REMOVED'),
-     'B3 rule'),
-    ('B3 r1 (pin 40)',
-     lambda r: mutate(r / 'docs/visual-check.md', "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", 'B3_R1_REMOVED'),
-     'B3 rule'),
-    ('B3 r1 (pin 41)',
-     lambda r: mutate(r / 'skills/sc-ship/SKILL.md', "Acceptance exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a", 'B3_R1_REMOVED'),
-     'B3 rule'),
-    ('B3 r1 (pin 42)',
-     lambda r: mutate(r / 'skills/sc-ship/SKILL.md', "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", 'B3_R1_REMOVED'),
-     'B3 rule'),
+    ("B3 r2 (visual writer: labelled variants)",
+     lambda r: remove_async_clause(r / "docs/visual-check.md", "Writer exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", 'naming one of the labelled async variants '),
+     "B3 rule"),
+    ("B3 r2 (visual writer: artifact)",
+     lambda r: remove_async_clause(r / "docs/visual-check.md", "Writer exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", 'recorded as a `pendingDecisions` artifact'),
+     "B3 rule"),
+    ("B3 r2 (visual writer: profile)",
+     lambda r: remove_async_clause(r / "docs/visual-check.md", "Writer exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", 'profile, '),
+     "B3 rule"),
+    ("B3 r2 (visual writer: staleness)",
+     lambda r: remove_async_clause(r / "docs/visual-check.md", "Writer exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", 'staleness and '),
+     "B3 rule"),
+    ("B3 r2 (visual writer: restore)",
+     lambda r: remove_async_clause(r / "docs/visual-check.md", "Writer exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", ' and restore'),
+     "B3 rule"),
+    ("B3 r2 (visual async: labelled variants)",
+     lambda r: remove_async_clause(r / "docs/visual-check.md", "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", 'naming one of the labelled async variants '),
+     "B3 rule"),
+    ("B3 r2 (visual async: artifact)",
+     lambda r: remove_async_clause(r / "docs/visual-check.md", "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", 'recorded as a `pendingDecisions` artifact'),
+     "B3 rule"),
+    ("B3 r2 (visual async: profile)",
+     lambda r: remove_async_clause(r / "docs/visual-check.md", "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", 'profile, '),
+     "B3 rule"),
+    ("B3 r2 (visual async: staleness)",
+     lambda r: remove_async_clause(r / "docs/visual-check.md", "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", 'staleness and '),
+     "B3 rule"),
+    ("B3 r2 (visual async: restore)",
+     lambda r: remove_async_clause(r / "docs/visual-check.md", "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", ' and restore'),
+     "B3 rule"),
+    ("B3 r2 (ship acceptance: labelled variants)",
+     lambda r: remove_async_clause(r / "skills/sc-ship/SKILL.md", "Acceptance exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a", 'naming one of the labelled async variants '),
+     "B3 rule"),
+    ("B3 r2 (ship acceptance: artifact)",
+     lambda r: remove_async_clause(r / "skills/sc-ship/SKILL.md", "Acceptance exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a", 'recorded as a `pendingDecisions` artifact'),
+     "B3 rule"),
+    ("B3 r2 (ship acceptance: profile)",
+     lambda r: remove_async_clause(r / "skills/sc-ship/SKILL.md", "Acceptance exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a", 'profile, '),
+     "B3 rule"),
+    ("B3 r2 (ship acceptance: staleness)",
+     lambda r: remove_async_clause(r / "skills/sc-ship/SKILL.md", "Acceptance exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a", 'staleness and '),
+     "B3 rule"),
+    ("B3 r2 (ship acceptance: restore)",
+     lambda r: remove_async_clause(r / "skills/sc-ship/SKILL.md", "Acceptance exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a", ' and restore'),
+     "B3 rule"),
+    ("B3 r2 (ship async: labelled variants)",
+     lambda r: remove_async_clause(r / "skills/sc-ship/SKILL.md", "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", 'naming one of the labelled async variants '),
+     "B3 rule"),
+    ("B3 r2 (ship async: artifact)",
+     lambda r: remove_async_clause(r / "skills/sc-ship/SKILL.md", "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", 'recorded as a `pendingDecisions` artifact'),
+     "B3 rule"),
+    ("B3 r2 (ship async: profile)",
+     lambda r: remove_async_clause(r / "skills/sc-ship/SKILL.md", "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", 'profile, '),
+     "B3 rule"),
+    ("B3 r2 (ship async: staleness)",
+     lambda r: remove_async_clause(r / "skills/sc-ship/SKILL.md", "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", 'staleness and '),
+     "B3 rule"),
+    ("B3 r2 (ship async: restore)",
+     lambda r: remove_async_clause(r / "skills/sc-ship/SKILL.md", "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", ' and restore'),
+     "B3 rule"),
+    ("B3 r2 (cycle async: labelled variants)",
+     lambda r: remove_async_clause(r / "skills/ship-cycle/SKILL.md", '`ownerPresent` true (owner-confirmed on a profile; otherwise the pre-merge manual gate), except:', 'naming one of the labelled async variants '),
+     "B3 rule"),
+    ("B3 r2 (cycle async: artifact)",
+     lambda r: remove_async_clause(r / "skills/ship-cycle/SKILL.md", '`ownerPresent` true (owner-confirmed on a profile; otherwise the pre-merge manual gate), except:', 'recorded as a `pendingDecisions` artifact'),
+     "B3 rule"),
+    ("B3 r2 (cycle async: profile)",
+     lambda r: remove_async_clause(r / "skills/ship-cycle/SKILL.md", '`ownerPresent` true (owner-confirmed on a profile; otherwise the pre-merge manual gate), except:', 'profile, '),
+     "B3 rule"),
+    ("B3 r2 (cycle async: staleness)",
+     lambda r: remove_async_clause(r / "skills/ship-cycle/SKILL.md", '`ownerPresent` true (owner-confirmed on a profile; otherwise the pre-merge manual gate), except:', 'staleness and '),
+     "B3 rule"),
+    ("B3 r2 (cycle async: restore)",
+     lambda r: remove_async_clause(r / "skills/ship-cycle/SKILL.md", '`ownerPresent` true (owner-confirmed on a profile; otherwise the pre-merge manual gate), except:', ' and restore'),
+     "B3 rule"),
+    ("B3 r2 (ship G12 ledger exception)",
+     lambda r: mutate(r / "skills/sc-ship/SKILL.md", "when its deferred check is a qualifying flag-on ledger item recorded in the ledger in this PR's diff", "when omitted"),
+     "B3 rule"),
+    ("B3 r2 (cycle G12 ledger exception)",
+     lambda r: mutate(r / "skills/ship-cycle/SKILL.md", "when its deferred check is a qualifying flag-on ledger item recorded in the ledger in this PR's diff", "when omitted"),
+     "B3 rule"),
+    ("B3 r2 (writer advisory relocated)", relocate_writer_advisory, "writer rule does not state"),
     ('B3 (For async mockup answers, G11 applies visual-check.md step 2 even)',
      lambda r: mutate(r / 'skills/sc-ship/SKILL.md', "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level", "B3_REMOVED"),
      "B3 rule"),

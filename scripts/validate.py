@@ -1579,7 +1579,7 @@ def check_visual_check(root: Path, f: Findings) -> None:
             for token in tokens:
                 if token not in body:
                     f.error(shown(VISUAL_DOC), f"{name} block does not state {token!r}")
-        intro = _flat(text.split("Writer exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn")[0])
+        intro = _flat(text.split("<!-- visual-loop-rule -->", 1)[0])
         for token in VISUAL_WRITER_TOKENS:
             if token not in intro:
                 f.error(shown(VISUAL_DOC), f"writer rule does not state {token!r}")
@@ -3148,6 +3148,9 @@ def check_b2_rules(root: Path, f: Findings) -> None:
 
 # 0.3.37 (#128 #129 #130): flags, owner decisions and budget.
 B3_TOKENS = (
+    (Path('skills/sc-ship/SKILL.md'), "when its deferred check is a qualifying flag-on ledger item recorded in the ledger in this PR's diff (`deferred-until-flag-on`), or its item is on the pre-merge manual gate with its reason (required for every other deferral, including a `deferred` release smoke)"),
+    (Path('skills/ship-cycle/SKILL.md'), "when its deferred check is a qualifying flag-on ledger item recorded in the ledger in this PR's diff (`deferred-until-flag-on`), or its item is on the pre-merge manual gate with its reason (required for every other deferral, including a `deferred` release smoke)"),
+
     (Path('skills/sc-ship/SKILL.md'), "Manual-gate exception: a ledger item is excluded from this PR's pre-merge manual gate rules; it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the manual gate as before."),
     (Path('skills/sc-design/SKILL.md'), 'Each decision-delta reopen round increments the design gate in `state.loops` by one, like any other round.'),
     (Path('skills/sc-design/SKILL.md'), 'At the one loop cap, continuing requires a loop-cap extension in `pendingDecisions`; no separate counter.'),
