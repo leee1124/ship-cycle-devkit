@@ -94,6 +94,9 @@ Otherwise parse the JSON and print a compact, scannable status report:
   the n/a / deferred string as written. Print any `undetermined` loudly, flag an entry whose
   `reportMtime ≤ runStartedAt` as stale, and, when `gates[G]` is `pass`, one whose `treeAfter` differs from
   `gateTrees[G]`.
+- **Manual gate** from `manualGate`: each item's `id`, `kind`, `outcome`, `closableBy` and `loop`; print a
+  `failed` one loudly, and flag a `passed` or `waived` one whose `tree` differs from the current tree identity in a
+  file under its `covers`. Absent: `none (pre-0.3.33 or before G12)`.
 - **Release smoke** from `releaseSmoke`, per nature: `result`, each flow, any `deferred` parts, or the `n/a`
   string as written. Print a deferral loudly — it owes a pre-merge manual-gate item, never a pass — and flag
   an entry whose `tree` differs from `gateTrees.G9` as stale.

@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.3.33 — A failed pre-merge manual-gate item loops back under the cap (#125)
+
+- **Why.** A device-flow manual-gate item failed after the PR opened at G8 loop 3/3; the fixes ran eight
+  more rounds (about 20 agents, 4 hours) with no loop cap and no user decision, and one fix brief added a
+  new cross-cutting store that never went through sc-design and was reverted two rounds later. The
+  post-G12 path never re-entered the state machine, and "fix answers a design flaw" was judgment-only.
+- **Rules** (§sc-ship — A pre-merge manual-gate item has an outcome): each item is a `state.manualGate[]`
+  entry with `from`, `kind` (`check` or a non-blocking `notice`), `closableBy` (owner, reviewer, ci or agent,
+  derived from its origin, owner when unmapped) and `covers` (derived like G11's staleness diff). Outcomes `pending` → `passed`/`failed`/`waived`: a person's outcome is their
+  own words from a user turn, an agent's or CI run its command, exit code and capture; `waived` needs the
+  user's words naming the item; a merge go is never an outcome. Each outcome writes a `manual-gate` gate-log
+  row and patches the PR's **Manual gate line** in the same step. A `passed` or `waived` holds only for its tree:
+  a change under its `covers` moves it back to `pending`, at the pre-merge re-check and in the reconcile. The merge waits until every item is `passed` or `waived` on
+  the current tree; merge authority never overrides that.
+- **Loop-back.** A failed item re-enters as a failure of the gate it came from (G9 for sc-qa/G11 items), never
+  a fresh count elsewhere: one report of failures adds one to that gate's `loops`, at 3 it parks and asks
+  (the one cap rule). The fix re-runs G5–G11; the failed item is always re-run. The red-gate
+  trigger covers it: a person's recorded check is the reproduce step, not re-run by the fixer.
+- **Structure test** (docs/red-gate.md — A fix that adds structure goes to sc-design first): a non-test fix
+  that adds a module two or more others import, module-level shared state, or a new or changed contract
+  consumed outside the branch's diff goes to sc-design before any implementer is dispatched (the fixer applies
+  it at red-gate step 5 and reports `BLOCKED` (design defect)). A skipped sc-design grows to `run`; the detour adds
+  one to the originating gate's `loops`; structure found only in the diff is reverted while sc-design runs, then fully
+  re-reviewed. sc-review's delta re-review and sc-implement's routing apply it. Not a second cap.
+- **Tests.** `check_manual_gate_loopback` in `scripts/validate.py` plus 36 selftest mutations; `/status` shows
+  `manualGate`; the G12 gate row holds the merge.
+
 ## 0.3.32 — G5/G6: a test report counts only if this run wrote it (#131)
 
 - **Why.** Coverage reports had a staleness rule (`reportMtime ≤ runStartedAt` → undetermined); the G5/G6

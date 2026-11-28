@@ -36,6 +36,10 @@ the mechanics that only matter when something unusual happens to its name or its
                                  "disposition": null }],
                       "writtenBy": "executor (delegated)", "checkedBy": "separate-agent", "result": "blocked" }],
   "mergeAuthority": { "scope": "cycle", "grantedAt": "<iso>" },
+  "manualGate": [{ "id": "M1", "item": "device flow: plan edit on the owner profile", "from": "G11",
+                   "kind": "check", "closableBy": "owner", "covers": ["apps/mobile/src/plan/**"],
+                   "outcome": "failed", "loop": 1, "tree": "<tree id it ran on>", "at": "<iso>", "by": "owner",
+                   "evidence": "<the owner's own words>" }],
   "signOff": { "docs": ["docs/design/orders-model.md"], "where": "branch:design/orders-model", "reviewed": "existing design (critic-only)",
                "criticRounds": 3, "unresolved": 0, "by": "owner", "words": "<the owner's words>", "at": "<iso>" },
   "handoff": { "from": "<archived gate log path>", "designDocs": ["docs/design/orders-model.md"],
@@ -256,6 +260,18 @@ or `treeBefore ≠ treeAfter`. A G5/G6 `pass` needs every nature's entry `pass` 
 `treeAfter`, equal to `gateTrees[G]`. Absent on a cycle started before 0.3.32. Rules: §sc-implement — A test
 report counts only if this run wrote it.
 
+`manualGate` (written by sc-ship at G12 for every pre-merge manual-gate item, and again for each outcome;
+read by sc-ship at G12 and its pre-merge re-check, for the Manual gate line and the merge stop, by the
+resume reconcile, and by `/status`) holds one entry per item: `id`, `item` (the observable check), `from`
+(the gate that deferred it), `kind` (`check` or `notice`), `closableBy` (`owner`, `reviewer`, `ci` or
+`agent`), `covers` (globs; absent means every file), `outcome` (`pending`, `passed`, `failed` or `waived`;
+a `notice` has none), `loop` (the originating gate's `loops` value its last failure set; `null` if none),
+`tree` (the tree identity it ran on), `at`, `by` and `evidence` (the user's own words, or the command, its
+exit code and the capture). A re-run updates `outcome`, `loop`, `tree`, `at`, `by` and `evidence`; the
+earlier outcome survives only in the gate log. Entries are never cleared by the reconcile; it only moves a
+stale `passed` back to `pending` (a stale `waived` too) (§sc-ship — Stale). Absent on a cycle started before 0.3.33, until G12
+builds it. Rules: §sc-ship — A pre-merge manual-gate item has an outcome.
+
 `mergeAuthority` (written by sc-ship when the user's own words grant a standing merge authorization; read
 by sc-ship at G12 and its pre-merge re-check, and by `/status`) holds `scope` (`cycle` or `session`) and
 `grantedAt`. Absent means the user's go per PR (or none: the overlay's `vcs.mergeAuthority` `"none"` means
@@ -443,6 +459,7 @@ compares worktree evidence with it and with `gates`:
 | commits since the base (`git log <base>..HEAD`) | code committed while the recorded stage is before `sc-tdd` (not on a design-only route, whose commits are design docs); a G4/G5 `pass` with no change at all | report; clear a pass that lost its evidence |
 | test files in the diff vs the base | **tests exist but G4 not recorded** | continue at `sc-tdd`, which confirms Red (against the base if code is already there) before recording G4 |
 | a recorded `pass` whose other evidence is gone — a missing artifact path, coverage report or test file | the gate and what vanished | clear the gate; continue at its owner |
+| a `manualGate` entry `passed` or `waived` whose `tree` differs from the current tree in a file under its `covers` (all files when absent) | an outcome on a tree that has since changed | set it back to `pending` and write a `manual-gate` row; never clear the entry |
 | a G5/G6 `pass` with a `testReports[G]` nature entry that is not `pass` or `n/a: <reason>`, a nature in `state.nature` with no entry, or a `treeAfter` that differs from `gateTrees[G]` — while `testReports` exists; or with no `testReports` key at all | a pass on a stale, raced or missing test report; no key at all (a cycle started before 0.3.32 has none) | clear the gate and continue at `sc-implement`; only a wholly absent `testReports` key is report only |
 | a gate recorded `pass` for a stage **after** the recorded stage (G8 `pass` while it reads `sc-tdd`) | a pass the pipeline could not have produced yet | clear the gate |
 | subagents running when the session died — the recorded stage, `bakeOff` candidates without a `docPath`, `reviewJobs` still `running`/`launching`, a wave check whose barrier qualifies — `route.waveCheck` is `"run"`, a later wave exists, the `waveBarriers` entry is `tier` `L` and not superseded, and no `waveReviews` entry has that barrier's `tree` | their output is lost: partial files are evidence to inspect, not results | their stage is not done; a review job is polled, never relaunched (`/resume` step 6); a wave check is rerun — cheap and idempotent |
@@ -504,7 +521,9 @@ header; every transition after that appends **one row**:
 - **gate** — the gate id as the gate table writes it (`G7b`, `G2/G3`), `—` for a stage change, or `route`
   for a route-plan change (written by sc-brainstorm at G1, and by whoever grows or re-confirms the route —
   the orchestrator, a stage's "Route first" check, sc-tdd finding a contract), or `cross-artifact` for a run
-  of the cross-artifact check (result `clear`, `blocked` or `n/a: <reason>`).
+  of the cross-artifact check (result `clear`, `blocked` or `n/a: <reason>`), or `manual-gate` for a
+  pre-merge manual-gate item's outcome (result `pending`, `passed`, `failed (loop n/3)` or `waived`;
+  evidence: the item's `id`).
 - **result** — exactly the value written to `gates` (`pass`, `fail`, `degrade`, `checklist`, `skip`,
   `n/a: <reason>` with the reason verbatim), plus `(loop n/3)` on a `fail`; for a stage change `enter`,
   `parked`, `resume` or the terminal value; for a `route` row `confirmed`, `grew` or `reconfirmed`
@@ -533,7 +552,9 @@ means verbatim up to the cap.
 **Route rows** (gate `route`) are not a gate: the Gate summary and the reconcile skip them, and sc-ship
 renders the latest one as a line under the summary table. **Cross-artifact rows** (gate `cross-artifact`,
 one per run of the check — `${CLAUDE_PLUGIN_ROOT}/docs/cross-artifact-check.md`) are not a gate either and
-are skipped the same way; the gate they feed reads `state.crossArtifact`.
+are skipped the same way; the gate they feed reads `state.crossArtifact`. **Manual-gate rows** (gate `manual-gate`) are not a gate
+either and are skipped the same way; the Manual gate line reads `state.manualGate`, and a failed item's
+gate `fail` and G12 `fail` get their own rows after it (§sc-ship).
 
 **Sub-check rows.** sc-ship's release checklist (overlay `releaseChecklist`) appends one row per item
 with `gate` = `G12` and evidence `releaseChecklist.<id>: exit 0 · tree <prefix>`. These are sub-check rows,

@@ -866,6 +866,186 @@ CASES = [
         "Entry triage does not state '**Late entry.**'",
     ),
     (
+        'manual-gate loop-back (#125): any agent may close any item',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'is invalid', 'is fine'),
+        "does not state 'is invalid'",
+    ),
+    (
+        "manual-gate loop-back (#125): an agent may relay the owner's words",
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", "never an agent's relay of them", "or an agent's relay"),
+        "never an agent's relay of them",
+    ),
+    (
+        'manual-gate loop-back (#125): a merge go counts as an outcome',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'A go to merge is never an outcome.', 'A go to merge passes every item.'),
+        'A go to merge is never an outcome',
+    ),
+    (
+        "manual-gate loop-back (#125): waived without the user's words",
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", "`waived` needs the user's own words", '`waived` needs a reason'),
+        "naming the item's `id`",
+    ),
+    (
+        'manual-gate loop-back (#125): the PR body is patched later',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", "in the same step, patch the PR body's", "later, patch the PR body's"),
+        "in the same step, patch the PR body's",
+    ),
+    (
+        'manual-gate loop-back (#125): a stale pass still counts',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'goes back to `pending`, with a row', 'stays `passed`'),
+        'goes back to `pending`',
+    ),
+    (
+        'manual-gate loop-back (#125): the merge need not wait',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", '**The merge waits until every item is `passed` or `waived` on the current tree**', 'The merge may proceed'),
+        'The merge waits until every item',
+    ),
+    (
+        'manual-gate loop-back (#125): a failed item gets a fresh count',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'never a fresh count on another gate', 'a fresh count on G9'),
+        'never a fresh count on another gate',
+    ),
+    (
+        'manual-gate loop-back (#125): each failed item adds a loop',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", "add one to that gate's `loops` once", 'add one per failed item'),
+        "add one to that gate's `loops` once",
+    ),
+    (
+        'manual-gate loop-back (#125): the cap is passed',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'do not add one: stop, park and ask the user', 'add one anyway'),
+        'do not add one: stop, park and ask the user',
+    ),
+    (
+        'manual-gate loop-back (#125): the failed item need not be re-run',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'the failed item is always re-run', 'the failed item may be re-run'),
+        'the failed item is always re-run',
+    ),
+    (
+        'manual-gate loop-back (#125): the PR body hides the outcome',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", '**Manual gate line**', 'Manual gate note'),
+        "'**Manual gate line**'",
+    ),
+    (
+        'manual-gate loop-back (#125): merge may proceed past a failed item',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'or a manual-gate item that is not `passed` or', 'or similar, not `passed` or'),
+        'does not stop on a manual-gate item',
+    ),
+    (
+        'manual-gate loop-back (#125): structure test only after the fact',
+        lambda r: mutate(r / "docs" / "red-gate.md", 'before any implementer', 'after any implementer'),
+        'before any implementer is dispatched',
+    ),
+    (
+        'manual-gate loop-back (#125): the fixer does not apply the test',
+        lambda r: mutate(r / "docs" / "red-gate.md", 'the fixer applies it at', 'the fixer ignores it at'),
+        'the fixer applies it at step 5',
+    ),
+    (
+        'manual-gate loop-back (#125): a new store is not structure',
+        lambda r: mutate(r / "docs" / "red-gate.md", '- a new store, global or shared state, cache or singleton: module-level mutable state that two or more', '- a cache: module-level mutable state that two or more'),
+        'a new store, global or shared state',
+    ),
+    (
+        'manual-gate loop-back (#125): structure may skip sc-design',
+        lambda r: mutate(r / "docs" / "red-gate.md", 'means the fix goes to sc-design first', 'means the fix may go on'),
+        'means the fix goes to sc-design first',
+    ),
+    (
+        'manual-gate loop-back (#125): structure found later is kept',
+        lambda r: mutate(r / "docs" / "red-gate.md", 'after implementation, is reverted', 'after implementation, is kept'),
+        "'is reverted'",
+    ),
+    (
+        'manual-gate loop-back (#125): structure test becomes a second cap',
+        lambda r: mutate(r / "docs" / "red-gate.md", 'it is not a second cap', 'it is a second cap'),
+        'it is not a second cap',
+    ),
+    (
+        "manual-gate loop-back (#125): a person's check must be re-run by the fixer",
+        lambda r: mutate(r / "docs" / "red-gate.md", 'the fixer does not re-run it', 'the fixer re-runs it'),
+        'the fixer does not re-run it',
+    ),
+    (
+        'manual-gate loop-back (#125): delta re-review ignores the structure test',
+        lambda r: mutate(r / "skills" / "sc-review" / "SKILL.md", 'goes through sc-design before the full re-review', 'gets a full re-review'),
+        'goes through sc-design before the full re-review',
+    ),
+    (
+        'manual-gate loop-back (#125): implementer routing ignores the structure test',
+        lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", 'is reported as `BLOCKED` (design defect), not made', 'may be made'),
+        'is reported as `BLOCKED` (design defect), not made',
+    ),
+    (
+        'manual-gate loop-back (#125): G12 row drops the manual gate',
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", 'and a failed item fails the gate it came from', 'and a failed item is fixed'),
+        'G12 gate row does not hold the merge',
+    ),
+    (
+        'manual-gate loop-back (#125): state shape drops closableBy',
+        lambda r: mutate(r / "docs" / "state-file.md", '"closableBy": "owner"', '"closer": "owner"'),
+        "state shape has no valid 'manualGate'",
+    ),
+    (
+        'manual-gate loop-back (#125): the reconcile may clear outcomes',
+        lambda r: mutate(r / "docs" / "state-file.md", 'Entries are never cleared by the reconcile', 'Entries are cleared by the reconcile'),
+        'Entries are never cleared by the reconcile',
+    ),
+    (
+        'manual-gate loop-back (#125): gate log has no manual-gate row',
+        lambda r: mutate(r / "docs" / "state-file.md", 'or `manual-gate` for a', 'or a'),
+        'gate log format has no manual-gate row',
+    ),
+    (
+        'manual-gate loop-back (#125): the summary reads manual-gate rows as a gate',
+        lambda r: mutate(r / "docs" / "state-file.md", '**Manual-gate rows** (gate `manual-gate`) are not a gate', 'Manual-gate rows are'),
+        'gate log does not skip manual-gate rows',
+    ),
+    (
+        'manual-gate loop-back (#125): status does not show it',
+        lambda r: mutate(r / "commands" / "status.md", '**Manual gate** from `manualGate`', 'Manual'),
+        '**Manual gate** from `manualGate`',
+    ),
+    (
+        'manual-gate loop-back (#125): status prints failures quietly',
+        lambda r: mutate(r / "commands" / "status.md", '`failed` one loudly', '`failed` one'),
+        'print a `failed` one loudly',
+    ),
+    (
+        'manual-gate loop-back (#125): closableBy is chosen',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'derived from the origin, never chosen', 'chosen per item'),
+        'derived from the origin, never chosen',
+    ),
+    (
+        'manual-gate loop-back (#125): notice is an open class',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", '(a closed list)', '(for example)'),
+        '(a closed list)',
+    ),
+    (
+        'manual-gate loop-back (#125): unmapped origins close by agent',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'and `owner` for every other', 'and `agent` for every other'),
+        'and `owner` for every other origin',
+    ),
+    (
+        'manual-gate loop-back (#125): covers is chosen by the agent',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", "derived the same way G11's staleness diff is", 'picked by the agent'),
+        "derived the same way G11's staleness diff is",
+    ),
+    (
+        'manual-gate loop-back (#125): re-entry skips G5-G8',
+        lambda r: mutate(r / "skills" / "sc-ship" / "SKILL.md", 'set G5–G11 to `—`', 'keep G5–G8'),
+        'set G5–G11 to `—`',
+    ),
+    (
+        'manual-gate loop-back (#125): design detour gets its own counter',
+        lambda r: mutate(r / "docs" / "red-gate.md", "adds one to the originating gate's `loops`", 'counts in its own loops'),
+        "adds one to the originating gate's `loops`",
+    ),
+    (
+        'manual-gate loop-back (#125): reconcile keeps a stale pass',
+        lambda r: mutate(r / "docs" / "state-file.md", '| set it back to `pending` and write', '| keep it and write'),
+        'resume reconcile has no manualGate stale row',
+    ),
+    (
         'test-report freshness (#131): a leftover report may count',
         lambda r: mutate(r / "skills" / "sc-implement" / "SKILL.md", '`reportMtime > runStartedAt`', 'a report exists'),
         "does not state '`reportMtime > runStartedAt`'",

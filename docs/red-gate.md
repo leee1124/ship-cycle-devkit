@@ -15,6 +15,11 @@ debugger the gate's "On failure" column sends, and every later round on the same
 check is not red: fix the probe and re-run it (§sc-implement — No false-red); a `degrade` is not red either.
 A suite in `baseline.unrunnableHere` never triggers it: it is diffed around, as at G6, neither a regression
 nor coverage (§`${CLAUDE_PLUGIN_ROOT}/docs/test-baseline.md`).
+A failed pre-merge manual-gate item that sc-ship routes here (§sc-ship — A pre-merge manual-gate item has
+an outcome) binds it too. For an item a person ran, the recorded words, capture and tree **are** the
+reproduce step: the fixer does not re-run it, a hypothesis stays `undetermined` until the item's closer
+re-runs it, and an item that fails the same way on the base commit is filed and needs the user's `waived`,
+not a fix.
 A defect goal's root cause is sc-brainstorm's job (§sc-brainstorm — Root-cause analysis); this protocol is
 for a gate that this cycle's own change turned red, and uses the same standard — a cause, never a
 restatement of the symptom.
@@ -102,6 +107,35 @@ restatement of the symptom.
 The gate passes only on its own commands, run by the stage that owns it: a `confirmed` entry is a claim,
 not a pass, and the full command reruns before the gate is recorded.
 <!-- /red-gate-protocol -->
+
+## A fix that adds structure goes to sc-design first
+
+A fix is meant to be small. One that quietly adds shared state or a contract is a design change made
+without a design review; the delta reviews that follow it find its problems one round at a time, and it is
+often reverted later. Whether a fix is such a change is an objective test, applied to every fix round — a
+red gate under this protocol, a review finding fixed here (§sc-review — delta re-review), a failed
+pre-merge manual-gate item (§sc-ship). The orchestrator applies it to the fix brief before any implementer
+is dispatched, where a brief names the change; inside a round under this protocol, the fixer applies it at
+step 5 before making the change, and reports `BLOCKED` (design defect) instead of making it
+(§sc-implement — Route the implementer's status). Test code does not count. The fix adds structure when it
+adds any of:
+
+- a new module or file that two or more other modules import;
+- a new store, global or shared state, cache or singleton: module-level mutable state that two or more
+  modules read, whether in a new file or one the diff already touches;
+- a new or changed shared contract consumed outside the files the branch's diff touches: an exported
+  type, an API endpoint, a schema, an event, a persisted key or a config key.
+
+Any one of them means the fix goes to sc-design first, and is implemented only after the critic clears
+it. A route-skipped sc-design grows to `run` (a `route` `grew` row, §ship-cycle — Route plan). It runs in
+delta mode for that change when `designReview` already has rounds (§sc-design — Repeated critic rounds),
+else as a first round scoped to that change. The detour adds one to the originating gate's `loops`, as
+sc-implement counts a `BLOCKED` (design defect); critic rounds are recorded in `designReview.rounds` and are
+not loops. Structure found only in the fix diff, after implementation, is reverted (step 5 — Revert safely,
+or the fix diff reversed when no pre-change state was recorded) while sc-design runs and re-applied only as
+designed; the change then gets a full re-review rather than a delta pass (§sc-review). This changes
+the route; it is not a second cap: every round still counts under the one cap rule (§ship-cycle — Loop
+cap).
 
 ## The record: `state.debug`
 

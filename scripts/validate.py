@@ -1174,6 +1174,116 @@ def check_test_report_freshness(root: Path, f: Findings) -> None:
         f.error(shown(Path("commands/status.md")), "does not show testReports")
 
 
+MANUAL_GATE_TOKENS = ("**A pre-merge manual-gate item has an outcome, and a failed one loops back.**",
+                      "`state.manualGate[]`", "`closableBy`", "`covers`", "never blocks", "is invalid",
+                      "never an agent's relay of them", "its own exit code",
+                      "`waived` needs the user's own words naming the item's `id`",
+                      "A go to merge is never an outcome", "a `manual-gate` gate-log row",
+                      "in the same step, patch the PR body's", "**Manual gate line**",
+                      "holds only for the tree it ran on", "goes back to `pending`",
+                      "**The merge waits until every item is `passed` or `waived` on the current tree**",
+                      "G13 records them, prints them loudly",
+                      "re-enters the cycle as a failure of the gate in its `from`**",
+                      "never a fresh count on another gate", "add one to that gate's `loops` once",
+                      "do not add one: stop, park and ask the user", "the one cap rule",
+                      "`loops.G12` does not change", "red-gate protocol",
+                      "so a G8 already at 3/3 parks here",
+                      "the failed item is always re-run", "derived from the origin, never chosen",
+                      "(a closed list)", "and `owner` for every other origin", "derived the same way G11's staleness diff is",
+                      "A `waived` is treated the same way", "under any `vcs.mergeAuthority`",
+                      "set G5–G11 to `—`", "whichever gate the item came from", "`loops.G12` takes the one",
+                      "the `parked` row")
+STRUCTURE_TOKENS = ("before any implementer is dispatched", "the fixer applies it at step 5",
+                    "Test code does not count", "two or more other modules import",
+                    "a new store, global or shared state", "a new or changed shared contract",
+                    "means the fix goes to sc-design first", "grows to `run`",
+                    "adds one to the originating gate's `loops`", "are not loops",
+                    "is reverted", "full re-review", "it is not a second cap")
+MANUAL_GATE_KEYS = ("id", "item", "from", "kind", "closableBy", "covers", "outcome", "loop", "tree", "at", "by",
+                    "evidence")
+STRUCTURE_REF = "A fix that adds structure goes to sc-design first"
+
+
+def check_manual_gate_loopback(root: Path, f: Findings) -> None:
+    """#125: a failed pre-merge manual-gate item loops back to the gate it came from under that gate's cap, and
+    a fix that adds structure goes to sc-design before it is implemented.
+
+    Guards the sc-ship rule and merge stop, the red-gate structure test and trigger and their sc-review /
+    sc-implement / ship-cycle references, the documented `manualGate` state field, the `manual-gate` gate-log
+    row and `/status`.
+    """
+    def flat(path: Path) -> str:
+        return " ".join(read(path).split())
+
+    ship = root / SKILLS_DIR / "sc-ship" / "SKILL.md"
+    if ship.is_file():
+        text = read(ship)
+        m = re.search(r"\*\*A pre-merge manual-gate item has an outcome(.*?)(?=^- \*\*|^## |\Z)", text, re.M | re.S)
+        body = " ".join(("**A pre-merge manual-gate item has an outcome" + (m.group(1) if m else "")).split())
+        for token in MANUAL_GATE_TOKENS:
+            if token not in body:
+                f.error(shown(ship.relative_to(root)), f"manual-gate loop-back rule does not state {token!r}")
+        if not re.search(r"It never overrides a stop:[^.]*a manual-gate item that is not `passed` or `waived` on the "
+                         r"current tree", " ".join(text.split())):
+            f.error(shown(ship.relative_to(root)), "merge authority does not stop on a manual-gate item that is not passed")
+    red = root / "docs" / "red-gate.md"
+    if red.is_file():
+        text = read(red)
+        m = re.search(r"^## " + re.escape(STRUCTURE_REF) + r"\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+        if not m:
+            f.error(shown(Path("docs/red-gate.md")), f"has no '{STRUCTURE_REF}' section")
+        body = " ".join((m.group(1) if m else "").split())
+        for token in STRUCTURE_TOKENS if m else ():
+            if token not in body:
+                f.error(shown(Path("docs/red-gate.md")), f"structure test does not state {token!r}")
+        trig = re.search(r"<!-- red-gate-trigger -->(.*?)<!-- /red-gate-trigger -->", text, re.S)
+        trig = " ".join((trig.group(1) if trig else "").split())
+        for token in ("A failed pre-merge manual-gate item that sc-ship routes here", "**are** the reproduce step",
+                      "the fixer does not re-run it"):
+            if token not in trig:
+                f.error(shown(Path("docs/red-gate.md")), f"red-gate trigger does not state {token!r}")
+    for skill, token in (("sc-review", "goes through sc-design before the full re-review"),
+                         ("sc-review", STRUCTURE_REF), ("sc-implement", "is reported as `BLOCKED` (design defect), not made")):
+        path = root / SKILLS_DIR / skill / "SKILL.md"
+        if path.is_file() and token not in flat(path):
+            f.error(shown(path.relative_to(root)), f"does not apply the red-gate structure test ({token!r})")
+    cycle = root / SKILLS_DIR / "ship-cycle" / "SKILL.md"
+    if cycle.is_file() and not re.search(r"^\| G12 \|.*the merge then waits for every pre-merge manual-gate item "
+                                         r"`passed` or `waived` on the current tree, and a failed item fails the gate it "
+                                         r"came from, under that gate's loop cap", read(cycle), re.M):
+        f.error(shown(cycle.relative_to(root)), "G12 gate row does not hold the merge for manual-gate items")
+    shape = root / STATE_SHAPE_DOC
+    if shape.is_file():
+        text = read(shape)
+        blocks = re.findall(r"```json\n(.*?)\n```", text, re.S)
+        try:
+            entries = json.loads(blocks[0]).get("manualGate") if blocks else None
+        except json.JSONDecodeError:
+            entries = None
+        if not isinstance(entries, list) or not entries or not all(
+                isinstance(e, dict) and all(k in e for k in MANUAL_GATE_KEYS) for e in entries):
+            f.error(shown(STATE_SHAPE_DOC), "state shape has no valid 'manualGate' (" + ", ".join(MANUAL_GATE_KEYS) + ")")
+        para = " ".join(_paragraph(text, "`manualGate` (written by sc-ship").split())
+        for token in ("read by sc-ship", "resume reconcile", "`/status`", "`pending`, `passed`, `failed` or `waived`",
+                      "Entries are never cleared by the reconcile", "stale `passed` back to `pending`"):
+            if token not in para:
+                f.error(shown(STATE_SHAPE_DOC), f"manualGate paragraph does not state {token!r}")
+        whole = " ".join(text.split())
+        if "`manual-gate` for a pre-merge manual-gate item's outcome" not in whole:
+            f.error(shown(STATE_SHAPE_DOC), "gate log format has no manual-gate row")
+        if not re.search(r"^\| a `manualGate` entry `passed` or `waived` whose `tree` differs.*\| set it back to `pending`",
+                         text, re.M):
+            f.error(shown(STATE_SHAPE_DOC), "resume reconcile has no manualGate stale row")
+        if "**Manual-gate rows** (gate `manual-gate`) are not a gate" not in whole:
+            f.error(shown(STATE_SHAPE_DOC), "gate log does not skip manual-gate rows")
+    status = root / "commands" / "status.md"
+    if status.is_file():
+        text = flat(status)
+        for token in ("**Manual gate** from `manualGate`", "print a `failed` one loudly", "file under its `covers`"):
+            if token not in text:
+                f.error(shown(Path("commands/status.md")), f"does not show manualGate ({token!r})")
+
+
 DESIGN_DELTA_TOKENS = ("design.r<n>.md", "finished critic report", "Every round after the first",
                        "are not to be", "user's own turn", "`decisionQuestions`", "`withdrawn`",
                        "against the unchanged ones", "more than 40%", "--numstat", "Same model and effort",
@@ -2675,6 +2785,7 @@ def main(argv: list[str]) -> int:
     check_cross_artifact(root, f)
     check_merge_authority(root, f)
     check_test_report_freshness(root, f)
+    check_manual_gate_loopback(root, f)
     check_skill_frontmatter(root, f)
     check_example_coverage(root, f)
     check_example_release_smoke(root, f)
