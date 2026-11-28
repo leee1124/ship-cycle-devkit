@@ -1311,6 +1311,136 @@ CASES = [
         '(or G5 `checklist`) while',
     ),
     (
+        'B1 r1 (H1 counter)',
+        lambda r: mutate(r / 'skills/sc-implement/SKILL.md', 'with the same `brief` identifier: status `NEEDS_CONTEXT`, reason `missing context`,', 'with any brief identifier: status `NEEDS_CONTEXT`,'),
+        'with the same `brief` identifier: status `NEEDS_CONTEXT`, reason `missing context`,',
+    ),
+    (
+        'B1 r1 (H1 contradiction counter)',
+        lambda r: mutate(r / 'skills/sc-implement/SKILL.md', 'or reason `test contradicts design`), then stop and ask the user.', '), then stop and ask the user.'),
+        'or reason `test contradicts design`), then stop and ask the user.',
+    ),
+    (
+        'B1 r1 (H1 concern reason)',
+        lambda r: mutate(r / 'docs/impl-status.md', 'also set `reason: "test contradicts design"` on a routed `DONE_WITH_CONCERNS`.', 'leave the reason unset on concerns.'),
+        'also set `reason: "test contradicts design"` on a routed `DONE_WITH_CONCERNS`.',
+    ),
+    (
+        'B1 r1 (H2 check outcome)',
+        lambda r: mutate(r / 'docs/state-file.md', 'check-level `outcome` is `checked` or `unchecked: <reason>`; `siblings` may be `[]`.', 'check-level outcome is optional.'),
+        'check-level `outcome` is `checked` or `unchecked: <reason>`; `siblings` may be `[]`.',
+    ),
+    (
+        'B1 r1 (H2 manual source)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'from `"G12"`, `closableBy: "user"`: "check sibling guard tests by hand".', 'from any gate: optional check.'),
+        'from `"G12"`, `closableBy: "user"`: "check sibling guard tests by hand".',
+    ),
+    (
+        'B1 r1 (H2 manual closure)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'It closes only when a later check records `checked` or the user records the manual check', 'It closes when the adapter is healthy or the user records the manual check'),
+        'It closes only when a later check records `checked` or the user records the manual check',
+    ),
+    (
+        'B1 r1 (H2 user words)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'in their own words. Refresh this item at G12 and the pre-merge recheck.', 'automatically. Refresh this item at G12 and the pre-merge recheck.'),
+        'in their own words. Refresh this item at G12 and the pre-merge recheck.',
+    ),
+    (
+        'B1 r1 (H2 status)',
+        lambda r: mutate(r / 'commands/status.md', 'print the check-level `outcome` loudly when `unchecked`, even with `siblings: []`.', 'print only sibling outcomes.'),
+        'print the check-level `outcome` loudly when `unchecked`, even with `siblings: []`.',
+    ),
+    (
+        'B1 r1 (H3 enumeration)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'A check is `checked` only after the adapter enumerates open PRs, PRs merged after the merge-base,', 'A check is checked when the adapter is healthy,'),
+        'A check is `checked` only after the adapter enumerates open PRs, PRs merged after the merge-base,',
+    ),
+    (
+        'B1 r1 (H3 pages)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'and each PR’s changed files completely (all pages).', 'and some changed files.'),
+        'and each PR’s changed files completely (all pages).',
+    ),
+    (
+        'B1 r1 (H3 failure)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'Missing operations, a failed query, or incomplete/paginated-but-unfinished results', 'Only authentication failures'),
+        'Missing operations, a failed query, or incomplete/paginated-but-unfinished results',
+    ),
+    (
+        'B1 r1 (H3 healthy host)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'produce `unchecked: <reason>`, even when `state.env.host.status` is `ok`.', 'produce no result.'),
+        'produce `unchecked: <reason>`, even when `state.env.host.status` is `ok`.',
+    ),
+    (
+        'B1 r1 (H4 premerge)',
+        lambda r: mutate(r / 'skills/sc-ship/SKILL.md', 'Re-run the sibling guard check immediately before the merge call, including on a resume', 'Optionally re-run the sibling guard check, including on a resume'),
+        'Re-run the sibling guard check immediately before the merge call, including on a resume',
+    ),
+    (
+        'B1 r1 (H4 resume)',
+        lambda r: mutate(r / 'skills/sc-ship/SKILL.md', 'that continues at or before the merge; append its check-level outcome and refresh its manual gate.', 'that continues after the merge.'),
+        'that continues at or before the merge; append its check-level outcome and refresh its manual gate.',
+    ),
+    (
+        'B1 r1 (H4 overlap)',
+        lambda r: mutate(r / 'skills/sc-ship/SKILL.md', 'A new overlapping merged sibling fails G12; an unchecked result requires the G12 manual check.', 'A new overlapping merged sibling is informational.'),
+        'A new overlapping merged sibling fails G12; an unchecked result requires the G12 manual check.',
+    ),
+    (
+        'B1 r1 (M5 reader)',
+        lambda r: mutate(r / 'docs/state-file.md', 'Before reuse, sc-implement compares `git diff <tree>..HEAD` on the cited files:', 'Before reuse, sc-implement trusts the ruling:'),
+        'Before reuse, sc-implement compares `git diff <tree>..HEAD` on the cited files:',
+    ),
+    (
+        'B1 r1 (M5 premises)',
+        lambda r: mutate(r / 'docs/state-file.md', 'the cited test lines, design clause and any G1 criterion it traces to must be unchanged.', 'the test name must be unchanged.'),
+        'the cited test lines, design clause and any G1 criterion it traces to must be unchanged.',
+    ),
+    (
+        'B1 r1 (M5 supersede)',
+        lambda r: mutate(r / 'docs/state-file.md', 'Changed premises require a new ruling with `supersedes: "R<n>"`; the default is `null`.', 'Changed premises reuse the old ruling.'),
+        'Changed premises require a new ruling with `supersedes: "R<n>"`; the default is `null`.',
+    ),
+    (
+        'B1 r1 (M5 history)',
+        lambda r: mutate(r / 'docs/state-file.md', 'entries remain audit history; reuse requires unchanged premises under the `tree` check above.', 'a ruling already made is not asked again.'),
+        'entries remain audit history; reuse requires unchanged premises under the `tree` check above.',
+    ),
+    (
+        'B1 r1 (M6 guard globs)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', '(`**/__snapshots__/**`, `**/*.snap`, `**/goldens/**`) and files named `*ratchet*` or `*allowlist*`,', 'snapshot files,'),
+        '(`**/__snapshots__/**`, `**/*.snap`, `**/goldens/**`) and files named `*ratchet*` or `*allowlist*`,',
+    ),
+    (
+        'B1 r1 (M6 own nature)',
+        lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', "covering the paths of the guard file's own changeNature.", 'covering all paths.'),
+        'covering the paths of the guard file',
+    ),
+    (
+        'B1 r1 (M6 golden condition)',
+        lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'when the golden update is part of the change', 'whenever convenient'),
+        'when the golden update is part of the change',
+    ),
+    (
+        'B1 r1 (G8 relocation)',
+        lambda r: mutate(r / "skills/ship-cycle/SKILL.md", "no merged overlapping sibling guard PR outside HEAD's history (§Stage 0.9);", "\nno merged overlapping sibling guard PR outside HEAD's history (§Stage 0.9)\n"),
+        'G8 row missing',
+    ),
+    (
+        'B1 r1 (G12 relocation)',
+        lambda r: mutate(r / "skills/ship-cycle/SKILL.md", 'sibling guards re-checked at G12 (§Stage 0.9);', '\nsibling guards re-checked at G12 (§Stage 0.9)\n'),
+        'G12 row missing',
+    ),
+    (
+        'B1 r1 (supersedes shape)',
+        lambda r: mutate(r / "docs/state-file.md", '"tree": "<tree id the ruling was made on>", "supersedes": null', '"tree": "<tree id the ruling was made on>"'),
+        'state shape has no valid',
+    ),
+    (
+        'B1 r1 (outcome shape)',
+        lambda r: mutate(r / "docs/state-file.md", '"outcome": "checked",', '"result": "checked",'),
+        'state shape has no valid',
+    ),
+    (
         'B1 (#134 #135 #137): tdd clock, zone and locale pinned',
         lambda r: mutate(r / "skills" / "sc-tdd" / "SKILL.md", '`currentDate` or fake timers), the time zone and the locale:', '`currentDate` or fake timers) and the time zone:'),
         'pins the clock (fixed `currentDate` or fake timers)',
@@ -1473,7 +1603,7 @@ CASES = [
     (
         'B1 (#134 #135 #137): state shape has a ruling entry',
         lambda r: mutate(r / "docs" / "state-file.md", '"kind": "test-vs-design",', '"kinds": "test-vs-design",'),
-        'entry (id, at, kind, test, design, ruling, by, reason, tree)',
+        'entry (id, at, kind, test, design, ruling, by, reason, tree, supersedes)',
     ),
     (
         'B1 (#134 #135 #137): state shape has sibling entries',

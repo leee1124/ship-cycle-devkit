@@ -332,6 +332,10 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
   as they are now and, if the body's no longer matches that fresh render, **patch the body** before
   merging — a summary rendered when the PR opened goes stale as soon as a later gate, loop or clear
   lands. The same re-check runs the manual-gate stale rule (§A pre-merge manual-gate item has an outcome).
+  Re-run the sibling guard check immediately before the merge call, including on a resume
+  that continues at or before the merge; append its check-level outcome and refresh its manual gate.
+  A new overlapping merged sibling fails G12; an unchecked result requires the G12 manual check.
+  Apply §ship-cycle Stage 0.9 enumeration and manual-item closure rules before merging.
 
 - **Merge authority.** Who merges is the overlay's `vcs.mergeAuthority` (absent means `"per-pr"`); many
   teams merge in the host UI, so never assume the agent does.

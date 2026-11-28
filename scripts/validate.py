@@ -2879,15 +2879,38 @@ B1_TOKENS = (
     (SK / "ship-cycle" / "SKILL.md", "a pre-merge manual-gate item at G12, never `none`"),
     (SK / "ship-cycle" / "SKILL.md", "a rebase is not a failure and adds no `loops` increment"),
     (SK / "ship-cycle" / "SKILL.md", "complements sc-ship's textual sibling probe"),
-    (SK / "ship-cycle" / "SKILL.md", "no merged overlapping sibling guard PR outside HEAD's history (§Stage 0.9)"),
-    (SK / "ship-cycle" / "SKILL.md", "sibling guards re-checked at G12 (§Stage 0.9)"),
     (SK / "sc-review" / "SKILL.md", "sibling guard check (§ship-cycle Stage 0.9) runs before G8"),
     (SK / "sc-ship" / "SKILL.md", "lists every sibling guard outcome that is an open overlap or `unchecked`"),
     (Path("commands") / "status.md", "Rulings: N (design X · test Y)"),
     (Path("commands") / "status.md", "Sibling guards: <gate> @<baseSha7> — N overlapping (open X, merged Y)"),
 )
-RULING_KEYS = ("id", "at", "kind", "test", "design", "ruling", "by", "reason", "tree")
-SIBLING_KEYS = ("at", "gate", "baseSha", "host", "siblings")
+B1_TOKENS += (
+    (Path('skills/sc-implement/SKILL.md'), 'with the same `brief` identifier: status `NEEDS_CONTEXT`, reason `missing context`,'),
+    (Path('skills/sc-implement/SKILL.md'), 'or reason `test contradicts design`), then stop and ask the user.'),
+    (Path('docs/impl-status.md'), 'also set `reason: "test contradicts design"` on a routed `DONE_WITH_CONCERNS`.'),
+    (Path('docs/state-file.md'), 'check-level `outcome` is `checked` or `unchecked: <reason>`; `siblings` may be `[]`.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'from `"G12"`, `closableBy: "user"`: "check sibling guard tests by hand".'),
+    (Path('skills/ship-cycle/SKILL.md'), 'It closes only when a later check records `checked` or the user records the manual check'),
+    (Path('skills/ship-cycle/SKILL.md'), 'in their own words. Refresh this item at G12 and the pre-merge recheck.'),
+    (Path('commands/status.md'), 'print the check-level `outcome` loudly when `unchecked`, even with `siblings: []`.'),
+    (Path('skills/ship-cycle/SKILL.md'), 'A check is `checked` only after the adapter enumerates open PRs, PRs merged after the merge-base,'),
+    (Path('skills/ship-cycle/SKILL.md'), 'and each PR’s changed files completely (all pages).'),
+    (Path('skills/ship-cycle/SKILL.md'), 'Missing operations, a failed query, or incomplete/paginated-but-unfinished results'),
+    (Path('skills/ship-cycle/SKILL.md'), 'produce `unchecked: <reason>`, even when `state.env.host.status` is `ok`.'),
+    (Path('skills/sc-ship/SKILL.md'), 'Re-run the sibling guard check immediately before the merge call, including on a resume'),
+    (Path('skills/sc-ship/SKILL.md'), 'that continues at or before the merge; append its check-level outcome and refresh its manual gate.'),
+    (Path('skills/sc-ship/SKILL.md'), 'A new overlapping merged sibling fails G12; an unchecked result requires the G12 manual check.'),
+    (Path('docs/state-file.md'), 'Before reuse, sc-implement compares `git diff <tree>..HEAD` on the cited files:'),
+    (Path('docs/state-file.md'), 'the cited test lines, design clause and any G1 criterion it traces to must be unchanged.'),
+    (Path('docs/state-file.md'), 'Changed premises require a new ruling with `supersedes: "R<n>"`; the default is `null`.'),
+    (Path('docs/state-file.md'), 'entries remain audit history; reuse requires unchanged premises under the `tree` check above.'),
+    (Path('skills/ship-cycle/SKILL.md'), '(`**/__snapshots__/**`, `**/*.snap`, `**/goldens/**`) and files named `*ratchet*` or `*allowlist*`,'),
+    (Path('skills/ship-cycle/SKILL.md'), "covering the paths of the guard file's own changeNature."),
+    (Path('skills/sc-qa/SKILL.md'), 'when the golden update is part of the change'),
+)
+
+RULING_KEYS = ("id", "at", "kind", "test", "design", "ruling", "by", "reason", "tree", "supersedes")
+SIBLING_KEYS = ("at", "gate", "baseSha", "host", "outcome", "siblings")
 SIBLING_ENTRY_KEYS = ("pr", "state", "guardFiles", "overlap", "outcome")
 
 
@@ -2904,6 +2927,11 @@ def check_b1_rules(root: Path, f: Findings) -> None:
             flat[rel] = _flat(read(root / rel)) if (root / rel).is_file() else ""
         if token not in flat[rel]:
             f.error(shown(rel), f"does not state the 0.3.35 rule {token!r}")
+    gate_text = read(root / SK / "ship-cycle" / "SKILL.md")
+    for gate, phrase in (('G8', "no merged overlapping sibling guard PR outside HEAD's history (§Stage 0.9)"), ('G12', 'sibling guards re-checked at G12 (§Stage 0.9)')):
+        row = re.search(rf"^\| {gate} \|.*$", gate_text, re.M)
+        if not row or phrase not in row.group(0):
+            f.error("skills/ship-cycle/SKILL.md", f"{gate} row missing {phrase}")
     schema = load_json(root, OVERLAY_SCHEMA, f)
     if schema is not None:
         props = schema.get("properties", {})

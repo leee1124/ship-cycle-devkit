@@ -108,7 +108,8 @@ sc-design first) is reported as `BLOCKED` (design defect), not made.
   adds one. A split increments the parent's counter once, not per child.
 - **Context fetches have their own cap.** A `NEEDS_CONTEXT` / missing-context re-dispatch does not count
   against `loops[G]`; it has its own per-brief cap of 3 (count the brief's `telemetry.implStatus` entries
-  with that status or reason), then stop and ask the user.
+  with the same `brief` identifier: status `NEEDS_CONTEXT`, reason `missing context`,
+  or reason `test contradicts design`), then stop and ask the user.
 - **A test that contradicts the design is a ruling, not a failure.** The report names the test, the design
   clause and the conflict (so does a `DONE_WITH_CONCERNS` whose concern is one). The implementer never edits
   the contradicted assertion and the orchestrator never sends it to a generic fix round: it appends a
@@ -118,7 +119,8 @@ sc-design first) is reported as `BLOCKED` (design defect), not made.
   change and the edit cites the design clause in a comment. That re-dispatch does not count toward
   `loops[G]` but shares the per-brief context-fetch cap of 3. `test` wins → sc-design, counted like
   `BLOCKED` (design defect); at the cap the user decides. A second contradiction on the same test → the
-  user rules.
+  user rules. Before reusing a ruling, apply the cited-premise freshness check against its `tree`
+  (§state-file — `rulings`); changed premises need a superseding ruling.
 - **Stop, never loop.** When the fact is unobtainable, the brief is unsplittable at the top tier, the
   kind of block cannot be determined, or either cap is reached: stop, park the cycle
   (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking) and ask the user, or route to sc-design when the

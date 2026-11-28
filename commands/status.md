@@ -97,7 +97,8 @@ Otherwise parse the JSON and print a compact, scannable status report:
   `pass` gate, and a `checklist` G5/G6 with neither (unless G6's coverage is ci-deferred).
 - **Rulings** from `rulings`: `Rulings: N (design X · test Y)`, or `none` (absent on a cycle before 0.3.35).
 - **Sibling guards** from `siblingGuards`: the latest entry as `Sibling guards: <gate> @<baseSha7> — N
-  overlapping (open X, merged Y)`, or `none`; print an `unchecked` outcome loudly.
+  overlapping (open X, merged Y)`, or `none`;
+  print the check-level `outcome` loudly when `unchecked`, even with `siblings: []`.
 - **Manual gate** from `manualGate`: each item's `id`, `kind`, `outcome`, `closableBy` and `loop`; print a
   `failed` one loudly, and flag a `passed` or `waived` one whose `tree` differs from the current tree identity in a
   file under its `covers`. Absent: `none (pre-0.3.33 or before G12)`.

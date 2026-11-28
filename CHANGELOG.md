@@ -20,7 +20,12 @@
   reason, an unreachable host is `unchecked` and a manual-gate item. `/status` prints both. Both fields are
   absent on a cycle started before 0.3.35.
 - **Tests.** `check_b1_rules` pins each limiting clause, the schema fields and the state shape/paragraphs;
-  58 new selftest mutations.
+  58 original selftest mutations, plus review regressions for clause weakening and gate-row relocation.
+- **Review fixes.** Ruling reports share the per-brief fetch counter; reuse checks cited premises against
+  the ruling tree, with superseding entries retained as history. Sibling checks record a check-level
+  outcome, require complete PR/file pagination, and refresh immediately before merge and on resume.
+  Unchecked results require a user-closable G12 manual check and print loudly in status.
+  Guard defaults, own-nature coverage and the golden-update condition are pinned; G8/G12 checks use rows.
 
 ## 0.3.34 — A deferred test-report nature makes G5/G6 `checklist`, with a precedence and a manual-gate item (#131 follow-up)
 
