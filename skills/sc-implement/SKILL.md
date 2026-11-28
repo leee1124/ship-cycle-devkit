@@ -173,7 +173,8 @@ compare against a working example, then one hypothesis with evidence and one min
   (§`${CLAUDE_PLUGIN_ROOT}/docs/heavy-work.md`). Never rerun until green to pass a gate.
 
 ## Verify (this stage owns build + tests, separate from review)
-- **G5**: build succeeds and the **new tests pass** (Green) — or, where G4 recorded an execution-based
+- **G5**: build succeeds and the **new tests pass** (Green; a deferred nature or `deferred` id list makes it `checklist`, §A test
+  report counts only if this run wrote it) — or, where G4 recorded an execution-based
   verification instead, that verification ran and its output was read. Run the nature's build/test commands
   and read the output (§core 2). G5 also needs sc-implement's latest `state.crossArtifact` entry, taken on
   this tree (integrated across stacks), to be `clear` or `n/a: <reason>` — generated table/column comments,
@@ -265,9 +266,13 @@ compare against a working example, then one hypothesis with evidence and one min
      file or class and record the `method`. With no report, the ids come from the runner's own listing
      (e.g. its collect/list mode), recorded as the `method`, or the result is undetermined. Ids in a suite
      in `state.baseline.unrunnableHere` (inherited included) go to `deferred`, not `missing`: a deferred id
-     never counts as Green, and its criteria go to `review-only (ci-deferred)` as the G6 bullet above says.
-     A nature whose suites are all unrunnable here writes `"deferred: <suite> unrunnableHere"` instead of
-     an entry; that gate is then `checklist`, never `pass`, for G5 and G6 alike.
+     never counts as Green, and its criteria go to `review-only (ci-deferred)` as the G6 bullet above says;
+     a non-empty `deferred` list makes the gate `checklist` (below).
+     A nature whose suites are all unrunnable here writes `"deferred: <suite>[, <suite>…] unrunnableHere"`, naming every suite, instead of
+     an entry and runs no step 2–5, only when every suite of the nature is in
+     `state.baseline.unrunnableHere`; otherwise the result is `undetermined`. Its `newTests` are still
+     listed from the diff as above, for the manual-gate item. That gate is then `checklist`, never `pass`,
+     for G5 and G6 alike.
   5. Take the tree identity again (`treeAfter`) and require it to equal `treeBefore`. A run that itself
      writes non-ignored files changes it every time: that is a finding about the run (ignore its output
      paths), not a code failure.
@@ -278,8 +283,18 @@ compare against a working example, then one hypothesis with evidence and one min
   `state.baseline`). Record each run in `state.testReports[<gate>][<nature>]`.
   **A G5/G6 `pass` needs every nature's entry `pass`** or `"n/a: <reason>"` (a nature G4 verified by
   execution, with no test run), all with one `treeAfter`; on a pass, `gateTrees[<gate>]` is set to that
-  `treeAfter`. A `"deferred: …"` entry makes the gate `checklist` (it goes on the pre-merge manual gate,
-  §sc-ship G12), with `gateTrees[<gate>]` set the same way.
+  `treeAfter`. **The gate's value comes from its entries in this order:** this order covers the
+  test-report part only; a `checklist` needs every other condition of the gate exactly as a `pass` does
+  (G5: build succeeds, cross-artifact `clear` or `n/a`). Any `fail` entry, or for G6 a coverage `fail` →
+  `fail`; else any `undetermined` entry, or a nature in `state.nature` with no entry → no value is
+  recorded, and so do entries on more than one `treeAfter` or, for G6, a blocking coverage `undetermined`
+  (fix the run and re-run, as above); else any `"deferred: …"` string entry, any entry with a non-empty
+  `deferred` id list, or for G6 a ci-deferred coverage entry makes the gate `checklist`, and only when
+  every other nature's entry is `pass` or `n/a` on one `treeAfter` (a deferred nature or id list is one
+  pre-merge manual-gate item `from` G5, `closableBy: ci`, §sc-ship G12; ci-deferred coverage keeps its own
+  item, §G6 above); else `pass`. A `checklist` sets `gateTrees[<gate>]` to that
+  `treeAfter`; with no report entry at all (every nature deferred), `gateTrees[<gate>]` is the tree
+  identity taken after every implementer has reported (step 1), equal to the tree the build ran on.
 - **No false-red either: a check that errored is not a failing result.** The opposite polarity of the
   above, and the more expensive one, because it sends you to fix code that was already correct. When the
   probe itself fails to run — a stale handle, a driver that died, a helper that raised before reaching the

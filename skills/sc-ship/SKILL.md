@@ -170,7 +170,8 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
 - **Surface any deferred manual checks recorded in state as a pre-merge manual gate.** If a stage could
   not verify something in this environment and recorded a checklist item — a `gates.G7b: checklist` boot
   deferral (sc-implement couldn't load a full context locally), sc-qa's device-gap / reachability-blocked
-  items, a `baseline.unrunnableHere` suite that is a criterion's only coverage, an `undetermined
+  items, a `baseline.unrunnableHere` suite that is a criterion's only coverage, a `"deferred: …"`
+  `state.testReports` nature or non-empty `deferred` id list (a G5/G6 `checklist`), an `undetermined
   (ci-deferred)` `state.coverage` entry (the `ciReport` job + artifact whose coverage must clear the threshold), or a declared external
   review that ended `timeout`/`failed` (name the reviewer, the job id, **and the elapsed wait
   `startedAt → endedAt`**, so a review that was never actually waited for is visible as such — §sc-review)
@@ -180,6 +181,11 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
   deferral can't slip in as a silent pass. For an unrunnable-here item the observable check is the **CI
   job that must show that suite executed (count > 0) and green on this branch's head commit** — a link a
   reviewer can click, not a claim they have to trust; name the suite and its recorded `reason` beside it.
+  **A deferred test-report nature or id list is one item per nature, `from` G5** (G6's `checklist` for the
+  same nature is that same item, and so is an unrunnable-here criterion item for the same suite — not a
+  second one); the item names the nature's `newTests` (for an id list, its `deferred` ids), and its check
+  requires each of them executed (not skipped) and green in that CI job's report on the head commit, not
+  only the suite's count > 0.
   Matched `releaseChecklist` items with `manual: true` go here too (see Release checklist below), and
   every `state.visualCheck` entry that is not `owner-confirmed` — one item per profile for the owner to
   look at.
@@ -195,7 +201,8 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
   - **Fields.** `from` (the gate that deferred it); `kind` — `check`, or `notice` only for a diff edit to
     `releaseChecklist` or a new checklist item not yet enforced (a closed list), which has no outcome and
     never blocks; `closableBy`, derived from the origin, never chosen — `reviewer` for a `manual: true`
-    releaseChecklist item, `ci` for an unrunnable-here suite or `ci-deferred` coverage (the CI job link),
+    releaseChecklist item, `ci` for an unrunnable-here suite, a `deferred`
+    test-report nature or id list or `ci-deferred` coverage (the CI job link),
     `agent` only for a G7b boot checklist item an agent can now run here, and `owner` for every other
     origin; `covers`, derived the same way G11's staleness diff is (the item's nature's `match` ∪ its
     declared `design.*` paths ∪ `visualCheck.sharedPaths`), or absent, meaning every file.
@@ -218,7 +225,12 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
   - **A failed item re-enters the cycle as a failure of the gate in its `from`** — G9 for a sc-qa or G11
     item, or when `from` is unknown — never a fresh count on another gate: a late external-review item
     counts in `loops.G8`. One report of failures is one fix round: add one to that gate's `loops` once, and
-    every failed item in the report records the same `loop` (shown `failed → loop <n>/3`). If that gate's
+    every failed item in the report records the same `loop` (shown `failed → loop <n>/3`). **When one report
+    fails items with different `from`s** (one red CI job failing a G5 deferred item and a G6 ci-deferred
+    coverage item), the earliest of those gates is "that gate" for the count, the rows, the route and every
+    failed item's `loop`, and no other gate gets a fail row; but if any of those `from` gates' `loops` is
+    already 3, stop, park and ask the user as below, writing the `fail (loop 3/3)` row for the gate that is
+    at 3. A G12-`from` item in such a report follows the same rule (`loops.G12` unchanged). If that gate's
     `loops` is already 3, do not add one: stop, park and ask the user (the one cap rule, §ship-cycle — Loop
     cap), writing the `manual-gate` row, the gate's `fail (loop 3/3)` row and the `parked` row. Otherwise
     write the `manual-gate` row, then the gate's `fail (loop n/3)` row, then `G12 | fail` (a bare
@@ -293,7 +305,7 @@ mapped" from "just entered sc-ship". While an unproven criterion loops back, lea
 - If `vcs.tracker` defines a board, move the item **In Progress → Done** as work completes.
 - Gate: build + test + review + QA all passed, every matched overlay `releaseChecklist` machine item passed
   and every manual one is listed on the pre-merge manual gate — a `gates.G9: degrade` or a
-  `gates.G7b`/`gates.G6: checklist` counts as
+  `gates.G5`/`gates.G6`/`gates.G7b: checklist` counts as
   satisfied **only** when its item is on the pre-merge manual gate above, with its reason, and a gate
   recorded as `"n/a: <reason>"` for a stage that plainly had nothing to do (§ship-cycle — Pipeline) counts
   as satisfied with its reason carried to the PR body (verbatim up to the cell cap) — except a

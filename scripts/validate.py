@@ -1114,7 +1114,56 @@ TEST_REPORT_TOKENS = ("**A test report counts only if this run wrote it", "**gat
                       "Report and rotation paths must be ignored or outside the repo", "a deferred id never counts as Green",
                       "`review-only (ci-deferred)`", "a nature G4 verified by execution", "all with one `treeAfter`",
                       "makes the gate `checklist`", "never `pass`, for G5 and G6 alike", "`state.testReports[<gate>][<nature>]`",
-                      "**A G5/G6 `pass` needs every nature's entry", "`gateTrees[<gate>]` is set to that `treeAfter`")
+                      "**A G5/G6 `pass` needs every nature's entry", "`gateTrees[<gate>]` is set to that `treeAfter`",
+                      "**A G5/G6 `pass` needs every nature's entry `pass`** or `\"n/a: <reason>\"` (a nature G4 verified by "
+                      "execution, with no test run), all with one `treeAfter`;",
+                      "**The gate's value comes from its entries in this order:**",
+                      "this order covers the test-report part only",
+                      "a `checklist` needs every other condition of the gate exactly as a `pass` does",
+                      "(G5: build succeeds, cross-artifact `clear` or `n/a`)",
+                      "Any `fail` entry, or for G6 a coverage `fail` → `fail`",
+                      "any `undetermined` entry, or a nature in `state.nature` with no entry → no value is recorded",
+                      "entries on more than one `treeAfter`", "for G6, a blocking coverage `undetermined`",
+                      "any entry with a non-empty `deferred` id list",
+                      "only when every other nature's entry is `pass` or `n/a` on one `treeAfter`",
+                      "one pre-merge manual-gate item `from` G5, `closableBy: ci`", "ci-deferred coverage keeps its own item",
+                      "A `checklist` sets `gateTrees[<gate>]` to that `treeAfter`",
+                      "identity taken after every implementer has reported (step 1), equal to the tree the build ran on",
+                      "runs no step 2–5", "only when every suite of the nature is in `state.baseline.unrunnableHere`; "
+                      "otherwise the result is `undetermined`", "Its `newTests` are still listed from the diff")
+TEST_REPORT_G12 = ((Path("skills") / "ship-cycle" / "SKILL.md", "`checklist` G5, G6 or G7b counts **only**"),
+                   (Path("skills") / "ship-cycle" / "SKILL.md", "a nature whose suites are all unrunnable here, or a non-empty `deferred` id list → `checklist`"),
+                   (Path("skills") / "sc-ship" / "SKILL.md", "`gates.G5`/`gates.G6`/`gates.G7b: checklist` counts as"),
+                   (Path("skills") / "sc-ship" / "SKILL.md",
+                    "`state.testReports` nature or non-empty `deferred` id list (a G5/G6 `checklist`)"),
+                   (Path("skills") / "sc-ship" / "SKILL.md",
+                    "`ci` for an unrunnable-here suite, a `deferred` test-report nature or id list or `ci-deferred` coverage"),
+                   (Path("skills") / "sc-ship" / "SKILL.md", "**A deferred test-report nature or id list is one item per nature, `from` G5**"),
+                   (Path("skills") / "sc-ship" / "SKILL.md", "for the same suite — not a second one"),
+                   (Path("skills") / "sc-ship" / "SKILL.md", "the item names the nature's `newTests`"),
+                   (Path("skills") / "sc-ship" / "SKILL.md",
+                    "executed (not skipped) and green in that CI job's report on the head commit"),
+                   (Path("skills") / "sc-ship" / "SKILL.md",
+                    "**When one report fails items with different `from`s**"),
+                   (Path("skills") / "sc-ship" / "SKILL.md",
+                    "the earliest of those gates is \"that gate\" for the count, the rows, the route and every failed item's `loop`"),
+                   (Path("skills") / "sc-ship" / "SKILL.md", "no other gate gets a fail row"),
+                   (Path("skills") / "sc-ship" / "SKILL.md",
+                    "if any of those `from` gates' `loops` is already 3, stop, park and ask the user"),
+                   (Path("skills") / "sc-ship" / "SKILL.md", "(for an id list, its `deferred` ids)"),
+                   (Path("commands") / "status.md", "(unless G6's coverage is ci-deferred)"),
+                   (Path("docs") / "state-file.md", "(or, for a G5 `checklist`, is recorded on)"),
+                   (Path("docs") / "state-file.md", "for a report failing items from several gates, the earliest one's"),
+                   (Path("docs") / "state-file.md", "the resume reconcile clears it and sc-implement re-records it as `checklist`"),
+                   (Path("skills") / "sc-implement" / "SKILL.md", "(Green; a deferred nature or `deferred` id list makes it `checklist`"),
+                   (Path("skills") / "sc-implement" / "SKILL.md", "naming every suite, instead of"),
+                   (Path("skills") / "sc-implement" / "SKILL.md", "a non-empty `deferred` list makes the gate `checklist` (below)"),
+                   (Path("skills") / "ship-cycle" / "SKILL.md", "ci-deferred coverage or a deferred test-report nature / id list → `checklist`"),
+                   (Path("commands") / "status.md", "is `pass` (or G5 `checklist`) while"),
+                   (Path("commands") / "status.md", "is `pass` or `checklist`, one whose `treeAfter`"),
+                   (Path("commands") / "status.md",
+                    "flag a `\"deferred: …\"` string entry or a non-empty `deferred` id list under a `pass` gate"),
+                   (Path("commands") / "status.md", "a `checklist` G5/G6 with neither"))
 TEST_REPORT_KEYS = ("result", "report", "runStartedAt", "reportMtime", "treeBefore", "treeAfter", "newTests",
                     "method", "missing", "deferred")
 
@@ -1155,23 +1204,36 @@ def check_test_report_freshness(root: Path, f: Findings) -> None:
         except (json.JSONDecodeError, AttributeError):
             entries = []
         if not entries or any(k not in e for e in entries for k in TEST_REPORT_KEYS) \
-                or not any(isinstance(v, str) and v.startswith("n/a: ") for v in entry.values()):
+                or not any(isinstance(v, str) and v.startswith("n/a: ") for v in entry.values()) \
+                or not any(isinstance(v, str) and v.startswith("deferred: ") for v in entry.values()):
             f.error(shown(STATE_SHAPE_DOC), "state shape has no valid per-nature 'testReports.G5' ("
-                    + ", ".join(TEST_REPORT_KEYS) + ", plus an n/a nature)")
+                    + ", ".join(TEST_REPORT_KEYS) + ", plus an n/a and a deferred nature)")
         para = " ".join(_paragraph(text, "`testReports` (written by sc-implement").split())
         for token in ("read by sc-implement", "resume reconcile", "`/status`", "`reportMtime ≤ runStartedAt`",
                       "`missing` is non-empty", "`treeBefore ≠ treeAfter`", "equal to `gateTrees[G]`",
-                      "needs every nature's entry", "`undetermined` when", "never Green"):
+                      "needs every nature's entry", "`undetermined` when", "never Green",
+                      "`pass` or `n/a`, with one", "makes that gate `checklist`, never `pass`",
+                      "any `fail` entry makes the gate `fail`", "any `undetermined` entry or missing nature records no value",
+                      "as do entries on more than one `treeAfter`", "a non-empty `deferred` id list makes it `checklist`",
+                      "with `gateTrees[G]` the shared `treeAfter`", "when every nature is deferred, the tree the build ran on",
+                      "valid only when every suite of the nature is in `baseline.unrunnableHere`"):
             if token not in para:
                 f.error(shown(STATE_SHAPE_DOC), f"testReports paragraph does not state {token!r}")
-        if not re.search(r"^\| a G5/G6 `pass` with a `testReports\[G\]` nature entry.*a nature in `state\.nature` with no entry.*"
+        if not re.search(r"^\| a G5/G6 `pass` or `checklist` with a `testReports\[G\]` nature entry that is not `pass`, "
+                         r"`n/a: <reason>` or \(`checklist` only\) `deferred: …`, a nature in `state\.nature` with no entry, "
+                         r"a `treeAfter` that differs from `gateTrees\[G\]`, a `\"deferred: …\"` string that does not name every suite "
+                         r"of the nature or names one not in `baseline\.unrunnableHere`, a `pass` with a `\"deferred: …\"` string entry or a non-empty `deferred` id "
+                         r"list, or a `checklist` with neither \(except a G6 whose `coverage` entry is `undetermined \(ci-deferred\)`\) — .*"
                          r"with no `testReports` key at all \|.*\| clear the gate and continue at `sc-implement`; "
                          r"only a wholly absent `testReports` key is report only \|$", text, re.M):
             f.error(shown(STATE_SHAPE_DOC), "resume reconcile has no testReports row")
     status = root / "commands" / "status.md"
     if status.is_file() and not all(s in read(status) for s in ("**Test reports** from `testReports`", "Print any `undetermined` loudly, flag an entry whose",
-                                                                    "when `gates[G]` is `pass`")):
+                                                                    "when `gates[G]` is `pass` or `checklist`")):
         f.error(shown(Path("commands/status.md")), "does not show testReports")
+    for rel, token in TEST_REPORT_G12:
+        if (root / rel).is_file() and token not in " ".join(read(root / rel).split()):
+            f.error(shown(rel), f"does not state the deferred test-report checklist: {token!r}")
 
 
 MANUAL_GATE_TOKENS = ("**A pre-merge manual-gate item has an outcome, and a failed one loops back.**",

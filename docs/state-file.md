@@ -242,8 +242,8 @@ their grep `terms`, the `scope` grepped, every `hit` with `where` (`path:line`),
 `contradicting` or `stale`) and `disposition` (`null`, `fixed` after a re-run read it consistent, or
 `filed: #NN` for an artifact the cycle does not own), `writtenBy`, `checkedBy` (`separate-agent`,
 `orchestrator` or `owner` — never the writer) and `result` (`clear`, `blocked`, or `n/a: <reason>` when the
-trigger did not apply). G2/G3, G5 and G10 need their stage's latest entry, on the tree the gate passes on, to
-be `clear` or `n/a: <reason>`; no entry is not a pass. Each run also writes a `cross-artifact` gate-log row. Rules:
+trigger did not apply). G2/G3, G5 and G10 need their stage's latest entry, on the tree the gate passes on (or, for a
+G5 `checklist`, is recorded on), to be `clear` or `n/a: <reason>`; no entry is not a pass. Each run also writes a `cross-artifact` gate-log row. Rules:
 `${CLAUDE_PLUGIN_ROOT}/docs/cross-artifact-check.md`. Absent on a cycle started before 0.3.25.
 
 `testReports` (written by sc-implement, the gate owner, for every G5/G6 gate run; read by sc-implement
@@ -254,10 +254,16 @@ report file read; `null` with no report), `treeBefore`, `treeAfter`, `newTests` 
 diff adds against the base), `method` (how ids were mapped or listed, when not the report's own case ids),
 `missing` (in `newTests`, not executed in the report) and `deferred` (in a `baseline.unrunnableHere` suite;
 never Green). A nature G4 verified by execution holds `"n/a: <reason>"`; a nature whose suites are all
-unrunnable here holds `"deferred: <suite> unrunnableHere"`, which makes that gate `checklist`, never `pass`. `result` is `undetermined`
+unrunnable here holds `"deferred: <suite>[, <suite>…] unrunnableHere"` naming every suite, which makes that gate `checklist`, never `pass`. `result` is `undetermined`
 when no report was written, `reportMtime ≤ runStartedAt`, `missing` is non-empty, either tree id is empty,
 or `treeBefore ≠ treeAfter`. A G5/G6 `pass` needs every nature's entry `pass` or `n/a`, with one
-`treeAfter`, equal to `gateTrees[G]`. Absent on a cycle started before 0.3.32. Rules: §sc-implement — A test
+`treeAfter`, equal to `gateTrees[G]`. Precedence: any `fail` entry makes the gate `fail`; any `undetermined`
+entry or missing nature records no value, as do entries on more than one `treeAfter`; else a `"deferred: …"`
+string entry or a non-empty `deferred` id list makes it `checklist`, with `gateTrees[G]` the shared
+`treeAfter`, or, when every nature is deferred, the tree the build ran on. A `"deferred: …"` string is valid
+only when every suite of the nature is in `baseline.unrunnableHere`. A cycle started before 0.3.34 may hold
+a G5/G6 `pass` with a non-empty `deferred` id list: the resume reconcile clears it and sc-implement
+re-records it as `checklist`. Absent on a cycle started before 0.3.32. Rules: §sc-implement — A test
 report counts only if this run wrote it.
 
 `manualGate` (written by sc-ship at G12 for every pre-merge manual-gate item, and again for each outcome;
@@ -265,7 +271,7 @@ read by sc-ship at G12 and its pre-merge re-check, for the Manual gate line and 
 resume reconcile, and by `/status`) holds one entry per item: `id`, `item` (the observable check), `from`
 (the gate that deferred it), `kind` (`check` or `notice`), `closableBy` (`owner`, `reviewer`, `ci` or
 `agent`), `covers` (globs; absent means every file), `outcome` (`pending`, `passed`, `failed` or `waived`;
-a `notice` has none), `loop` (the originating gate's `loops` value its last failure set; `null` if none),
+a `notice` has none), `loop` (the originating gate's `loops` value its last failure set — for a report failing items from several gates, the earliest one's, §sc-ship; `null` if none),
 `tree` (the tree identity it ran on), `at`, `by` and `evidence` (the user's own words, or the command, its
 exit code and the capture). A re-run updates `outcome`, `loop`, `tree`, `at`, `by` and `evidence`; the
 earlier outcome survives only in the gate log. Entries are never cleared by the reconcile; it only moves a
@@ -460,7 +466,7 @@ compares worktree evidence with it and with `gates`:
 | test files in the diff vs the base | **tests exist but G4 not recorded** | continue at `sc-tdd`, which confirms Red (against the base if code is already there) before recording G4 |
 | a recorded `pass` whose other evidence is gone — a missing artifact path, coverage report or test file | the gate and what vanished | clear the gate; continue at its owner |
 | a `manualGate` entry `passed` or `waived` whose `tree` differs from the current tree in a file under its `covers` (all files when absent) | an outcome on a tree that has since changed | set it back to `pending` and write a `manual-gate` row; never clear the entry |
-| a G5/G6 `pass` with a `testReports[G]` nature entry that is not `pass` or `n/a: <reason>`, a nature in `state.nature` with no entry, or a `treeAfter` that differs from `gateTrees[G]` — while `testReports` exists; or with no `testReports` key at all | a pass on a stale, raced or missing test report; no key at all (a cycle started before 0.3.32 has none) | clear the gate and continue at `sc-implement`; only a wholly absent `testReports` key is report only |
+| a G5/G6 `pass` or `checklist` with a `testReports[G]` nature entry that is not `pass`, `n/a: <reason>` or (`checklist` only) `deferred: …`, a nature in `state.nature` with no entry, a `treeAfter` that differs from `gateTrees[G]`, a `"deferred: …"` string that does not name every suite of the nature or names one not in `baseline.unrunnableHere`, a `pass` with a `"deferred: …"` string entry or a non-empty `deferred` id list, or a `checklist` with neither (except a G6 whose `coverage` entry is `undetermined (ci-deferred)`) — while `testReports` exists; or with no `testReports` key at all | a pass on a stale, raced or missing test report; no key at all (a cycle started before 0.3.32 has none) | clear the gate and continue at `sc-implement`; only a wholly absent `testReports` key is report only |
 | a gate recorded `pass` for a stage **after** the recorded stage (G8 `pass` while it reads `sc-tdd`) | a pass the pipeline could not have produced yet | clear the gate |
 | subagents running when the session died — the recorded stage, `bakeOff` candidates without a `docPath`, `reviewJobs` still `running`/`launching`, a wave check whose barrier qualifies — `route.waveCheck` is `"run"`, a later wave exists, the `waveBarriers` entry is `tier` `L` and not superseded, and no `waveReviews` entry has that barrier's `tree` | their output is lost: partial files are evidence to inspect, not results | their stage is not done; a review job is polled, never relaunched (`/resume` step 6); a wave check is rerun — cheap and idempotent |
 

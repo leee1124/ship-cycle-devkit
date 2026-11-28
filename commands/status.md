@@ -60,7 +60,7 @@ Otherwise parse the JSON and print a compact, scannable status report:
   round with an `open` item while G3 is `pass`.
 - **Cross-artifact checks** from `crossArtifact`, when present: per stage, the latest run's result, its
   claim count, `writtenBy` / `checkedBy` and every undispositioned `contradicting` or `stale` hit with its
-  `path:line`. Flag a stage whose gate (G2/G3, G5, G10) is `pass` while its latest entry is `blocked`,
+  `path:line`. Flag a stage whose gate (G2/G3, G5, G10) is `pass` (or G5 `checklist`) while its latest entry is `blocked`,
   missing, from another tree, or checked by its writer.
 - **Merge authority** from `mergeAuthority`, when present: scope and `grantedAt`; absent means the
   user's go per PR. Show the overlay's `vcs.mergeAuthority` (`none` = the kit never merges).
@@ -92,8 +92,9 @@ Otherwise parse the JSON and print a compact, scannable status report:
   entry — or a `baseline.coverage` one — whose `reportMtime ≤ runStartedAt` as stale.
 - **Test reports** from `testReports`, per gate and nature: `result`, `missing` and `deferred` counts, or
   the n/a / deferred string as written. Print any `undetermined` loudly, flag an entry whose
-  `reportMtime ≤ runStartedAt` as stale, and, when `gates[G]` is `pass`, one whose `treeAfter` differs from
-  `gateTrees[G]`.
+  `reportMtime ≤ runStartedAt` as stale, and, when `gates[G]` is `pass` or `checklist`, one whose `treeAfter`
+  differs from `gateTrees[G]`; flag a `"deferred: …"` string entry or a non-empty `deferred` id list under a
+  `pass` gate, and a `checklist` G5/G6 with neither (unless G6's coverage is ci-deferred).
 - **Manual gate** from `manualGate`: each item's `id`, `kind`, `outcome`, `closableBy` and `loop`; print a
   `failed` one loudly, and flag a `passed` or `waived` one whose `tree` differs from the current tree identity in a
   file under its `covers`. Absent: `none (pre-0.3.33 or before G12)`.
