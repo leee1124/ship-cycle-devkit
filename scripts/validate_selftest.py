@@ -242,6 +242,9 @@ def mutate_b4_schema(root: Path, path: list[str], old: str, new: str) -> None:
 
 
 CASES = [
+    ("B4 r3 (retro handoff log)",
+     lambda r: mutate(r / "skills/sc-retro/SKILL.md", ", or the epic handoff's `log` (`handoffs[].log` in the epic file, including a recovery copy in `artifactDir`)", ""),
+     "missing B4 rule"),
     ("B4 r2 (archive copy)",
      lambda r: mutate(r / "skills/sc-ship/SKILL.md", 'In an epic, if archiving fails, copy the complete gate log into `state.artifactDir`.', "B4_REMOVED"),
      "missing B4 rule"),

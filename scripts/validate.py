@@ -3342,6 +3342,7 @@ def check_b3_rules(root: Path, f: Findings) -> None:
 
 # 0.3.38 (#127): epic cycles and durable artifacts.
 B4_TOKENS = (
+    ('skills/sc-retro/SKILL.md', '| Gate log |', "| Gate log | live `<state dir>/<branch-slug>.log.md`, or the main checkout's archive (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Lifetime, archive and git), or the epic handoff's `log` (`handoffs[].log` in the epic file, including a recovery copy in `artifactDir`) | always the backbone; check sources in this order |"),
     ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', 'In an epic, if archiving fails, copy the complete gate log into `state.artifactDir`.'),
     ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', 'Keep this recovery copy durable, outside every removable worktree.'),
     ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', "Update the just-written `handoffs` entry's `log` to the recovery copy's actual path."),

@@ -26,7 +26,7 @@ retro that finds nothing is a valid result.
 
 | Input | Where | Note |
 |---|---|---|
-| Gate log | live `<state dir>/<branch-slug>.log.md`, or the main checkout's archive (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Lifetime, archive and git) | always the backbone |
+| Gate log | live `<state dir>/<branch-slug>.log.md`, or the main checkout's archive (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Lifetime, archive and git), or the epic handoff's `log` (`handoffs[].log` in the epic file, including a recovery copy in `artifactDir`) | always the backbone; check sources in this order |
 | State file | `<state dir>/<branch-slug>.json` | survives a failed or parked end; G13 and a cancel delete it |
 | Cost readout | `state.artifactDir` or epic handoff's `artifactDir` | lookup below |
 | PR body | its **Gate summary** table (`gh pr view <n> --json body`) | the committed record after G13 |
