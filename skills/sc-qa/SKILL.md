@@ -32,6 +32,7 @@ A write-block or a restore is not a failure: no `loops` increment.
 The existing reachability-blocked QA rule (#21) stays as is.
 
 ## Do
+- Save QA logs in `state.artifactDir`; in an epic, deliberately deferred observations become carries.
 - **Bring the system up** and exercise the **core user flows** for real (actual API calls / E2E driver),
   not mocked.
 - **Seam checks**: verify the front↔back **contract** — field names, types, status codes, error shapes,

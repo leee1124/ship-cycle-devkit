@@ -119,8 +119,10 @@ tunable only by intuition. So the cycle reports what it spent.
   class as a scraped exit code.
 - **Emit before anything in G13 deletes anything.** The state file lives in the cycle's working directory,
   which is the worktree itself when PREFLIGHT created one, so removing the worktree destroys `telemetry`
-  just as surely as deleting the file. sc-ship emits the readout as the **first** act of G13 and writes it
-  to an artifact dir outside the worktree.
+  just as surely as deleting the file. sc-ship emits the readout after the epic handoff and before cleanup,
+  and writes it to `state.artifactDir`.
+  `state.artifactDir` and the epic dir must be outside the feature worktree and every per-stack worktree.
+  In the main checkout both must be git-ignored (`git check-ignore -q`); else refuse and use the default.
 - **Read-only.** The readout changes no gate and blocks nothing; it exists so an operator can see whether
   routing paid off here and tune the maps with data instead of an asserted percentage. `/status` prints the
   same table mid-run.

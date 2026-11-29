@@ -12,6 +12,11 @@ For a diff changing a flag's default to ON, mark `state.flagFlip: "<flag>"` at G
 Show the flag's ledger and the G12 clearing requirement with the acceptance criteria.
 
 ## Do
+An epic starts at G1 only when the user confirms a proposed plan with more than one PR.
+sc-brainstorm proposes the PR plan; the user's confirmation is the only trigger.
+Create the epic file and `state.epic` link (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Epic file).
+Later G1 lists binding decisions; contradictions need user words and a superseding `E<n>`.
+
 1. **Restate the goal** in your own words; surface what's ambiguous or unstated.
 2. **Ask clarifying questions** for genuine forks (scope, users, constraints, edge cases, success
    metric). Use `AskUserQuestion` for decisions that are the user's to make; don't ask what you can

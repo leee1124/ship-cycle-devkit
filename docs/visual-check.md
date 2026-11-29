@@ -42,6 +42,7 @@ profile, staleness and restore rules still apply.
    Read-back covers only the saved values in `deviceRestore`.
    A differing read-back is `restored:"mismatch: <key>"`, never `restored:true`;
    report it to the user and add a pre-merge manual-gate item. Only equal read-backs allow true.
+   Read `state.artifactDir`; save profile screenshots and labelled variants there.
    Async mockups: labelled variants the owner answers from count as the loop's 2–3 prototypes.
    Record `state.visualCheck[<nature>].result: "owner-confirmed"` with the answer's user turn as evidence
    in `state.visualCheck[<nature>].owner`, even though the owner was absent when the variants were made.
@@ -84,8 +85,8 @@ profile, staleness and restore rules still apply.
   or a QA log. Screenshots are optional — a PR record, not the loop. A screenshot-diff against the base runs
   only when the project declares a harness (`visualCheck.diff`); it is added evidence, never a replacement.
 - **No owner present (unattended run).** Fall back to agent capture (`visualCheck.capture`) across every
-  profile in the matrix: `result: "agent-captured"`, one capture per profile, written to the state or
-  scratch dir (never inside the repo) under a slugified profile name. G11 labels it
+  profile in the matrix: `result: "agent-captured"`, one capture per profile, written under
+  `state.artifactDir` using a slugified profile name. G11 labels it
   **`review-only (agent-captured)`** and sc-ship lists each profile on the **"Pre-merge manual gate"**.
   No capture command either → `result: "unverified: <reason>"`, same gate item.
 - **Stale, defined mechanically.** G11 accepts the entry only if its `tree` equals the final tree, or

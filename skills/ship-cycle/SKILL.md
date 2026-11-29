@@ -229,6 +229,9 @@ The narrow async variant exception in visual-check.md step 2 also applies here.
 
 ## State-file handoff — inter-stage artifact passing
 
+Every stage reads `state.artifactDir` and stores its artifacts there; resume reads the same path.
+Keep design docs and critic rounds there across host reboots and scratch cleanup.
+
 Each stage **writes its output to a file** (design doc, test results, review findings) under the run's
 artifact dir; the next stage **reads that file**. The orchestrator passes only **pointers (paths)**, tracked
 in state — it never carries a full artifact through its own context. This is plumbing (code + files), not an
@@ -236,6 +239,24 @@ LLM step: files carry artifacts whole, with no summarizing, token spend or drift
 can silently drop an unresolved critic objection, a gate blocker or failing evidence. Put a model in a
 handoff only for a genuine transformation (extract acceptance criteria, reformat for the next tool), priced
 for that transformation's difficulty.
+
+## Epic coordination
+
+An epic runs a goal as serial cycles, one PR each; without `state.epic`, single-PR behaviour is unchanged.
+In an epic, deliberately unfixed findings (G8 Low, QA, deferred design points) become carries with targets.
+Carries never replace §core 5 issue filing for out-of-scope defects; those still get issues.
+The coordinator only spawns orchestrators, relays owner questions and merges via the route's host adapter.
+It does not carry cycle state in its own context.
+The next PR starts a fresh orchestrator from the epic file, archived gate log and `state.artifactDir`.
+Do not resume the previous PR's orchestrator: it re-reads its whole context.
+A forced mid-gate hand-back writes a `handoffs` entry with gate and stage in `notes`.
+The fresh orchestrator resumes that cycle with normal resume reconcile; keep loop counts and caps.
+
+Overlay `epic.stallMinutes` defaults to 60; copy it to the epic file's `stallMinutes` at G1.
+Outside an epic use overlay `env.stallMinutes`, default 60.
+Watch the active gate log mtime; idle longer than `stallMinutes` → check markers before waiting again.
+Check agent completion notices, `implStatus`, worktree git state and PIDs; report findings to the user.
+The watchdog never kills an agent or clears a gate by itself.
 
 ## Entry triage — does this request need a cycle?
 
@@ -323,6 +344,7 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
    With `env.heavyLock` / `maxConcurrentHeavy` set, tag heavy work (full suite, release build, device QA) and
    queue one-shot jobs under the lock (long-lived ones go by headroom), and paste the lock path, slots, wait bound and the overlay's worker caps into
    every agent prompt that may run it — subagents do not inherit the rule; see that doc.
+   At PREFLIGHT write `state.artifactDir` using the default or accepted override (§state-file.md — Shape).
 4. **Classify change nature**: map changed paths via overlay `changeNature` (overlapping globs →
    most-specific wins; docs/i18n-only diffs prefer the docs rule) and print the resolved routing so it is
    auditable. Not one-shot: a later stage finding the change touches a stack the diff missed —
@@ -459,8 +481,8 @@ release valve, §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking) — and
 | G9 | 0 new defects in integration/E2E vs `state.baseline` (ignoring `unrunnableHere`; `flaky` not exempt; under `ci-status-only` every defect blocks unless its suite is in `run.rechecked`); seams reproduced; ITs that **can** run here actually ran; release-artifact smoke when `appliesTo` is touched (§sc-qa Release-artifact smoke); write-blocked flows as sole criterion coverage → `degrade`; flagged OFF==base required: difference → `fail`, cannot run → `degrade` (§sc-qa) | → sc-implement, red-gate protocol |
 | G10 | docs matching the change exist + cross-artifact check `clear` or `n/a` (§`${CLAUDE_PLUGIN_ROOT}/docs/cross-artifact-check.md`) | writer (a hit outside the docs globs → sc-implement) |
 | G11 | every claim mapped 1:1 to a test/build/QA log or qualifying `deferred-until-flag-on` ledger item; a UI nature's looks → `state.visualCheck`: appearance only; not stale; `ownerPresent` true (owner-confirmed on a profile; otherwise the pre-merge manual gate), except: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact; profile, staleness and restore rules still apply. required sources missing → `undetermined`, never `pass` (§Route plan) | rework |
-| G12 | build+test+review+QA passed, and every matched overlay `releaseChecklist` item ran green or (`manual`) is on the pre-merge manual gate — a `degrade` G9 / `checklist` G5, G6 or G7b counts **only** when its deferred check is a qualifying flag-on ledger item recorded in the ledger in this PR's diff (`deferred-until-flag-on`), or its item is on the pre-merge manual gate with its reason (required for every other deferral, including a `deferred` release smoke), and an `"n/a: <reason>"` gate counts with its reason carried to the PR body (not a whole-stage G2/G3, G4 or G9 `n/a` whose route entry is `run`, unless it is a config `n/a`); sibling guards re-checked at G12 (§Stage 0.9); sibling guards also re-checked right before merge and on a resume continuing at or before merge; **branch merges cleanly into** overlay `vcs.defaultBase` (merge-tree probe + host `mergeable`); PR body's **Gate summary** matches a fresh render from state + log, re-checked right before merge; the merge then waits for every pre-merge manual-gate item `passed` or `waived` on the current tree, and a failed item fails the gate it came from, under that gate's loop cap (§sc-ship); on a design-only route the whole condition is replaced by the document sign-off accepted in the user's words (§`${CLAUDE_PLUGIN_ROOT}/docs/design-only-route.md`); flip PR clears every ledger item: evidenced `passed` or user-only `waived`; any `open` fails (§sc-ship) | merge base + resolve, re-verify |
-| G13 | merged branch deleted (local + remote); feature worktree removed if created (**linked dep stores unlinked first**, never deleted through); cycle state file deleted; gate log archived, not deleted; base synced; on a design-only route a kept docs branch is not deleted and a worktree holding uncommitted sign-off docs is not removed | — |
+| G12 | build+test+review+QA passed, and every matched overlay `releaseChecklist` item ran green or (`manual`) is on the pre-merge manual gate — a `degrade` G9 / `checklist` G5, G6 or G7b counts **only** when its deferred check is a qualifying flag-on ledger item recorded in the ledger in this PR's diff (`deferred-until-flag-on`), or its item is on the pre-merge manual gate with its reason (required for every other deferral, including a `deferred` release smoke), and an `"n/a: <reason>"` gate counts with its reason carried to the PR body (not a whole-stage G2/G3, G4 or G9 `n/a` whose route entry is `run`, unless it is a config `n/a`); sibling guards re-checked at G12 (§Stage 0.9); sibling guards also re-checked right before merge and on a resume continuing at or before merge; **branch merges cleanly into** overlay `vcs.defaultBase` (merge-tree probe + host `mergeable`); PR body's **Gate summary** matches a fresh render from state + log, re-checked right before merge; the merge then waits for every pre-merge manual-gate item `passed` or `waived` on the current tree, and a failed item fails the gate it came from, under that gate's loop cap (§sc-ship); on a design-only route the whole condition is replaced by the document sign-off accepted in the user's words (§`${CLAUDE_PLUGIN_ROOT}/docs/design-only-route.md`); flip PR clears every ledger item: evidenced `passed` or user-only `waived`; any `open` fails (§sc-ship); Epic: Every carry targeting this PR must be `fixed` with evidence in this diff, `retargeted` to a later plan item with a reason, or `filed` with an issue link; any still `open` fails G12. Failure wins. At the final plan item's G12 no carry may remain `open` or target a later item; each must be fixed or filed. Retarget only to a later plan item whose status is `planned` or `active`; never `dropped` or `merged`. Before dropping a plan item, resolve every carry targeting it: fix, retarget to an eligible item, or file. The final plan item is the last item not `dropped`. | merge base + resolve, re-verify |
+| G13 | merged branch deleted (local + remote); feature worktree removed if created (**linked dep stores unlinked first**, never deleted through); cycle state file deleted; gate log archived, not deleted; base synced; on a design-only route a kept docs branch is not deleted and a worktree holding uncommitted sign-off docs is not removed; epic first: append handoff with archive destination, artifactDir + ≤10 lines of notes, mark merged, advance current; only then archive/remove worktrees/delete state, then stop | — |
 
 **Red-gate protocol** — every build-fixer or debugger the "On failure" column sends reproduces first, then
 tests one evidenced hypothesis per minimal change and records each in `state.debug`; fix rounds count

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.38 — Epic cycles and durable artifacts (#127)
+
+- **Why.** Multi-PR goals need binding decisions, explicit carries and fresh orchestrators (#127).
+  Design docs and critic rounds need to survive scratch cleanup and host reboots.
+- **Rules.** User-confirmed multi-PR plans start an epic; each PR reconciles carries at G12 and hands off
+  at G13. Decisions bind later PRs; plan changes need user confirmation. The stall watchdog checks
+  markers and reports without killing agents or clearing gates. Overlay adds `epic`, `env.artifactDir`
+  and `env.stallMinutes`; state adds `artifactDir` and `epic`, absent on cycles started before 0.3.38.
+  Resume clears gates whose artifact evidence vanished and parks on a missing epic file.
+  `/status` prints the epic, open carries, stall age and artifact directory.
+- **Tests.** `check_b4_rules` pins limiting clauses, schema contracts, state shape/paragraphs and gate rows;
+  B4 selftest mutations remove each required clause and change schema constraints one at a time.
+
+
 ## 0.3.37 — Flag-aware QA, asynchronous owner decisions and token budget (#128 #129 #130)
 
 - **Why.** Flagged work needs OFF-path proof and a durable flag-on ledger (#128); absent owners need

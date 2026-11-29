@@ -117,6 +117,14 @@ profile, staleness and restore rules still apply.
   that capability. When the adapter is `manual` or not `ok`, print the PR body and the exact steps for the
   user to open by hand and report the PR as not opened. `rest` only if the user consented at G1 (never print
   or log the token). Do not write a REST client the user has not agreed to.
+- **Epic carries:** read the epic file and reconcile carries before passing G12 and again before merge.
+  Every carry targeting this PR must be `fixed` with evidence in this diff, `retargeted` to a later plan item
+  with a reason, or `filed` with an issue link; any still `open` fails G12. Failure wins.
+  At the final plan item's G12 no carry may remain `open` or target a later item; each must be fixed or filed.
+  Retarget only to a later plan item whose status is `planned` or `active`; never `dropped` or `merged`.
+  Before dropping a plan item, resolve every carry targeting it: fix, retarget to an eligible item, or file.
+  The final plan item is the last item not `dropped`.
+
 - **Never stage generated/CI-built artifacts** listed in overlay `commit.excludePaths` (e.g. a bundle
   output dir a QA step built locally); the kit defaults `**/failures/**` and `**/__diff_output__/**` are
   unioned with it. Auto-revert / don't-stage them before committing (`git checkout --
@@ -404,6 +412,13 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   or `merge: standing, <scope>, granted <at>`), re-rendered with the summary.
 
 ## Cleanup (G13)
+- **First G13 step, after confirmed merge:** persist the epic handoff before any destructive cleanup.
+  In an epic, write to `state.epic.file` before state can be removed.
+  Append a `handoffs` entry with archive path, `artifactDir: state.artifactDir` and ≤10 lines of notes.
+  Set the plan item `merged` and advance `current` to the next non-dropped item (null when none remains).
+  Only then archive the log, remove worktrees or branches, and delete state. Stop after cleanup.
+  `state.artifactDir` and the epic dir must be outside the feature worktree and every per-stack worktree.
+  In the main checkout both must be git-ignored (`git check-ignore -q`); else refuse and use the default.
 - **Teardown starts only after a host-confirmed merge — a merge attempt is not a merge.** After the merge
   call, read the PR back and require `merged` with a merge commit sha; a rejected call (a sibling PR's
   conflict, a failed check) or an unknown result means no teardown step runs — none of
@@ -415,8 +430,9 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   not this cycle's feature worktree and is not yours to prune, and `git worktree prune` is repo-scoped.
   Reaching G13 with a `running` job means G8 was set while a review was still reading: stop and resolve it,
   don't tear down around it.
-- **Emit the cost readout first — before anything in this section deletes anything**
-  (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Cost readout). Print, and write to an artifact dir **outside the worktree**, one row per stage: **resolved
+- **Emit the cost readout after the epic handoff — before anything here deletes anything**
+  (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Cost readout).
+  Print, and write to `state.artifactDir`, one row per stage: **resolved
   tier, model, effort** and whatever usage the host actually exposed (tokens/cost/wall-clock), plus the run
   total and which risk-gated upgrades fired (`telemetry.upgrades`), plus one line per
   `telemetry.implStatus` entry (round, brief, status, reason, route) so stalls and re-dispatches are seen,
@@ -431,8 +447,12 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   does. A readout emitted after either one reports nothing.
 - **Archive the gate log before the worktree removal**, by the procedure in
   §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log (Lifetime); G13's final row goes to the archive,
-  not to state. A failed move is a warning: print the log's last rows into this run's readout rather than
-  lose them.
+  not to state.
+  In an epic, if archiving fails, copy the complete gate log into `state.artifactDir`.
+  Keep this recovery copy durable, outside every removable worktree.
+  Update the just-written `handoffs` entry's `log` to the recovery copy's actual path.
+  Verify that file exists before removing the worktree; if recovery fails, stop teardown.
+  Outside an epic, a failed move is a warning: print the log's last rows into this run's readout.
 - Once merged: delete the branch **local + remote** (constitution #9); never delete protected branches.
   The remote delete is idempotent — already gone is not an error (the host may auto-delete on merge; a
   404/422 there is success, not a failure to report).
@@ -476,6 +496,7 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   created), the gate log archived, and the base synced, set `gates.G13 = pass` in state — the run's terminal gate. Cleanup is
   best-effort: a locked
   worktree/directory is a **warning, not a blocker**, so record the warning and still mark G13 `pass`.
+
 - **Then offer `sc-retro`** — one line, opt-in: it diagnoses this cycle from the archived log, the cost
   readout and the transcript. It is never a gate, so G13 does not wait for it.
 

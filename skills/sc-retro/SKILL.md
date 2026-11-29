@@ -26,12 +26,16 @@ retro that finds nothing is a valid result.
 
 | Input | Where | Note |
 |---|---|---|
-| Gate log | live `<state dir>/<branch-slug>.log.md`, or the main checkout's archive (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Lifetime, archive and git) | always the backbone |
+| Gate log | live `<state dir>/<branch-slug>.log.md`, or the main checkout's archive (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Lifetime, archive and git), or the epic handoff's `log` (`handoffs[].log` in the epic file, including a recovery copy in `artifactDir`) | always the backbone; check sources in this order |
 | State file | `<state dir>/<branch-slug>.json` | survives a failed or parked end; G13 and a cancel delete it |
-| Cost readout | the file sc-ship wrote outside the worktree before teardown (§sc-ship Cleanup) | no fixed path: not found → cost is `unavailable` |
+| Cost readout | `state.artifactDir` or epic handoff's `artifactDir` | lookup below |
 | PR body | its **Gate summary** table (`gh pr view <n> --json body`) | the committed record after G13 |
 | Kit version | newest `CHANGELOG.md` heading of the installed kit | stamps every finding |
 | Host transcript | per host, §`${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md` (host transcript row) | include subagent transcripts |
+
+Read the cost readout from `state.artifactDir` (§sc-ship Cleanup).
+When state is gone, read it from the epic handoff's `artifactDir`.
+Report the cost readout as `unavailable` only when neither path holds it.
 
 **Locate the transcript by session id first.** On Claude Code, search every project dir —
 `ls ~/.claude/projects/*/<session-id>.jsonl` — because the cwd slug can differ from today's after a
@@ -116,6 +120,7 @@ findings, issue drafts. **Project-specific findings are listed separately and ne
 issues** — they are the overlay's or the project's to fix.
 
 <!-- retro-report-location -->
+The report intentionally uses a location outside the artifact-dir rule because it outlives the cycle.
 **Where and what the report holds.** Name it `<slug>-<date>.retro.md` (`<slug>` the branch slug, `<date>`
 UTC `YYYY-MM-DD`; add `-2`, `-3` rather than overwrite). After G13 it goes beside the archived gate log; on a
 failed or cancelled end, to the main checkout's `<state dir>/archive/`. Before writing, run

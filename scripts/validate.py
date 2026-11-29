@@ -1510,7 +1510,7 @@ VISUAL_BLOCK_TOKENS = {
         "backs appearance claims only",
         "Behaviour claims (state, data, navigation) still need a test or a QA log",
         "**`live (owner-confirmed)`**", "**`review-only (agent-captured)`**", "Pre-merge manual gate",
-        "unattended", "never inside the repo", "slugified profile name", "its `tree` equals the final tree",
+        "unattended", "`state.artifactDir`", "slugified profile name", "its `tree` equals the final tree",
         "`git diff <tree>..HEAD`", "only when the project declares a harness", "not their behaviour",
         "finds the recorded owner words as a user turn in its own conversation",
         "downgraded to `agent-captured`", "`visualCheck.sharedPaths`"),
@@ -1675,7 +1675,7 @@ RETRO_SECTION_TOKENS = {
     "Inputs": ("run on state + log only and say so", "runtime-adapters.md",
                "`ls ~/.claude/projects/*/<session-id>.jsonl`", "by session id first",
                "using counts only", "never extracted text from a candidate",
-               "not found → cost is `unavailable`", "grep -n -o"),
+               "Report the cost readout as `unavailable` only when neither path holds it.", "grep -n -o"),
     "Dimensions": ("**Loops & re-reviews**", "**Review effectiveness**", "**Stage / route fit**",
                    "**Cost / time**", "**User friction**", "heavy-work.md", "never an estimate",
                    "the content and approval rules above"),
@@ -3340,6 +3340,163 @@ def check_b3_rules(root: Path, f: Findings) -> None:
         f.error(shown(OVERLAY_SCHEMA), "B3 schema budget members must be optional")
 
 
+# 0.3.38 (#127): epic cycles and durable artifacts.
+B4_TOKENS = (
+    ('skills/sc-retro/SKILL.md', '| Gate log |', "| Gate log | live `<state dir>/<branch-slug>.log.md`, or the main checkout's archive (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Lifetime, archive and git), or the epic handoff's `log` (`handoffs[].log` in the epic file, including a recovery copy in `artifactDir`) | always the backbone; check sources in this order |"),
+    ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', 'In an epic, if archiving fails, copy the complete gate log into `state.artifactDir`.'),
+    ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', 'Keep this recovery copy durable, outside every removable worktree.'),
+    ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', "Update the just-written `handoffs` entry's `log` to the recovery copy's actual path."),
+    ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', 'Verify that file exists before removing the worktree; if recovery fails, stop teardown.'),
+    ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', "Outside an epic, a failed move is a warning: print the log's last rows into this run's readout."),
+    ('skills/sc-retro/SKILL.md', 'Inputs', 'Read the cost readout from `state.artifactDir` (§sc-ship Cleanup).'),
+    ('skills/sc-retro/SKILL.md', 'Inputs', "When state is gone, read it from the epic handoff's `artifactDir`."),
+    ('skills/sc-retro/SKILL.md', 'Inputs', 'Report the cost readout as `unavailable` only when neither path holds it.'),
+    ('skills/sc-retro/SKILL.md', 'Report', 'The report intentionally uses a location outside the artifact-dir rule because it outlives the cycle.'),
+    ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', '- **First G13 step, after confirmed merge:** persist the epic handoff before any destructive cleanup.'),
+    ('docs/state-file.md', 'Shape', '"artifactDir": "<durable artifact dir>",'),
+    ('docs/state-file.md', 'Shape', '"epic": { "file": "<epic dir>/epic.json", "pr": "P1" },'),
+    ('docs/state-file.md', '', '`artifactDir` (written by PREFLIGHT; read by every stage and resume) is `state.artifactDir`.'),
+    ('docs/state-file.md', '', 'Default `${XDG_CACHE_HOME:-~/.cache}/ship-cycle/<branch-slug>/`; outside every checkout and scratchpad.'),
+    ('docs/state-file.md', '', 'Overlay `env.artifactDir` overrides it with a path template containing `<branch-slug>`.'),
+    ('docs/state-file.md', '', '`state.artifactDir` and the epic dir must be outside the feature worktree and every per-stack worktree. In the main checkout both must be git-ignored (`git check-ignore -q`); else refuse and use the default.'),
+    ('docs/state-file.md', '', 'Absent on a cycle started before 0.3.38. Rules: §ship-cycle — State-file handoff.'),
+    ('docs/state-file.md', '', '`epic` (written by sc-brainstorm at G1; read by every epic stage and resume) is `state.epic: { file, pr }`.'),
+    ('docs/state-file.md', '', "`state.epic.file` is the epic JSON path; `state.epic.pr` is this cycle's plan id, `P<n>`."),
+    ('docs/state-file.md', '', 'Absent on a cycle started before 0.3.38. Rules: §ship-cycle — Epic coordination.'),
+    ('docs/state-file.md', '', 'The file is `<epic dir>/epic.json`; overlay `epic.dir` overrides the default epic directory:'),
+    ('docs/state-file.md', '', '`${XDG_CACHE_HOME:-~/.cache}/ship-cycle/epic-<slug>/`, outside every checkout and session scratchpad.'),
+    ('docs/state-file.md', '', '`state.artifactDir` and the epic dir must be outside the feature worktree and every per-stack worktree. In the main checkout both must be git-ignored (`git check-ignore -q`); else refuse and use the default.'),
+    ('docs/state-file.md', '', 'The G1 writer creates it on confirmation; each PR reads it, and sc-ship updates carries and handoffs.'),
+    ('docs/state-file.md', '', '{ "goal": "<epic goal>",'),
+    ('docs/state-file.md', '', '"plan": [{ "id": "P1", "title": "...", "status": "active", "branch": "...", "pr": "...",'),
+    ('docs/state-file.md', '', '"dependsOn": [] }],'),
+    ('docs/state-file.md', '', '"current": "P1",'),
+    ('docs/state-file.md', '', '"decisions": [{ "id": "E1", "text": "...", "by": "...", "at": "<iso>" }],'),
+    ('docs/state-file.md', '', '"carries": [{ "id": "K1", "from": "P1", "finding": "...", "target": "P2", "status": "open",'),
+    ('docs/state-file.md', '', '"evidence": "..." }],'),
+    ('docs/state-file.md', '', '"handoffs": [{ "from": "P1", "at": "<iso>", "log": "<archived gate log>", "artifactDir": "<path>", "notes": "..." }],'),
+    ('docs/state-file.md', '', '"stallMinutes": 60 }'),
+    ('docs/state-file.md', '', 'Plan status is `planned` | `active` | `merged` | `dropped`; `dependsOn` is an array of plan ids.'),
+    ('docs/state-file.md', '', 'Carry target is `P<n>` | `issue:<n>` | null; status is `open` | `fixed` | `retargeted` | `filed`.'),
+    ('docs/state-file.md', '', 'Ids (`P<n>`, `E<n>`, `K<n>`) are unique and never reused; plan items and carries are never deleted.'),
+    ('docs/state-file.md', '', 'Change their status instead. `current` names the current plan item.'),
+    ('docs/state-file.md', '', 'Decisions bind later PRs: each later G1 lists them.'),
+    ('docs/state-file.md', '', "Contradicting a decision needs the user's words and a new `E<n>` whose text supersedes it."),
+    ('docs/state-file.md', '', 'Plan edits (split, add, drop) need user confirmation, an active cycle `route` row and a new `decisions` entry. Retarget only to a later plan item whose status is `planned` or `active`; never `dropped` or `merged`. Before dropping a plan item, resolve every carry targeting it: fix, retarget to an eligible item, or file. The final plan item is the last item not `dropped`.'),
+    ('skills/ship-cycle/SKILL.md', 'Epic coordination', 'An epic runs a goal as serial cycles, one PR each; without `state.epic`, single-PR behaviour is unchanged.'),
+    ('skills/ship-cycle/SKILL.md', 'Epic coordination', "The coordinator only spawns orchestrators, relays owner questions and merges via the route's host adapter."),
+    ('skills/ship-cycle/SKILL.md', 'Epic coordination', 'It does not carry cycle state in its own context.'),
+    ('skills/ship-cycle/SKILL.md', 'Epic coordination', 'The next PR starts a fresh orchestrator from the epic file, archived gate log and `state.artifactDir`.'),
+    ('skills/ship-cycle/SKILL.md', 'Epic coordination', "Do not resume the previous PR's orchestrator: it re-reads its whole context."),
+    ('skills/ship-cycle/SKILL.md', 'Epic coordination', 'A forced mid-gate hand-back writes a `handoffs` entry with gate and stage in `notes`.'),
+    ('skills/ship-cycle/SKILL.md', 'Epic coordination', 'The fresh orchestrator resumes that cycle with normal resume reconcile; keep loop counts and caps.'),
+    ('skills/ship-cycle/SKILL.md', 'Epic coordination', "Overlay `epic.stallMinutes` defaults to 60; copy it to the epic file's `stallMinutes` at G1."),
+    ('skills/ship-cycle/SKILL.md', 'Epic coordination', 'Outside an epic use overlay `env.stallMinutes`, default 60.'),
+    ('skills/ship-cycle/SKILL.md', 'Epic coordination', 'Watch the active gate log mtime; idle longer than `stallMinutes` → check markers before waiting again.'),
+    ('skills/ship-cycle/SKILL.md', 'Epic coordination', 'Check agent completion notices, `implStatus`, worktree git state and PIDs; report findings to the user.'),
+    ('skills/ship-cycle/SKILL.md', 'Epic coordination', 'The watchdog never kills an agent or clears a gate by itself.'),
+    ('skills/ship-cycle/SKILL.md', 'State-file handoff', 'Every stage reads `state.artifactDir` and stores its artifacts there; resume reads the same path.'),
+    ('skills/ship-cycle/SKILL.md', 'State-file handoff', 'Keep design docs and critic rounds there across host reboots and scratch cleanup.'),
+    ('skills/ship-cycle/SKILL.md', 'Stage 0 — PREFLIGHT', 'At PREFLIGHT write `state.artifactDir` using the default or accepted override (§state-file.md — Shape).'),
+    ('skills/sc-brainstorm/SKILL.md', 'Do', 'An epic starts at G1 only when the user confirms a proposed plan with more than one PR.'),
+    ('skills/sc-brainstorm/SKILL.md', 'Do', "sc-brainstorm proposes the PR plan; the user's confirmation is the only trigger."),
+    ('skills/sc-brainstorm/SKILL.md', 'Do', 'Create the epic file and `state.epic` link (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Epic file).'),
+    ('skills/sc-brainstorm/SKILL.md', 'Do', 'Later G1 lists binding decisions; contradictions need user words and a superseding `E<n>`.'),
+    ('skills/sc-ship/SKILL.md', 'PR (G12)', '- **Epic carries:** read the epic file and reconcile carries before passing G12 and again before merge.'),
+    ('skills/sc-ship/SKILL.md', 'PR (G12)', 'Every carry targeting this PR must be `fixed` with evidence in this diff, `retargeted` to a later plan item'),
+    ('skills/sc-ship/SKILL.md', 'PR (G12)', 'with a reason, or `filed` with an issue link; any still `open` fails G12. Failure wins.'),
+    ('skills/sc-ship/SKILL.md', 'PR (G12)', "At the final plan item's G12 no carry may remain `open` or target a later item; each must be fixed or filed. Retarget only to a later plan item whose status is `planned` or `active`; never `dropped` or `merged`. Before dropping a plan item, resolve every carry targeting it: fix, retarget to an eligible item, or file. The final plan item is the last item not `dropped`."),
+    ('skills/ship-cycle/SKILL.md', 'Epic coordination', 'In an epic, deliberately unfixed findings (G8 Low, QA, deferred design points) become carries with targets.'),
+    ('skills/ship-cycle/SKILL.md', 'Epic coordination', 'Carries never replace §core 5 issue filing for out-of-scope defects; those still get issues.'),
+    ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', 'Append a `handoffs` entry with archive path, `artifactDir: state.artifactDir` and ≤10 lines of notes.'),
+    ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', 'Set the plan item `merged` and advance `current` to the next non-dropped item (null when none remains).'),
+    ('skills/sc-qa/SKILL.md', 'Do', '- Save QA logs in `state.artifactDir`; in an epic, deliberately deferred observations become carries.'),
+    ('docs/visual-check.md', 'Live visual loop', 'Read `state.artifactDir`; save profile screenshots and labelled variants there.'),
+    ('commands/status.md', '', '- From `state.epic.file`: `Epic: <goal> · P<k>/<n> · carries open N · stall <minutes since last log row>`'),
+    ('commands/status.md', '', 'or `none`; use the linked plan id and count open carries; report a missing epic file.'),
+    ('commands/status.md', '', '- **Artifact dir** from `state.artifactDir`: `Artifact dir: <path>` (or `missing`).'),
+    ('docs/state-file.md', 'Resume reconcile', '| absent `state.artifactDir` (before 0.3.38) | unknown artifact directory | record the directory stages actually used if found; else report |'),
+    ('docs/state-file.md', 'Resume reconcile', '| `state.epic.file` missing on disk | missing epic file | report and park; never recreate silently |'),
+    ('skills/ship-cycle/SKILL.md', '| G12 |', "Every carry targeting this PR must be `fixed` with evidence in this diff, `retargeted` to a later plan item with a reason, or `filed` with an issue link; any still `open` fails G12. Failure wins. At the final plan item's G12 no carry may remain `open` or target a later item; each must be fixed or filed. Retarget only to a later plan item whose status is `planned` or `active`; never `dropped` or `merged`. Before dropping a plan item, resolve every carry targeting it: fix, retarget to an eligible item, or file. The final plan item is the last item not `dropped`."),
+    ('skills/ship-cycle/SKILL.md', '| G13 |', 'epic first: append handoff with archive destination, artifactDir + ≤10 lines of notes, mark merged, advance current; only then archive/remove worktrees/delete state, then stop'),
+    ('docs/state-file.md', 'Resume reconcile', '| populated `state.artifactDir` whose directory is missing on disk | missing artifacts | report and clear every gate whose evidence lives there regardless of recorded value (`pass`, `degrade`, `checklist`, `n/a` with evidence); clearing wins |'),
+    ('docs/visual-check.md', '', '`state.artifactDir` using a slugified profile name.'),
+    ('skills/sc-ship/SKILL.md', '', '`state.artifactDir` and the epic dir must be outside the feature worktree and every per-stack worktree.'),
+    ('skills/sc-ship/SKILL.md', '', 'In the main checkout both must be git-ignored (`git check-ignore -q`); else refuse and use the default.'),
+    ('skills/sc-review/SKILL.md', '', '`state.artifactDir` and the epic dir must be outside the feature worktree and every per-stack worktree.'),
+    ('skills/sc-review/SKILL.md', '', 'In the main checkout both must be git-ignored (`git check-ignore -q`); else refuse and use the default.'),
+    ('docs/model-routing.md', '', '`state.artifactDir` and the epic dir must be outside the feature worktree and every per-stack worktree.'),
+    ('docs/model-routing.md', '', 'In the main checkout both must be git-ignored (`git check-ignore -q`); else refuse and use the default.'),
+    ('skills/sc-ship/SKILL.md', '', 'Retarget only to a later plan item whose status is `planned` or `active`; never `dropped` or `merged`.'),
+    ('skills/sc-ship/SKILL.md', '', 'Before dropping a plan item, resolve every carry targeting it: fix, retarget to an eligible item, or file.'),
+    ('skills/sc-ship/SKILL.md', '', 'The final plan item is the last item not `dropped`.'),
+    ('skills/ship-cycle/SKILL.md', '', 'Retarget only to a later plan item whose status is `planned` or `active`; never `dropped` or `merged`.'),
+    ('skills/ship-cycle/SKILL.md', '', 'Before dropping a plan item, resolve every carry targeting it: fix, retarget to an eligible item, or file.'),
+    ('skills/ship-cycle/SKILL.md', '', 'The final plan item is the last item not `dropped`.'),
+    ('docs/state-file.md', '', 'Retarget only to a later plan item whose status is `planned` or `active`; never `dropped` or `merged`.'),
+    ('docs/state-file.md', '', 'Before dropping a plan item, resolve every carry targeting it: fix, retarget to an eligible item, or file.'),
+    ('docs/state-file.md', '', 'The final plan item is the last item not `dropped`.'),
+    ('docs/state-file.md', '', '"artifactDir": "<path>", "notes": "..." }],'),
+    ('skills/sc-ship/SKILL.md', '', 'Only then archive the log, remove worktrees or branches, and delete state. Stop after cleanup.'),
+    ('skills/sc-review/SKILL.md', '', 'Write the snapshot **and** the eventual `resultPath` to `state.artifactDir`.'),
+    ('skills/sc-ship/SKILL.md', '', 'Print, and write to `state.artifactDir`, one row per stage:'),
+    ('docs/model-routing.md', '', 'and writes it to `state.artifactDir`.'),
+    ('docs/ship-cycle.config.schema.json', '', 'writes to state.artifactDir under a slugified profile name.'),
+    ('docs/state-file.md', '', 'capture paths in `state.artifactDir`'),
+    ('docs/ship-cycle.config.schema.json', '', 'state.artifactDir and the epic dir must be outside the feature worktree and every per-stack worktree. In the main checkout both must be git-ignored (git check-ignore -q); else refuse and use the default.'),
+)
+B4_SCHEMA = (
+    (['env', 'type'], 'object'),
+    (['epic', 'type'], 'object'),
+    (['epic', 'additionalProperties'], False),
+    (['epic', 'properties', 'dir', 'type'], 'string'),
+    (['epic', 'properties', 'stallMinutes', 'type'], 'integer'),
+    (['epic', 'properties', 'stallMinutes', 'default'], 60),
+    (['env', 'properties', 'artifactDir', 'type'], 'string'),
+    (['env', 'properties', 'stallMinutes', 'type'], 'integer'),
+    (['env', 'properties', 'stallMinutes', 'default'], 60),
+    (['env', 'additionalProperties'], False),
+)
+
+def check_b4_rules(root: Path, f: Findings) -> None:
+    for file, section, token in B4_TOKENS:
+        if not (root / file).is_file():
+            f.error(file, "missing")
+            continue
+        text = read(root / file)
+        if section.startswith("|"):
+            text = next((line for line in text.splitlines() if line.startswith(section)), "")
+        elif section:
+            text = _section(text, section)
+        if token not in _flat(text):
+            f.error(file, f"missing B4 rule {token!r}")
+    cleanup = _section(read(root / "skills/sc-ship/SKILL.md"), "Cleanup (G13)").strip()
+    if not cleanup.split("\n", 1)[-1].lstrip().startswith('- **First G13 step, after confirmed merge:** persist the epic handoff before any destructive cleanup.'):
+        f.error("skills/sc-ship/SKILL.md", "B4 G13 handoff ordering")
+    steps = (
+        '- **First G13 step, after confirmed merge:** persist the epic handoff before any destructive cleanup.',
+        'Append a `handoffs` entry with archive path, `artifactDir: state.artifactDir` and ≤10 lines of notes.',
+        'Set the plan item `merged` and advance `current` to the next non-dropped item (null when none remains).',
+        'Only then archive the log, remove worktrees or branches, and delete state. Stop after cleanup.',
+        '- **Teardown starts',
+    )
+    positions = [cleanup.find(step) for step in steps]
+    if -1 in positions or positions != sorted(positions):
+        f.error("skills/sc-ship/SKILL.md", "B4 G13 handoff ordering")
+    schema = load_json(root, OVERLAY_SCHEMA, f) or {}
+    for path, expected in B4_SCHEMA:
+        node = schema.get("properties", {})
+        for key in path:
+            node = node.get(key) if isinstance(node, dict) else None
+        if node != expected or type(node) is not type(expected):
+            f.error(shown(OVERLAY_SCHEMA), f"B4 schema {'.'.join(path)}")
+    for key in ("epic", "env"):
+        if schema.get("properties", {}).get(key, {}).get("required", []):
+            f.error(shown(OVERLAY_SCHEMA), f"B4 schema {key} members must be optional")
+    if "epic" in schema.get("required", []):
+        f.error(shown(OVERLAY_SCHEMA), "B4 schema epic must be optional")
+
+
 def main(argv: list[str]) -> int:
     root = Path(argv[1]).resolve() if len(argv) > 1 else Path(__file__).resolve().parent.parent
     f = Findings()
@@ -3380,6 +3537,7 @@ def main(argv: list[str]) -> int:
     check_b1_rules(root, f)
     check_b2_rules(root, f)
     check_b3_rules(root, f)
+    check_b4_rules(root, f)
 
     for w in f.warnings:
         print(f"warning  {w}")

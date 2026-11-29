@@ -34,6 +34,9 @@ Use the **All cycles** list to see co-located concurrent cycles (multiple branch
 Otherwise parse the JSON and print a compact, scannable status report:
 
 - **Goal** and **branch** (plus `worktreePath` if one was created).
+- From `state.epic.file`: `Epic: <goal> · P<k>/<n> · carries open N · stall <minutes since last log row>`
+  or `none`; use the linked plan id and count open carries; report a missing epic file.
+- **Artifact dir** from `state.artifactDir`: `Artifact dir: <path>` (or `missing`).
 - **Current stage** (`stage`) and its position in the pipeline:
   `sc-brainstorm → sc-design → sc-tdd → sc-implement → sc-review → sc-qa → sc-ship`.
 - **Parked**: when `stage` is `parked`, say so first — `parked.reason`, `parked.resumeStage` (its place
