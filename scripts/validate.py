@@ -899,6 +899,28 @@ ENTRY_TRIAGE_TOKENS = ("## Entry triage", "before PREFLIGHT", "**code change**",
                        "**Late entry.**", "`post-hoc`", "never adopted silently")
 
 
+WORK_PLANNING_TOKENS = {
+    Path("skills/ship-cycle/SKILL.md"): ("## Work planning", "before PREFLIGHT", "not a numeric cap",
+                                         "stated reason", "independent", "buys wall-clock",
+                                         "plan: <group> = <items> → <one PR|serial PRs|parallel> — <reason>",
+                                         "Re-plan", "not an epic"),
+    Path("docs/heavy-work.md"): ("## Parallel cycles and the heavy lock",
+                                 "Parallel cycles queued on the same lock or device save no wall-clock on those stages"),
+    Path("docs/model-routing.md"): ("## Fixed cost per cycle", "N ×"),
+}
+
+
+def check_work_planning(root: Path, f: Findings) -> None:
+    """#143: group cycle requests with reasons; parallelism must save wall-clock time."""
+    for rel, tokens in WORK_PLANNING_TOKENS.items():
+        path = root / rel
+        if path.is_file():
+            text = read(path)
+            for token in tokens:
+                if token not in text:
+                    f.error(shown(rel), f"Work planning does not state {token!r}")
+
+
 G13_MERGE_TOKENS = ("host-confirmed merge", "merge commit sha", "no teardown step runs",
                     "already gone is not an error")
 
@@ -3520,6 +3542,7 @@ def main(argv: list[str]) -> int:
     check_heavy_work(root, f)
     check_route_plan(root, f)
     check_entry_triage(root, f)
+    check_work_planning(root, f)
     check_host_adapter(root, f)
     check_g13_confirmed_merge(root, f)
     check_design_only(root, f)

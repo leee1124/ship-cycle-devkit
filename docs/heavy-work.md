@@ -100,6 +100,11 @@ exits 97 (not run); the orchestrator retries later within its bounded wait, or s
 session started**. No probe available: skip the check, advisory, and say
 so once.
 
+## Parallel cycles and the heavy lock
+
+Parallel cycles queued on the same lock or device save no wall-clock on those stages; they only add setup.
+Group requests before starting cycles; use §ship-cycle — Work planning to judge whether parallelism helps.
+
 ## Rules for the orchestrator
 
 1. **Tag** heavy work when planning each stage (full suite, release build, device/emulator QA) and queue it;

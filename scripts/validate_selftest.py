@@ -2364,6 +2364,28 @@ CASES = [
         "Cleanup (G13) does not state 'already gone is not an error'",
     ),
     (
+        "work planning (#143): loses the numeric-cap disclaimer",
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", "not a numeric cap", "a numeric cap"),
+        "Work planning does not state 'not a numeric cap'",
+    ),
+    (
+        "work planning (#143): parallelism need not save time",
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", "buys wall-clock", "adds concurrency"),
+        "Work planning does not state 'buys wall-clock'",
+    ),
+    (
+        "work planning (#143): new items bypass re-planning",
+        lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", "**Re-plan", "**Spawn"),
+        "Work planning does not state 'Re-plan'",
+    ),
+    (
+        "work planning (#143): loses the heavy-work cost paragraph",
+        lambda r: mutate(r / "docs" / "heavy-work.md",
+                         "Parallel cycles queued on the same lock or device save no wall-clock on those stages; they only add setup.",
+                         "Parallel cycles always save time."),
+        "Work planning does not state 'Parallel cycles queued on the same lock or device save no wall-clock on those stages'",
+    ),
+    (
         "entry triage (#107): a small code change may skip the cycle",
         lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", "not a reason to skip", "a reason to skip"),
         "Entry triage does not state 'not a reason to skip'",

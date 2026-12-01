@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.39 — Work planning across several requests (#143)
+
+- **Why.** One cycle per request repeats setup while heavy stages often queue on the same lock or device.
+- **Rules.** After triage, group cycle items by shared area, verification setup, size and risk before
+  PREFLIGHT. Show a reason per group: one PR, serial PRs or independent parallel work that saves time.
+  This is judgment, not a numeric cap; user overrides win. Re-plan new arrivals against running groups.
+  Serial PRs keep their own cycles and gates; planning creates no state or epic file.
+- **Tests.** `check_work_planning` pins planning clauses and both cost notes; four selftest mutations
+  remove the numeric-cap disclaimer, wall-clock test, re-planning and heavy-work cost paragraph.
+
+
 ## 0.3.38 — Epic cycles and durable artifacts (#127)
 
 - **Why.** Multi-PR goals need binding decisions, explicit carries and fresh orchestrators (#127).
