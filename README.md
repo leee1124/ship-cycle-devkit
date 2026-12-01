@@ -45,6 +45,7 @@ already started outside a cycle (stopped and restarted, or adopted with a `post-
 cheap, not exempt: Tier S and the route plan (confirmed at G1) drop the stages a change does not need.
 `SHIP_CYCLE_AUTOSTART=on` makes the plugin's prompt hook add that triage instruction to every prompt;
 unset, triage runs only when the skill is consulted.
+Work planning groups several requests before PREFLIGHT, with a reason per group; parallelize only to save time.
 
 ## Install
 

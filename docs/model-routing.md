@@ -94,6 +94,12 @@ does for models. Without an `effortMap`, effort levels are advisory only.
 **Root-cause analysis and triage are never dialed down** — they sit at `high` on a Tier S change as much as
 a Tier L one, because they are outcomes rather than ceremony.
 
+## Fixed cost per cycle
+
+N parallel cycles cost N × the fixed setup: handoff/rule reads, worktree + dependency install, full local
+suite, release build and device QA. They save time only on unserialized stages. Use §ship-cycle — Work
+planning to group requests by shared area and verification setup, with a reason for each group.
+
 ## Cost readout (post-run)
 
 Model routing is this kit's efficiency claim, and enforcement is not measurement: a per-stage tier that is
