@@ -12,6 +12,7 @@ For a diff changing a flag's default to ON, mark `state.flagFlip: "<flag>"` at G
 Show the flag's ledger and the G12 clearing requirement with the acceptance criteria.
 
 ## Do
+A Work planning plan line with serial PRs (§ship-cycle — Work planning) is not an epic plan: an epic needs one shared goal and the user's explicit confirmation of an epic plan.
 An epic starts at G1 only when the user confirms a proposed plan with more than one PR.
 sc-brainstorm proposes the PR plan; the user's confirmation is the only trigger.
 Create the epic file and `state.epic` link (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Epic file).

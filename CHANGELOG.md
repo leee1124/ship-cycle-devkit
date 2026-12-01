@@ -7,8 +7,8 @@
   PREFLIGHT. Show a reason per group: one PR, serial PRs or independent parallel work that saves time.
   This is judgment, not a numeric cap; user overrides win. Re-plan new arrivals against running groups.
   Serial PRs keep their own cycles and gates; planning creates no state or epic file.
-- **Tests.** `check_work_planning` pins planning clauses and both cost notes; four selftest mutations
-  remove the numeric-cap disclaimer, wall-clock test, re-planning and heavy-work cost paragraph.
+- **Tests.** `check_work_planning` pins planning clauses and both cost notes; twelve selftest mutations
+  cover planning bounds, section scoping, epic consent, per-PR cleanup and cost notes.
 
 
 ## 0.3.38 — Epic cycles and durable artifacts (#127)

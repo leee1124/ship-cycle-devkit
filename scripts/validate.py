@@ -903,7 +903,14 @@ WORK_PLANNING_TOKENS = {
     Path("skills/ship-cycle/SKILL.md"): ("## Work planning", "before PREFLIGHT", "not a numeric cap",
                                          "stated reason", "independent", "buys wall-clock",
                                          "plan: <group> = <items> → <one PR|serial PRs|parallel> — <reason>",
-                                         "Re-plan", "not an epic"),
+                                         "Re-plan", "not an epic",
+                                         "After Entry triage", "only over items triaged as cycles",
+                                         "before spawning or any PREFLIGHT",
+                                         "items share one goal and the user explicitly confirms an epic plan",
+                                         "past G1 needs that cycle's G1 re-plan",
+                                         "each PR still runs its own PREFLIGHT (own worktree) and its own G13 cleanup.",
+                                         "more than one cycle item is handed over, or a new cycle item arrives while planned groups are still running."),
+    Path("skills/sc-brainstorm/SKILL.md"): ("A Work planning plan line with serial PRs (§ship-cycle — Work planning) is not an epic plan: an epic needs one shared goal and the user's explicit confirmation of an epic plan.",),
     Path("docs/heavy-work.md"): ("## Parallel cycles and the heavy lock",
                                  "Parallel cycles queued on the same lock or device save no wall-clock on those stages"),
     Path("docs/model-routing.md"): ("## Fixed cost per cycle", "N ×"),
@@ -916,9 +923,15 @@ def check_work_planning(root: Path, f: Findings) -> None:
         path = root / rel
         if path.is_file():
             text = read(path)
+            prefix = "Work planning"
+            if rel == Path("skills/ship-cycle/SKILL.md"):
+                text = _section(text, "Work planning")
+            elif rel == Path("skills/sc-brainstorm/SKILL.md"):
+                text = _section(text, "Do")
+                prefix = "sc-brainstorm Work planning"
             for token in tokens:
                 if token not in text:
-                    f.error(shown(rel), f"Work planning does not state {token!r}")
+                    f.error(shown(rel), f"{prefix} does not state {token!r}")
 
 
 G13_MERGE_TOKENS = ("host-confirmed merge", "merge commit sha", "no teardown step runs",
