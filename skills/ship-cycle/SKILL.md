@@ -304,7 +304,8 @@ and risk. A high-risk item gets its own PR/review; split mixed-risk groups.
 - **One cycle / one PR:** same area or verification setup, each item small, similar risk.
 - **One orchestrator, serial PRs:** related items that must merge separately (different risk or reviewers).
   The one orchestrator pays the handoff/rule reads once and reuses any shared dependency cache the overlay supports;
-  each PR still runs its own PREFLIGHT (own worktree) and its own G13 cleanup.
+  each PR still runs its own PREFLIGHT and its own G13 cleanup;
+  worktree use follows PREFLIGHT's isolation rules.
 - **Separate, in parallel:** only when independent in files and rules AND parallelism buys wall-clock:
   critical paths are not all serialized on the same heavy lock or device. Design-only / read-only work
   is the usual good parallel candidate (§`${CLAUDE_PLUGIN_ROOT}/docs/heavy-work.md`).

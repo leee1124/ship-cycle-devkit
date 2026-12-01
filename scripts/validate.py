@@ -908,7 +908,7 @@ WORK_PLANNING_TOKENS = {
                                          "before spawning or any PREFLIGHT",
                                          "items share one goal and the user explicitly confirms an epic plan",
                                          "past G1 needs that cycle's G1 re-plan",
-                                         "each PR still runs its own PREFLIGHT (own worktree) and its own G13 cleanup.",
+                                         "each PR still runs its own PREFLIGHT and its own G13 cleanup;",
                                          "more than one cycle item is handed over, or a new cycle item arrives while planned groups are still running."),
     Path("skills/sc-brainstorm/SKILL.md"): ("A Work planning plan line with serial PRs (§ship-cycle — Work planning) is not an epic plan: an epic needs one shared goal and the user's explicit confirmation of an epic plan.",),
     Path("docs/heavy-work.md"): ("## Parallel cycles and the heavy lock",

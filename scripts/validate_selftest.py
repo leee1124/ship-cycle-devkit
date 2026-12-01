@@ -2401,9 +2401,9 @@ CASES = [
     (
         "work planning (#143): per-PR PREFLIGHT/G13",
         lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md",
-                         'each PR still runs its own PREFLIGHT (own worktree) and its own G13 cleanup.',
+                         'each PR still runs its own PREFLIGHT and its own G13 cleanup;',
                          'each PR may reuse setup.'),
-        "Work planning does not state 'each PR still runs its own PREFLIGHT (own worktree) and its own G13 cleanup.'",
+        "Work planning does not state 'each PR still runs its own PREFLIGHT and its own G13 cleanup;'",
     ),
     (
         "work planning (#143): section scoping",
