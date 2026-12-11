@@ -6244,7 +6244,7 @@ CASES += [
      f"field feedback rule does not state {old!r}")
     for issue, rel, old in [
         ("#154", "skills/sc-ship/SKILL.md", "Check tree identity before G12 (#154)"),
-        ("#152", "skills/sc-qa/SKILL.md", "Env-gated skips are `undetermined`, not pass (#152)"),
+        ("#152", "skills/sc-qa/SKILL.md", "Env-gated skips are a `degrade`, never a pass (#152)"),
         ("#152", "skills/sc-tdd/SKILL.md", "Integration tests mirror production (#152)"),
         ("#157", "skills/sc-tdd/SKILL.md", "the G4 state `red-skipped: <reason>` (#157)"),
         ("#150", "skills/sc-review/SKILL.md", "Confirmed-decision alignment (#150)"),
