@@ -207,8 +207,8 @@ cycle that released it (§Parking).
 
 ### Tree identity
 
-**Before G12 (#154):** commits made after G9 ran, including base-merge conflict resolutions, that touch UI or
-contract files outside the docs globs invalidate G9 even when the merge was clean; sc-ship checks this
+**Before G12 (#154):** any difference outside the docs globs after G9 ran (UI or contract files are typical), including
+base-merge conflict resolutions, invalidates G9 even when the merge was clean; sc-ship checks this
 mechanically before opening the PR and clears G9 so QA re-runs.
 
 Stage everything — tracked, modified and untracked, minus ignored files and this run's state — into a
