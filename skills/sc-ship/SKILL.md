@@ -114,12 +114,11 @@ profile, staleness and restore rules still apply.
   badly-timed write, and G8 should already have released the freeze; if it is still active, a review job is
   unresolved and you are shipping ahead of your own gate.
 - Atomic commits; open the PR against overlay `vcs.defaultBase`.
-- **Check tree identity before G12 (#154).** Compare the current tree identity with `gateTrees.G9`
-  (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Tree identity), and list the files changed by every commit
-  after the G9 run (`git diff --name-only <G9 commit>..HEAD`), including conflict resolutions from merging the
-  base. If any of them is a UI or contract file (screens, routes, language catalogs, API schemas or other
-  files the overlay `appliesTo` or a nature's UI/contract globs match) outside the docs globs, G9 is
-  invalidated: clear it and re-run sc-qa before G12 continues. A merge of the base is not exempt.
+- **Check tree identity before G12 (#154).** Recompute the tree identity
+  (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Tree identity) and compare it with `gateTrees.G9` outside
+  the docs globs. Any difference, including base-merge conflict resolutions (typically UI or contract files:
+  screens, routes, language catalogs, API schemas), invalidates G9: clear it and re-run sc-qa before G12
+  continues. A merge of the base is not exempt, and a clean-looking merge is checked the same way.
 - **Go through the code-host adapter** in `state.env.host` (§ship-cycle Stage 0.7) for the PR, the `mergeable`
   poll, the merge, the merge read-back and issue links; any `gh ...` command below is the `cli:gh` example of
   that capability. When the adapter is `manual` or not `ok`, print the PR body and the exact steps for the

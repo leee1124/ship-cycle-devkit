@@ -11,7 +11,7 @@
 //   * Nothing from the prompt, the repo or the environment is echoed: the output is a fixed ASCII string.
 //   * Silent (#145) when the turn did not start from a request the user typed - a task notification, a
 //     subagent handback, a cross-session message - or when a non-terminal cycle state file exists for the
-//     current branch. Only small local reads (stdin, HEAD, the state file); no network, no child process.
+//     current branch (this checkout only: a cycle whose state lives in another worktree is not seen). Only small local reads (stdin, HEAD, the state file); no network, no child process.
 // Cost: registered for every plugin user, so node starts on each prompt even when disabled (~50-100 ms).
 // Usage:  node prompt-triage.cjs [--host claude|codex]
 //   claude (default): JSON {hookSpecificOutput:{hookEventName:"UserPromptSubmit",additionalContext}}
@@ -42,10 +42,13 @@ const TRIAGE_TEXT =
 
 const STDIN_WAIT_MS = 300;
 const MAX_STDIN = 256 * 1024;
-// Same stage vocabulary as session-start.cjs: a stage skill or parked is active; complete/failed/cancelled is not.
-const ACTIVE_STAGE = /^(sc-[a-z]+|ship-cycle|parked)$/;
-// A turn that is not a request the user typed starts with one of these wrapper tags.
-const NON_USER_TURN = /^\s*<(task-notification|subagent[-_a-z]*|cross-session[-_a-z]*|teammate-message|system-notification)\b/i;
+// Same stage skills as session-start.cjs STAGE_GATES (validate.py checks they agree). A parked cycle is NOT
+// active here: triage must still fire so the model asks "resume or replace?". Terminal stages are not active.
+const ACTIVE_STAGES = new Set(["sc-brainstorm", "sc-design", "sc-tdd", "sc-implement", "sc-review", "sc-qa",
+  "sc-ship", "ship-cycle"]);
+// A turn that is not a request the user typed is wholly one harness wrapper: it starts with one of these tags
+// and ends with the matching closing tag. A user prompt that merely pastes such a tag plus text is still triaged.
+const NON_USER_TURN = /^\s*<(task-notification|subagent[-_a-z]*|cross-session[-_a-z]*|teammate-message|system-notification)\b[^>]*>[\s\S]*<\/\1>\s*$/i;
 
 function readHookInput(done) {
   const chunks = [];
@@ -106,7 +109,7 @@ function activeCycle(start, hostDir) {
       const state = JSON.parse(raw);
       if (!state || typeof state !== "object" || Array.isArray(state)) return false;
       if (typeof state.branch === "string" && state.branch !== head[1]) return false;
-      return ACTIVE_STAGE.test(String(state.stage || ""));
+      return ACTIVE_STAGES.has(String(state.stage || ""));
     }
     const parent = path.dirname(dir);
     if (parent === dir) return false;
@@ -115,11 +118,20 @@ function activeCycle(start, hostDir) {
   return false;
 }
 
+function hookCwd(input) {
+  // The stdin cwd only when it is an absolute, NUL-free, non-network path to a directory (as session-start.cjs).
+  const cwd = input && typeof input.cwd === "string" ? input.cwd : "";
+  try {
+    if (cwd && !cwd.includes("\0") && path.isAbsolute(cwd) && !cwd.startsWith("\\\\") && !cwd.startsWith("//")
+        && fs.statSync(cwd).isDirectory()) return cwd;
+  } catch (_) { /* fall through */ }
+  return process.cwd();
+}
+
 function shouldSkip(input, host) {
   try {
     if (input && typeof input.prompt === "string" && NON_USER_TURN.test(input.prompt)) return true;
-    const cwd = input && typeof input.cwd === "string" && input.cwd ? input.cwd : process.cwd();
-    return activeCycle(cwd, host === "codex" ? ".codex" : ".claude");
+    return activeCycle(hookCwd(input), host === "codex" ? ".codex" : ".claude");
   } catch (_) {
     return false;
   }

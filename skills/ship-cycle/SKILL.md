@@ -94,9 +94,11 @@ The gate may pass on that recorded default; all other gate conditions still appl
 Record `answer` only from the user's own turn, with `by: "user"` and `answeredAt`.
 Equal to `default` closes the decision; different reopens sc-design for that decision only.
 Changing a user-confirmed G1 decision or a G3 design rule after its gate (during implementation, review or a
-fix round) auto-creates a `pendingDecisions` entry (`gate` G1 or G3, the old and the new option, default =
-the confirmed original) before the change continues; G8 cannot pass until the owner's own answer is
-recorded. Report the change when it is raised, not afterwards (#150).
+fix round) auto-creates a `pendingDecisions` entry (`kind: "post-gate-change"`, `gate` G1 or G3, options = the
+confirmed original and the proposed change, default = the confirmed original). The change is **not
+implemented or kept** before the owner answers: the work continues on the original. An answer equal to
+the default closes the entry; the proposed change as the answer reopens sc-design for that decision only
+(the rule above). G8 cannot pass while such an entry is pending. Report it when raised, not afterwards (#150).
 A loop-cap extension request is a pending decision: options `extend one round` / `stop`, default `stop`.
 Its question states the round's estimated cost; an unanswered extension never authorizes another round.
 

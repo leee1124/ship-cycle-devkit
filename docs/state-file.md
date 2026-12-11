@@ -437,6 +437,9 @@ records `id: "D<n>"`, `question`, `options`, `default`, `artifact`, `askedAt`, `
 `answeredAt: null`, `answer: null`, `by: null`; `artifact` is the file holding options, mockups included.
 Answers live only at `state.pendingDecisions[].answer`, with `answeredAt` and `by: "user"` on that entry.
 An entry is pending while `answeredAt` is null; resume keeps every entry as is.
+An optional `kind: "post-gate-change"` (#150) marks an entry the orchestrator created because a user-confirmed
+G1 decision or a G3 design rule was changed after its gate; `default` is the confirmed original. Only such
+an entry blocks G8 while pending; entries without `kind` are ordinary async-owner decisions.
 Absent on a cycle started before 0.3.37. Rules: §ship-cycle — Asynchronous owner decisions.
 
 `budget` (written by the orchestrator at PREFLIGHT; read by routing, sc-review and stage dispatch)

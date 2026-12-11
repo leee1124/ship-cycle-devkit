@@ -100,7 +100,7 @@ def cases(hook: Path) -> list[str]:
         body = json.dumps({"prompt": f"<{tag}>done</{tag}>"}).encode()
         code, out, _ = run(hook, "on", stdin=body)
         check(f"silent on <{tag}> turn", code == 0 and out == "", f"got exit {code} {out!r}")
-    code, out, _ = run(hook, "on", "--host", "codex", stdin=json.dumps({"prompt": "<task-notification>x"}).encode())
+    code, out, _ = run(hook, "on", "--host", "codex", stdin=json.dumps({"prompt": "<task-notification>x</task-notification>"}).encode())
     check("codex silent on notification", code == 0 and out == "", f"got {out!r}")
     code, out, _ = run(hook, "on", stdin=json.dumps({"prompt": "please add a button"}).encode())
     check("typed request still triaged", code == 0 and "triage:" in out, f"got {out!r}")
@@ -120,9 +120,29 @@ def cases(hook: Path) -> list[str]:
         state.write_text(json.dumps({"branch": "feature/x", "stage": "complete"}))
         code, out, _ = run(hook, "on", stdin=body)
         check("triaged after the cycle is complete", code == 0 and "triage:" in out, f"got {out!r}")
+        state.write_text(json.dumps({"branch": "feature/x", "stage": "parked"}))
+        code, out, _ = run(hook, "on", stdin=body)
+        check("parked cycle is still triaged", code == 0 and "triage:" in out, f"got {out!r}")
+        state.write_text(json.dumps({"branch": "feature/x", "stage": "sc-qa"}))
+        pasted = json.dumps({"prompt": "<task-notification>x</task-notification> now add a button"}).encode()
+        code, out, _ = run(hook, "on", stdin=pasted)
+        check("typed request with a pasted tag is triaged", code == 0 and "triage:" in out, f"got {out!r}")
+        code, out, _ = run(hook, "on", stdin=json.dumps({"prompt": "next", "cwd": "relative/dir\0x"}).encode())
+        check("invalid stdin cwd falls back, no failure", code == 0, f"got exit {code}")
         state.write_text("{not json")
         code, out, _ = run(hook, "on", stdin=body)
         check("corrupt state file does not fail the hook", code == 0, f"got exit {code}")
+    with tempfile.TemporaryDirectory() as tmp:
+        # Documented limitation: the state lives in a linked worktree, the session runs in the main checkout.
+        main_repo = Path(tmp) / "main"
+        wt = Path(tmp) / "wt"
+        (main_repo / ".git").mkdir(parents=True)
+        (main_repo / ".git" / "HEAD").write_text("ref: refs/heads/dev\n")
+        (wt / ".claude" / "ship-cycle").mkdir(parents=True)
+        (wt / ".claude" / "ship-cycle" / "feature-x.json").write_text(
+            json.dumps({"branch": "feature/x", "stage": "sc-qa"}))
+        code, out, _ = run(hook, "on", stdin=json.dumps({"prompt": "new", "cwd": str(main_repo)}).encode())
+        check("cycle in another worktree is not seen (documented)", code == 0 and "triage:" in out, f"got {out!r}")
     code, out, t = run(hook, "on", stdin=b"x" * (1024 * 1024))
     check("huge stdin does not stall or fail", code == 0 and t < TIME_BUDGET_S, f"exit {code}, {t:.2f}s")
     code, out, t = run(hook, "on", stdin=b'{"prompt": "x"', close_stdin=False)

@@ -112,13 +112,13 @@ A step that needs a person (the owner logging in to a browser or an app, a manua
 browser lock for 3+ hours on a login page blocked another cycle. Order: (1) ask the owner for the
 precondition; (2) once it is met, take the lock and run. If the lock must be held while the person acts
 (an already-open dev browser), write the slot file's state as `waiting-owner` (for example
-`waiting-owner <cycle> <iso time>` as its content) so another session sees why it is held and may ask the
+`waiting-owner <cycle> <iso time>` written with `>` so it replaces the old content, and cleared on release) so another session sees why it is held and may ask the
 coordinator to release it.
 
 **Login handoff, one line** (QA that needs a human login): tab-title marker, port and URL, for example
 `Log in at http://localhost:<port>/login in the tab titled "QA - LOGIN HERE (port <port>)" (this browser
 window only)`. The login wait has a timeout (default 15 minutes, overridable): on expiry QA releases the lock,
-records the check as `undetermined` (a pre-merge manual-gate item) and notifies the coordinator with the cycle,
+records the check as undetermined, so G9 is `degrade` with a pre-merge manual-gate item and notifies the coordinator with the cycle,
 port and elapsed wait. Never wait silently.
 
 ## Rules for the orchestrator

@@ -84,11 +84,11 @@ that skips itself on an environment gate is not Red evidence and not G9 evidence
 - Failing tests exist for the **core logic** of every acceptance criterion, and you have **run them and
   seen them fail** for the right reason. Set `gates.G4 = pass`.
 - **Or** the G4 state `red-skipped: <reason>` (#157) when the tests were written first but the failing run
-  was not executed (for example each build takes over 10 minutes): `gates.G4 = pass` with the gate-log
-  evidence `red-skipped: <reason>` (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log), like `post-hoc`.
-  It is never a silent `pass`: the reason is stated, the G11 claim map shows it as `red-skipped: <reason>` and
-  the PR body carries it. On a slow stack
-  run the single new test class for Red: cheaper than the full suite and stronger than a compile failure.
+  was not executed. First try the single new test class (cheaper than the full suite, stronger than a
+  compile failure); `red-skipped` needs evidence that this too is infeasible (for example each build over 10
+  minutes even for one class). Then `gates.G4 = pass` with the gate-log evidence `red-skipped: <reason>`
+  (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log), like `post-hoc`. It is never a silent `pass`: the
+  G11 claim map shows `Red: skipped - <reason>` for the claims those tests cover and the PR body carries it.
 - **Or** (no route, or a route skip — see Route first), for a layout/copy/config change where test-first
   is the wrong tool (§core 3): the
   execution-based verification is named, was run, and its output read. Record it as

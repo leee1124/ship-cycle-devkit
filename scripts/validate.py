@@ -935,16 +935,16 @@ def check_work_planning(root: Path, f: Findings) -> None:
 
 
 FIELD_FEEDBACK_TOKENS = {
-    Path("skills/sc-ship/SKILL.md"): ("Check tree identity before G12 (#154)", "G9 is\n  invalidated", "red-skipped: <reason>"),
-    Path("skills/sc-qa/SKILL.md"): ("Env-gated skips are `undetermined`, not pass (#152)", "ITs mirror production (#152)",
+    Path("skills/sc-ship/SKILL.md"): ("Check tree identity before G12 (#154)", "invalidates G9", "red-skipped: <reason>"),
+    Path("skills/sc-qa/SKILL.md"): ("Env-gated skips are a `degrade`, never a pass (#152)", "ITs mirror production (#152)",
                                     "Human login (#153)", "waiting-owner"),
     Path("skills/sc-tdd/SKILL.md"): ("Integration tests mirror production (#152)", "the G4 state `red-skipped: <reason>` (#157)"),
-    Path("skills/sc-review/SKILL.md"): ("Confirmed-decision alignment (#150)", "is **High**",
+    Path("skills/sc-review/SKILL.md"): ("Confirmed-decision alignment (#150)", "is **High**", "kind: \"post-gate-change\"",
                                         "Downstream consumer trace (#151, required)", "No unconfirmed decision change (#150)",
                                         "When the tree moves after the snapshot (#149)", "judge\nagainst the worktree",
                                         "Auth failure and refusal are their own states (#147)", "`fallback`",
                                         "business-correctness wording", "separate\n  prompt"),
-    Path("skills/ship-cycle/SKILL.md"): ("auto-creates a `pendingDecisions` entry", "G8 cannot pass until the owner's own answer",
+    Path("skills/ship-cycle/SKILL.md"): ("auto-creates a `pendingDecisions` entry", "G8 cannot pass while such an entry is pending",
                                          "names a `fallback` model"),
     Path("skills/sc-implement/SKILL.md"): ("unreviewed input", "(#159)"),
     Path("docs/model-routing.md"): ("## Fallback model and unavailable agents (#146)", "log a `route` row"),
@@ -959,6 +959,7 @@ def check_field_feedback(root: Path, f: Findings) -> None:
     for rel, tokens in FIELD_FEEDBACK_TOKENS.items():
         path = root / rel
         if not path.is_file():
+            f.error(shown(rel), "missing (field feedback rules)")
             continue
         text = read(path)
         for token in tokens:
@@ -1016,6 +1017,12 @@ def check_entry_triage(root: Path, f: Findings) -> None:
         if re.search(r"\bimport\(|require\(\s*['\"](node:)?(child_process|net|http|https|dgram|dns|tls)['\"]\s*\)",
                      body):
             f.error(shown(PROMPT_HOOK_SCRIPT), "uses the network or a child process")
+        start = root / "hooks" / "session-start.cjs"
+        if start.is_file():
+            m = re.search(r"STAGE_GATES = \{(.*?)\};", read(start), re.S)
+            names = set(re.findall(r'"(sc-[a-z]+)"', m.group(1))) if m else set()
+            if not names or any(f'"{n}"' not in body for n in names):
+                f.error(shown(PROMPT_HOOK_SCRIPT), "ACTIVE_STAGES differs from session-start.cjs STAGE_GATES")
         if "STDIN_WAIT_MS" not in body or "ACTIVE_STAGE" not in body or "NON_USER_TURN" not in body:
             f.error(shown(PROMPT_HOOK_SCRIPT), "lacks the bounded stdin read or the #145 skip rules")
     for doc in (Path("docs/runtime-adapters.md"), Path("README.md")):

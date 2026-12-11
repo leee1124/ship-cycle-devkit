@@ -79,6 +79,9 @@ PROMPT_HOOK_MUTATIONS = [
      "silent on <task-notification> turn"),
     ("prompt hook ignores an active cycle (#145)", "return ACTIVE_STAGE.test(String(state.stage || \"\"));",
      "return false;", "silent while a cycle is active"),
+    ("prompt hook treats parked as active (#145)", '"sc-ship", "ship-cycle"]);', '"sc-ship", "ship-cycle", "parked"]);',
+     "parked cycle is still triaged"),
+    ("prompt hook matches a pasted tag (#145)", "[\\s\\S]*<\\/\\1>", "[\\s\\S]*", "typed request with a pasted tag"),
     ("prompt hook drops the standalone outcome", "(c) one stage's job", "(c) other work", "triage text complete"),
 ]
 
@@ -6251,6 +6254,11 @@ CASES += [
         ("#146", "docs/model-routing.md", "## Fallback model and unavailable agents (#146)"),
         ("#153", "docs/heavy-work.md", "tab-title marker"),
         ("#159", "docs/cross-artifact-check.md", "**Fix cycles (#159)**"),
+        ("#147", "skills/sc-review/SKILL.md", "Auth failure and refusal are their own states (#147)"),
+        ("#147", "skills/sc-review/SKILL.md", "`auth-failed` (401"),
+        ("#147", "skills/sc-review/SKILL.md", "`refused` (the reviewer declined on content)"),
+        ("#147", "skills/sc-review/SKILL.md", "reviewer's `fallback`"),
+        ("#150", "skills/ship-cycle/SKILL.md", "The change is **not\nimplemented or kept**"),
     ]
 ]
 

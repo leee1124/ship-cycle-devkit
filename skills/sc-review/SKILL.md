@@ -425,9 +425,10 @@ The sibling guard check (§ship-cycle Stage 0.9) runs before G8 is judged, on th
 - **Every missed or uncovered `state.reviewFocus` entry has a `verify` outcome** (§Triage) — and a
   fixed-here one its `pinFixedBy` with failing-first evidence; when the cold lens ran on a non-empty list,
   every entry has its `cold` record, taken after the frozen blind pass.
-- **No unconfirmed decision change (#150):** a `state.pendingDecisions` entry with `gate` G1 or G3 that
-  is still unanswered (no `answer` from the user, `by: "user"`) blocks G8, including the default-only async
-  exception: the recorded default cannot cover a change made after the gate.
+- **No unconfirmed decision change (#150):** a `state.pendingDecisions` entry with `kind: "post-gate-change"`
+  (a G1 decision or G3 rule changed after its gate, §ship-cycle — Asynchronous owner decisions) and
+  `answeredAt` still null blocks G8; the recorded default cannot waive it. Ordinary async-owner G1/G3 entries
+  (no `kind`) keep passing on their recorded default as before. See also the G1/G3 alignment item above.
 - If a finding is a **design flaw** (not an impl bug), loop back to `sc-design`, not `sc-implement`.
 - **UI nature**: the designer lens ran (a11y floor — never dropped), and the cold lens hunted
   losing-variant leftovers in the diff **without being handed** `state.visualCheck[<nature>].cleanup` — no
