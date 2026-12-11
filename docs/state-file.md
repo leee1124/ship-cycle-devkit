@@ -206,6 +206,10 @@ cycle that released it (§Parking).
 
 ### Tree identity
 
+**Before G12 (#154):** commits made after G9 ran, including base-merge conflict resolutions, that touch UI or
+contract files outside the docs globs invalidate G9 even when the merge was clean; sc-ship checks this
+mechanically before opening the PR and clears G9 so QA re-runs.
+
 Stage everything — tracked, modified and untracked, minus ignored files and this run's state — into a
 throwaway index and write it as a tree. The real index is never touched, and the pathspecs are anchored at
 the repo root so the id does not depend on the current directory:
@@ -715,6 +719,9 @@ header; every transition after that appends **one row**:
 - **post-hoc G4** — work adopted into a cycle after code already existed (§ship-cycle Entry triage, late
   entry) cannot show a Red that was never seen: the G4 row is `pass` with evidence
   `post-hoc: Red not observed before code · <tests or sha>`, and sc-ship's summary shows it as written.
+- **red-skipped G4** (#157) — tests written first but the failing run not executed: the G4 row is `pass` with
+  evidence `red-skipped: <reason>`; sc-ship's G11 claim map shows it automatically for the claims those tests
+  cover, and the PR body carries the reason.
 - **evidence** — a short pointer, never the evidence itself: a path, a test id, a tree id prefix, a job id,
   a CI link; `—` when there is none. A G2/G3 row written after a finished critic round names the round and
   its mode: `critic round <n> · delta|full · <k> open` (§sc-design — Repeated critic rounds).

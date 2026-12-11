@@ -30,6 +30,8 @@ code or its machine-readable report (surefire/JUnit XML, runner JSON) — **neve
 which reports the pipe's last exit status and turns a red run green. Map **each acceptance criterion 1:1** to
 a passing test/build/QA log, or a qualifying flag ledger item below.
 Zero claims without evidence except `deferred-until-flag-on`; other unproven claims loop back.
+When the G4 gate-log evidence is `red-skipped: <reason>` (#157), show it in the claim map beside every claim
+its tests cover (`Red: skipped - <reason>`), never as a plain pass.
 
 **Tag each claim with its evidence *strength*, not just its evidence.** A criterion driven end-to-end and
 one that could only be review-verified (because live QA was blocked — see sc-qa) both "have evidence" but
@@ -112,6 +114,12 @@ profile, staleness and restore rules still apply.
   badly-timed write, and G8 should already have released the freeze; if it is still active, a review job is
   unresolved and you are shipping ahead of your own gate.
 - Atomic commits; open the PR against overlay `vcs.defaultBase`.
+- **Check tree identity before G12 (#154).** Compare the current tree identity with `gateTrees.G9`
+  (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Tree identity), and list the files changed by every commit
+  after the G9 run (`git diff --name-only <G9 commit>..HEAD`), including conflict resolutions from merging the
+  base. If any of them is a UI or contract file (screens, routes, language catalogs, API schemas or other
+  files the overlay `appliesTo` or a nature's UI/contract globs match) outside the docs globs, G9 is
+  invalidated: clear it and re-run sc-qa before G12 continues. A merge of the base is not exempt.
 - **Go through the code-host adapter** in `state.env.host` (§ship-cycle Stage 0.7) for the PR, the `mergeable`
   poll, the merge, the merge read-back and issue links; any `gh ...` command below is the `cli:gh` example of
   that capability. When the adapter is `manual` or not `ok`, print the PR body and the exact steps for the
