@@ -109,6 +109,7 @@ the mechanics that only matter when something unusual happens to its name or its
   "reviewJobs": [{ "id": "<host job id>", "agent": "<external reviewer name>",
                    "lens": "external-adversarial", "status": "running", "startedAt": "<iso>",
                    "endedAt": null, "snapshot": "<state.artifactDir>/<artifact>",
+                   "treeMoved": null,
                    "resultPath": "<state.artifactDir>/<artifact>" }],
   "waveBarriers": [{ "wave": 0, "tree": "<tree id at the green barrier>",
                      "worktree": "<path the barrier was taken in>", "tier": "L", "superseded": false,

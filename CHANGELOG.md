@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.40 — Field feedback batch (#145 #146 #147 #149 #150 #151 #152 #153 #154 #157 #159)
+
+- **Why.** Four concurrent sessions reported cycles drifting from confirmed decisions, stale gates, missing
+  fallbacks and false-green skips.
+- **Hook (#145).** The auto-start prompt hook stays silent on task-notification, subagent-handback and
+  cross-session turns and while a non-terminal state file exists for the branch; wording is "a new request
+  typed by the user". It now reads stdin (bounded 300 ms / 256 KB), HEAD and the state file; still no network.
+- **Gates.** Before G12 commits after G9 touching UI/contract files invalidate G9 (#154). Env-gated skipped
+  ITs are `undetermined`, and ITs must mirror production statements and transactions (#152). G4 can record
+  `red-skipped: <reason>`, shown in the G11 claim map (#157).
+- **Review.** Confirmed-decision alignment (mismatch = High) and an auto-created `pendingDecision` for later
+  G1/G3 changes that blocks G8 (#150); required downstream consumer trace, overlay `env.siblingRepos` (#151);
+  tree-moved choice recorded in `reviewJobs` (#149); `auth-failed`/`refused` job states, broker restart,
+  business-wording retry and `externalReviewers.<name>.fallback` (#147).
+- **Routing and heavy work.** Fallback model per route row, 429 handling and unreviewed-partial-diff brief
+  (#146); human preconditions before the heavy lock, `waiting-owner`, login handoff line and timeout (#153).
+- **Docs.** Cross-artifact check covers fix cycles (#159).
+- **Tests.** `check_field_feedback` pins the clauses; selftest mutations cover them and the hook skip rules;
+  `prompt_hook_test.py` covers notification turns, active and terminal state files.
+
 ## 0.3.39 — Work planning across several requests (#143)
 
 - **Why.** One cycle per request repeats setup while heavy stages often queue on the same lock or device.

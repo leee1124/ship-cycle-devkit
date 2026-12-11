@@ -934,6 +934,38 @@ def check_work_planning(root: Path, f: Findings) -> None:
                     f.error(shown(rel), f"{prefix} does not state {token!r}")
 
 
+FIELD_FEEDBACK_TOKENS = {
+    Path("skills/sc-ship/SKILL.md"): ("Check tree identity before G12 (#154)", "G9 is\n  invalidated", "red-skipped: <reason>"),
+    Path("skills/sc-qa/SKILL.md"): ("Env-gated skips are `undetermined`, not pass (#152)", "ITs mirror production (#152)",
+                                    "Human login (#153)", "waiting-owner"),
+    Path("skills/sc-tdd/SKILL.md"): ("Integration tests mirror production (#152)", "the G4 state `red-skipped: <reason>` (#157)"),
+    Path("skills/sc-review/SKILL.md"): ("Confirmed-decision alignment (#150)", "is **High**",
+                                        "Downstream consumer trace (#151, required)", "No unconfirmed decision change (#150)",
+                                        "When the tree moves after the snapshot (#149)", "judge\nagainst the worktree",
+                                        "Auth failure and refusal are their own states (#147)", "`fallback`",
+                                        "business-correctness wording", "separate\n  prompt"),
+    Path("skills/ship-cycle/SKILL.md"): ("auto-creates a `pendingDecisions` entry", "G8 cannot pass until the owner's own answer",
+                                         "names a `fallback` model"),
+    Path("skills/sc-implement/SKILL.md"): ("unreviewed input", "(#159)"),
+    Path("docs/model-routing.md"): ("## Fallback model and unavailable agents (#146)", "log a `route` row"),
+    Path("docs/heavy-work.md"): ("never hold the lock while waiting", "waiting-owner", "tab-title marker"),
+    Path("docs/cross-artifact-check.md"): ("**Fix cycles (#159)**",),
+    Path("docs/state-file.md"): ("**Before G12 (#154):**", "**red-skipped G4** (#157)"),
+}
+
+
+def check_field_feedback(root: Path, f: Findings) -> None:
+    """#145-#159 field feedback: pin the clauses each rule needs (text only; hook behaviour is prompt_hook_test.py's)."""
+    for rel, tokens in FIELD_FEEDBACK_TOKENS.items():
+        path = root / rel
+        if not path.is_file():
+            continue
+        text = read(path)
+        for token in tokens:
+            if token not in text:
+                f.error(shown(rel), f"field feedback rule does not state {token!r}")
+
+
 G13_MERGE_TOKENS = ("host-confirmed merge", "merge commit sha", "no teardown step runs",
                     "already gone is not an error")
 
@@ -3558,6 +3590,7 @@ def main(argv: list[str]) -> int:
     check_route_plan(root, f)
     check_entry_triage(root, f)
     check_work_planning(root, f)
+    check_field_feedback(root, f)
     check_host_adapter(root, f)
     check_g13_confirmed_merge(root, f)
     check_design_only(root, f)
