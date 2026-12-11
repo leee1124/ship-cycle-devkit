@@ -34,7 +34,7 @@ the mechanics that only matter when something unusual happens to its name or its
                          "sc-implement": "run", "sc-review": "run", "sc-qa": "run", "sc-ship": "run" },
              "lenses": ["security", "quality", "cold"], "qa": "full bring-up + seam checks",
              "waveCheck": "run", "ownerPresent": true, "kind": "code",
-             "routing": { "design": { "tier": "top", "why": "schema change; a wrong interface costs every later stage",
+             "routing": { "design": { "tier": "top", "fallback": "<fallback model>", "why": "schema change; a wrong interface costs every later stage",
                                       "upgrade": "schema", "belowTier": null } },
              "tierMap": "overlay" },
   "designReview": { "rounds": [{ "round": 2, "mode": "delta", "why": null,

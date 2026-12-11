@@ -196,7 +196,10 @@ The narrow async variant exception in visual-check.md step 2 also applies here.
   at higher effort) is growth, told to the user; anything else — a lower tier, lower effort, or a mix — is
   lowering, the one deliberate exception to growth-only below: it needs the user's re-confirmation, and
   declined, the confirmed row stays. A basis rise (below) also re-checks every `belowTier` reason and
-  re-shows a risk upgrade it fires on its row.
+  re-shows a risk upgrade it fires on its row. Each row names a `fallback` model (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md`
+  — Fallback model): on a usage limit or 429 the orchestrator prefers resuming the same agent (SendMessage),
+  else switches to the fallback with no `belowTier` reason, logs a `route` row and tells the user; a resumed or
+  replacement agent first reviews the existing uncommitted diff as unreviewed input (#146).
 - **Growth only.** Once confirmed, a stage or lens can be added, never removed. Growth comes from: scope or
   nature growing (§Stage 0.4); a loop-back to sc-design — the user's choice at a loop cap, a wave-check /
   `BLOCKED` design defect (§sc-implement), or a G8 design flaw — which grows `sc-design` to `run` and tells

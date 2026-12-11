@@ -136,6 +136,10 @@ sc-design first) is reported as `BLOCKED` (design defect), not made.
 - **Resume early, then hand off (same tier only).** Same-tier fix rounds 1 and 2 resume the same
   implementer (its context is intact). From round 3 — or earlier when it reports context strain as a
   concern, or the host cannot message a live agent — dispatch a fresh one with a written handoff.
+- **A dead or limit-stopped implementer (#146).** On a usage limit/429 the agent may leave an uncommitted
+  partial diff. The resumed or replacement agent's brief states: "the existing uncommitted diff is
+  unreviewed input; verify it (read it, run its tests) before building on it." The orchestrator logs the
+  `route` row and tells the user (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Fallback model).
 - **Concerns that skip the fix round reach review.** A `DONE_WITH_CONCERNS` concern recorded as not
   correctness/scope is listed in the sc-review brief as an item to verify; each gets a disposition there
   (§sc-review — Triage) and G8 reads them.
