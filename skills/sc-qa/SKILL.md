@@ -142,6 +142,10 @@ mobile nature:
   and point the dev client at the dev env's reachable IP directly.
 - **Capture**: `adb exec-out screencap -p > shot.png` (binary-safe) → the vision agent reads the PNG.
   Loop: change → reload → capture → read → assess.
+- **Human login (#153).** If a flow needs the owner to log in, check that precondition before taking the heavy
+  lock and never hold the lock while waiting (state `waiting-owner` if it must be held). Tell the owner in one
+  line: tab-title marker, port, URL (§`${CLAUDE_PLUGIN_ROOT}/docs/heavy-work.md` — Human preconditions). The
+  wait has a timeout; on expiry release the lock, report the checks `undetermined` and notify the coordinator.
 - **Auth-gated screens**: get past the gate with the real backend's signup/login to obtain a token — a
   shell can't inject a token into the device's encrypted store. Snapshot the authed state to reuse.
 - **Cheaper tier — component isolation (CDD).** Booting the whole app per iteration is the expensive path.
