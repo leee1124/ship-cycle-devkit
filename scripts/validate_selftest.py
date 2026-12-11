@@ -77,7 +77,7 @@ PROMPT_HOOK_MUTATIONS = [
      "JSON triage when"),
     ("prompt hook ignores non-user turns (#145)", "if (!shouldSkip(input, host)) emit(host);", "emit(host);",
      "silent on <task-notification> turn"),
-    ("prompt hook ignores an active cycle (#145)", "return ACTIVE_STAGE.test(String(state.stage || \"\"));",
+    ("prompt hook ignores an active cycle (#145)", "return ACTIVE_STAGES.has(String(state.stage || \"\"));",
      "return false;", "silent while a cycle is active"),
     ("prompt hook treats parked as active (#145)", '"sc-ship", "ship-cycle"]);', '"sc-ship", "ship-cycle", "parked"]);',
      "parked cycle is still triaged"),
