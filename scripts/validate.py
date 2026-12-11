@@ -953,7 +953,7 @@ def check_entry_triage(root: Path, f: Findings) -> None:
 
     Guards the orchestrator's Entry triage section (three classes, the one-line visible decision, no silent
     skip, small is not a reason to skip), the `UserPromptSubmit` registration (script exists, short timeout),
-    that the script is opt-in on SHIP_CYCLE_AUTOSTART and never reads stdin, and the docs. Behaviour is
+    that the script is opt-in on SHIP_CYCLE_AUTOSTART, reads stdin only bounded (#145) and never uses the network, and the docs. Behaviour is
     scripts/prompt_hook_test.py's.
     """
     orchestrator = root / SKILLS_DIR / "ship-cycle" / "SKILL.md"
@@ -981,9 +981,11 @@ def check_entry_triage(root: Path, f: Findings) -> None:
         if PROMPT_HOOK_OPT_IN not in body or not re.search(r"if \(ON_VALUES\.has\(flag\)\) \{", body) \
                 or "process.exit(" in body:
             f.error(shown(PROMPT_HOOK_SCRIPT), f"is not opt-in on {PROMPT_HOOK_OPT_IN} (or calls process.exit)")
-        if re.search(r"process\.(stdin|openStdin)|readFileSync|\bimport\(|require\(\s*['\"](node:)?"
-                     r"(fs|child_process|net|http|https|readline)['\"]\s*\)", body):
-            f.error(shown(PROMPT_HOOK_SCRIPT), "reads stdin, files, the network or a child process")
+        if re.search(r"\bimport\(|require\(\s*['\"](node:)?(child_process|net|http|https|dgram|dns|tls)['\"]\s*\)",
+                     body):
+            f.error(shown(PROMPT_HOOK_SCRIPT), "uses the network or a child process")
+        if "STDIN_WAIT_MS" not in body or "ACTIVE_STAGE" not in body or "NON_USER_TURN" not in body:
+            f.error(shown(PROMPT_HOOK_SCRIPT), "lacks the bounded stdin read or the #145 skip rules")
     for doc in (Path("docs/runtime-adapters.md"), Path("README.md")):
         text = read(root / doc) if (root / doc).is_file() else ""
         if "UserPromptSubmit" not in text or PROMPT_HOOK_OPT_IN not in text:

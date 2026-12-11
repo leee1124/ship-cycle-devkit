@@ -12,6 +12,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 from pathlib import Path
@@ -94,6 +95,34 @@ def cases(hook: Path) -> list[str]:
           and all(m in out for m in MARKERS), f"got exit {code} {out!r}")
     code, out, _ = run(hook, None, "--host", "codex")
     check("codex silent when off", code == 0 and out == "", f"got exit {code} {out!r}")
+    # #145: silent on turns the user did not type, and while a cycle is active on the branch.
+    for tag in ("task-notification", "subagent-handback", "cross-session-message"):
+        body = json.dumps({"prompt": f"<{tag}>done</{tag}>"}).encode()
+        code, out, _ = run(hook, "on", stdin=body)
+        check(f"silent on <{tag}> turn", code == 0 and out == "", f"got exit {code} {out!r}")
+    code, out, _ = run(hook, "on", "--host", "codex", stdin=json.dumps({"prompt": "<task-notification>x"}).encode())
+    check("codex silent on notification", code == 0 and out == "", f"got {out!r}")
+    code, out, _ = run(hook, "on", stdin=json.dumps({"prompt": "please add a button"}).encode())
+    check("typed request still triaged", code == 0 and "triage:" in out, f"got {out!r}")
+    check("wording narrowed to user-typed request", "a new request typed by the user" in out, f"got {out!r}")
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = Path(tmp)
+        (repo / ".git").mkdir()
+        (repo / ".git" / "HEAD").write_text("ref: refs/heads/feature/x\n")
+        (repo / ".claude" / "ship-cycle").mkdir(parents=True)
+        body = json.dumps({"prompt": "next", "cwd": str(repo)}).encode()
+        code, out, _ = run(hook, "on", stdin=body)
+        check("triaged without a state file", code == 0 and "triage:" in out, f"got {out!r}")
+        state = repo / ".claude" / "ship-cycle" / "feature-x.json"
+        state.write_text(json.dumps({"branch": "feature/x", "stage": "sc-review"}))
+        code, out, _ = run(hook, "on", stdin=body)
+        check("silent while a cycle is active on the branch", code == 0 and out == "", f"got {out!r}")
+        state.write_text(json.dumps({"branch": "feature/x", "stage": "complete"}))
+        code, out, _ = run(hook, "on", stdin=body)
+        check("triaged after the cycle is complete", code == 0 and "triage:" in out, f"got {out!r}")
+        state.write_text("{not json")
+        code, out, _ = run(hook, "on", stdin=body)
+        check("corrupt state file does not fail the hook", code == 0, f"got exit {code}")
     code, out, t = run(hook, "on", stdin=b"x" * (1024 * 1024))
     check("huge stdin does not stall or fail", code == 0 and t < TIME_BUDGET_S, f"exit {code}, {t:.2f}s")
     code, out, t = run(hook, "on", stdin=b'{"prompt": "x"', close_stdin=False)
