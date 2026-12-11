@@ -188,9 +188,15 @@ the request (code change → cycle, design-only → design-only route, question/
 state the result in one line the user can override (§ship-cycle — Entry triage). Unset or any other value:
 silent. It is opt-in because it adds text to every prompt; the hook itself is registered for every plugin
 user, so node starts on each prompt (about 50–100 ms) even when it stays silent. It tells the model to skip
-the line when a cycle is active or the message answers its own question.
+the line when a cycle is active or the message answers its own question. Since #145 the hook itself stays
+silent on turns the user did not type (task notification, subagent handback, cross-session message) and when
+a non-terminal state file exists for the current branch; the wording applies to "a new request typed by the user". A `parked` cycle does not silence it (the
+model must still ask "resume or replace?"), a prompt is a non-user turn only when it is wholly one wrapper
+tag with its closing tag, and only the current checkout's state file is seen: a cycle whose state lives in a
+linked worktree, with the session in another checkout, is not detected (a known limitation).
 
-**Contract.** Exit 0 on every path; it never reads stdin (the prompt), files, the network or a child
+**Contract.** Exit 0 on every path; it reads stdin for at most 300 ms / 256 KB (only to spot a non-user turn and
+the `cwd`), plus HEAD and the branch's state file, never the network or a child
 process, and its output is a fixed ASCII string — nothing from the prompt or the repo reaches the model
 through it. Claude Code gets `{"hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
 "additionalContext": ...}}`; `--host codex` prints the plain text. `scripts/prompt_hook_test.py` checks it.

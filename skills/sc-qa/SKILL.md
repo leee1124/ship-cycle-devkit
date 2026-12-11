@@ -49,6 +49,15 @@ The existing reachability-blocked QA rule (#21) stays as is.
   all green) as evidence; a **zero-executed or skipped** suite is a FAIL/deferral, not a pass. If the env
   genuinely can't run them, take the honest degrade below (contract-level + log the deferral) — never bank a
   compiled-but-unrun suite as verified.
+- **Env-gated skips are a `degrade`, never a pass (#152).** An integration class that skips itself on an
+  environment gate (an owner-only flag, a missing credential or database variable) did not test the change;
+  its result is undetermined, which G9 records as `degrade`. Count the skipped tests per class: run them
+  before merge (ask the owner to provide the environment) or list them as a pre-merge manual-gate item with
+  the reason. A suite passing "with notes" that skipped 88 tests is `degrade`, not `pass`.
+- **ITs mirror production (#152).** An integration test uses the production repository/mapper code, with the
+  same statement order and transaction boundaries, not hand-copied SQL or a reordered "write, then lock".
+  A test that does the setup differently from production can mask a defect production hits. Check this on
+  every IT the change adds or relies on.
 - **The one carve-out, and where it stops: `baseline.unrunnableHere`** (§ship-cycle Stage 0.5 — Capture a
   test baseline). A suite the environment **cannot start** — no DB reachable, a service absent, a sandbox
   policy refusing the connection, each recorded at PREFLIGHT with a **probe** — is neither a pass nor a
@@ -133,6 +142,10 @@ mobile nature:
   and point the dev client at the dev env's reachable IP directly.
 - **Capture**: `adb exec-out screencap -p > shot.png` (binary-safe) → the vision agent reads the PNG.
   Loop: change → reload → capture → read → assess.
+- **Human login (#153).** If a flow needs the owner to log in, check that precondition before taking the heavy
+  lock and never hold the lock while waiting (state `waiting-owner` if it must be held). Tell the owner in one
+  line: tab-title marker, port, URL (§`${CLAUDE_PLUGIN_ROOT}/docs/heavy-work.md` — Human preconditions). The
+  wait has a timeout; on expiry release the lock, record G9 as `degrade` (the checks are undetermined, on the pre-merge manual gate) and notify the coordinator.
 - **Auth-gated screens**: get past the gate with the real backend's signup/login to obtain a token — a
   shell can't inject a token into the device's encrypted store. Snapshot the authed state to reuse.
 - **Cheaper tier — component isolation (CDD).** Booting the whole app per iteration is the expensive path.

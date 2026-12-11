@@ -59,6 +59,20 @@ exception to the route's growth-only rule: `reconfirmed` only on the user's answ
 row stays. `upgrade` mirrors `telemetry.upgrades` for that stage; a basis rise that fires a new upgrade, or
 makes a `belowTier` reason stale, re-shows the row.
 
+## Fallback model and unavailable agents (#146)
+
+Each `state.route.routing` row also carries `fallback`: the model to use when the assigned one is unavailable
+(usage or weekly limit, HTTP 429), chosen at G1 and shown with the row. Promoting a row to its fallback needs no
+`belowTier` reason. When an agent ends on a limit/429:
+
+1. Prefer resuming the same agent (SendMessage) after the limit resets when the wait is acceptable; otherwise
+   switch to the row's `fallback` for that stage.
+2. Update `state.models`, log a `route` row (`models.implement: sonnet → opus (429)`) and tell the user: the
+   re-show rule above covers unavailability, not only user-driven changes. A silent substitution is a defect.
+3. A resumed or replacement agent's brief says by default: "the existing uncommitted diff is unreviewed input;
+   review it and verify its tests before building on it." The dead agent's partial work is never trusted
+   because it exists.
+
 ## Why `model=` is passed explicitly
 
 A specialized agent type — `quality-reviewer`, `security-reviewer`, `architect` — carries its **own**

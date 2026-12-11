@@ -269,6 +269,10 @@
             "minItems": 1,
             "description": "Optional. Command(s) that stop a job, given its id. Used when G8 routes back to sc-implement and the in-flight review's subject is about to be rewritten — the job is recorded superseded, not waited out. Without it a superseded job is abandoned in state with its reason, never left silently running."
           },
+          "fallback": {
+            "type": "string",
+            "description": "Optional (#147). What replaces this reviewer when its job ends auth-failed, refused, timeout or failed: for example a fresh top-tier adversarial lens agent in-session. The substitution is recorded in the review file and the PR; it never lowers G8's in-session set."
+          },
           "notify": {
             "type": "array",
             "items": { "type": "string" },
@@ -339,6 +343,7 @@
         "$comment": { "type": "string" },
         "artifactDir": { "type": "string" },
         "stallMinutes": { "type": "integer", "default": 60 },
+        "siblingRepos": { "type": "array", "items": { "type": "string" }, "description": "Optional (#151). Paths of sibling repositories whose code reads data this repo writes. sc-review's downstream consumer trace greps them as well as this repo." },
         "reuseDevServer": {
           "description": "Reuse an already-running dev server for QA. A bare port number, an object with an explicit health check, or true to auto-detect a running server.",
           "oneOf": [

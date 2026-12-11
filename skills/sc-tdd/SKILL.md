@@ -74,9 +74,21 @@ verification to review/QA rather than writing a vacuous test.
   `currentDate` or fake timers), the time zone and the locale: output that follows the wall clock, time zone
   or locale is a test defect, and G4 does not pass on it.
 
+## Integration tests mirror production (#152)
+An integration test uses the production repository/mapper code, with the same statement order and
+transaction boundaries (lock before write, one transaction where production uses one). Hand-copied SQL or a
+reordered setup can pass while production fails. Its fixture does what its test name claims. A test class
+that skips itself on an environment gate is not Red evidence and not G9 evidence (§sc-qa).
+
 ## Gate G4 (to advance to `sc-implement`)
 - Failing tests exist for the **core logic** of every acceptance criterion, and you have **run them and
   seen them fail** for the right reason. Set `gates.G4 = pass`.
+- **Or** the G4 state `red-skipped: <reason>` (#157) when the tests were written first but the failing run
+  was not executed. First try the single new test class (cheaper than the full suite, stronger than a
+  compile failure); `red-skipped` needs evidence that this too is infeasible (for example each build over 10
+  minutes even for one class). Then `gates.G4 = pass` with the gate-log evidence `red-skipped: <reason>`
+  (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log), like `post-hoc`. It is never a silent `pass`: the
+  G11 claim map shows `Red: skipped - <reason>` for the claims those tests cover and the PR body carries it.
 - **Or** (no route, or a route skip — see Route first), for a layout/copy/config change where test-first
   is the wrong tool (§core 3): the
   execution-based verification is named, was run, and its output read. Record it as

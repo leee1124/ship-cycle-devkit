@@ -56,6 +56,11 @@ scales.
   A blocking hit outside them (a comment, an i18n string, a schema doc) routes back to sc-implement, which
   fixes it, re-runs its own check at G5 and re-records the tree (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md`
   — Tree identity).
+- **Fix cycles (#159)**: a fix, including a loop-back fix after G8 or G9, that changes behaviour a document
+  states (a helper that now throws instead of "warn and skip", a default, a limit) triggers the check like any
+  other changed fact. Every design document, statement table and pinned list that states the old behaviour is
+  in the grep scope, even when the fix touched only code, and the checker is not the fixer. The fix's
+  implementer lists the changed claims in its report so the checker has them.
 
 ## Record
 

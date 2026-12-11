@@ -34,7 +34,7 @@ the mechanics that only matter when something unusual happens to its name or its
                          "sc-implement": "run", "sc-review": "run", "sc-qa": "run", "sc-ship": "run" },
              "lenses": ["security", "quality", "cold"], "qa": "full bring-up + seam checks",
              "waveCheck": "run", "ownerPresent": true, "kind": "code",
-             "routing": { "design": { "tier": "top", "why": "schema change; a wrong interface costs every later stage",
+             "routing": { "design": { "tier": "top", "fallback": "<fallback model>", "why": "schema change; a wrong interface costs every later stage",
                                       "upgrade": "schema", "belowTier": null } },
              "tierMap": "overlay" },
   "designReview": { "rounds": [{ "round": 2, "mode": "delta", "why": null,
@@ -109,6 +109,7 @@ the mechanics that only matter when something unusual happens to its name or its
   "reviewJobs": [{ "id": "<host job id>", "agent": "<external reviewer name>",
                    "lens": "external-adversarial", "status": "running", "startedAt": "<iso>",
                    "endedAt": null, "snapshot": "<state.artifactDir>/<artifact>",
+                   "treeMoved": null,
                    "resultPath": "<state.artifactDir>/<artifact>" }],
   "waveBarriers": [{ "wave": 0, "tree": "<tree id at the green barrier>",
                      "worktree": "<path the barrier was taken in>", "tier": "L", "superseded": false,
@@ -205,6 +206,10 @@ evidence gone. `gitFreeze.releasedBy` names who released the freeze: `"self"`, o
 cycle that released it (§Parking).
 
 ### Tree identity
+
+**Before G12 (#154):** any difference outside the docs globs after G9 ran (UI or contract files are typical), including
+base-merge conflict resolutions, invalidates G9 even when the merge was clean; sc-ship checks this
+mechanically before opening the PR and clears G9 so QA re-runs.
 
 Stage everything — tracked, modified and untracked, minus ignored files and this run's state — into a
 throwaway index and write it as a tree. The real index is never touched, and the pathspecs are anchored at
@@ -432,6 +437,9 @@ records `id: "D<n>"`, `question`, `options`, `default`, `artifact`, `askedAt`, `
 `answeredAt: null`, `answer: null`, `by: null`; `artifact` is the file holding options, mockups included.
 Answers live only at `state.pendingDecisions[].answer`, with `answeredAt` and `by: "user"` on that entry.
 An entry is pending while `answeredAt` is null; resume keeps every entry as is.
+An optional `kind: "post-gate-change"` (#150) marks an entry the orchestrator created because a user-confirmed
+G1 decision or a G3 design rule was changed after its gate; `default` is the confirmed original. Only such
+an entry blocks G8 while pending; entries without `kind` are ordinary async-owner decisions.
 Absent on a cycle started before 0.3.37. Rules: §ship-cycle — Asynchronous owner decisions.
 
 `budget` (written by the orchestrator at PREFLIGHT; read by routing, sc-review and stage dispatch)
@@ -715,6 +723,9 @@ header; every transition after that appends **one row**:
 - **post-hoc G4** — work adopted into a cycle after code already existed (§ship-cycle Entry triage, late
   entry) cannot show a Red that was never seen: the G4 row is `pass` with evidence
   `post-hoc: Red not observed before code · <tests or sha>`, and sc-ship's summary shows it as written.
+- **red-skipped G4** (#157) — tests written first but the failing run not executed: the G4 row is `pass` with
+  evidence `red-skipped: <reason>`; sc-ship's G11 claim map shows it automatically for the claims those tests
+  cover, and the PR body carries the reason.
 - **evidence** — a short pointer, never the evidence itself: a path, a test id, a tree id prefix, a job id,
   a CI link; `—` when there is none. A G2/G3 row written after a finished critic round names the round and
   its mode: `critic round <n> · delta|full · <k> open` (§sc-design — Repeated critic rounds).

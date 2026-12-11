@@ -934,6 +934,40 @@ def check_work_planning(root: Path, f: Findings) -> None:
                     f.error(shown(rel), f"{prefix} does not state {token!r}")
 
 
+FIELD_FEEDBACK_TOKENS = {
+    Path("skills/sc-ship/SKILL.md"): ("Check tree identity before G12 (#154)", "invalidates G9", "red-skipped: <reason>"),
+    Path("skills/sc-qa/SKILL.md"): ("Env-gated skips are a `degrade`, never a pass (#152)", "ITs mirror production (#152)",
+                                    "Human login (#153)", "waiting-owner"),
+    Path("skills/sc-tdd/SKILL.md"): ("Integration tests mirror production (#152)", "the G4 state `red-skipped: <reason>` (#157)"),
+    Path("skills/sc-review/SKILL.md"): ("Confirmed-decision alignment (#150)", "is **High**", "kind: \"post-gate-change\"",
+                                        "Downstream consumer trace (#151, required)", "No unconfirmed decision change (#150)",
+                                        "When the tree moves after the snapshot (#149)", "judge\nagainst the worktree",
+                                        "Auth failure and refusal are their own states (#147)", "`fallback`",
+                                        "`auth-failed` (401", "`refused` (the reviewer declined on content)", "reviewer's `fallback`",
+                                        "business-correctness wording", "separate\n  prompt"),
+    Path("skills/ship-cycle/SKILL.md"): ("auto-creates a `pendingDecisions` entry", "G8 cannot pass while such an entry is pending",
+                                         "names a `fallback` model", "The change is **not\nimplemented or kept**"),
+    Path("skills/sc-implement/SKILL.md"): ("unreviewed input", "(#159)"),
+    Path("docs/model-routing.md"): ("## Fallback model and unavailable agents (#146)", "log a `route` row"),
+    Path("docs/heavy-work.md"): ("never hold the lock while waiting", "waiting-owner", "tab-title marker"),
+    Path("docs/cross-artifact-check.md"): ("**Fix cycles (#159)**",),
+    Path("docs/state-file.md"): ("**Before G12 (#154):**", "**red-skipped G4** (#157)"),
+}
+
+
+def check_field_feedback(root: Path, f: Findings) -> None:
+    """#145-#159 field feedback: pin the clauses each rule needs (text only; hook behaviour is prompt_hook_test.py's)."""
+    for rel, tokens in FIELD_FEEDBACK_TOKENS.items():
+        path = root / rel
+        if not path.is_file():
+            f.error(shown(rel), "missing (field feedback rules)")
+            continue
+        text = read(path)
+        for token in tokens:
+            if token not in text:
+                f.error(shown(rel), f"field feedback rule does not state {token!r}")
+
+
 G13_MERGE_TOKENS = ("host-confirmed merge", "merge commit sha", "no teardown step runs",
                     "already gone is not an error")
 
@@ -953,7 +987,7 @@ def check_entry_triage(root: Path, f: Findings) -> None:
 
     Guards the orchestrator's Entry triage section (three classes, the one-line visible decision, no silent
     skip, small is not a reason to skip), the `UserPromptSubmit` registration (script exists, short timeout),
-    that the script is opt-in on SHIP_CYCLE_AUTOSTART and never reads stdin, and the docs. Behaviour is
+    that the script is opt-in on SHIP_CYCLE_AUTOSTART, reads stdin only bounded (#145) and never uses the network, and the docs. Behaviour is
     scripts/prompt_hook_test.py's.
     """
     orchestrator = root / SKILLS_DIR / "ship-cycle" / "SKILL.md"
@@ -981,9 +1015,17 @@ def check_entry_triage(root: Path, f: Findings) -> None:
         if PROMPT_HOOK_OPT_IN not in body or not re.search(r"if \(ON_VALUES\.has\(flag\)\) \{", body) \
                 or "process.exit(" in body:
             f.error(shown(PROMPT_HOOK_SCRIPT), f"is not opt-in on {PROMPT_HOOK_OPT_IN} (or calls process.exit)")
-        if re.search(r"process\.(stdin|openStdin)|readFileSync|\bimport\(|require\(\s*['\"](node:)?"
-                     r"(fs|child_process|net|http|https|readline)['\"]\s*\)", body):
-            f.error(shown(PROMPT_HOOK_SCRIPT), "reads stdin, files, the network or a child process")
+        if re.search(r"\bimport\(|require\(\s*['\"](node:)?(child_process|net|http|https|dgram|dns|tls)['\"]\s*\)",
+                     body):
+            f.error(shown(PROMPT_HOOK_SCRIPT), "uses the network or a child process")
+        start = root / "hooks" / "session-start.cjs"
+        if start.is_file():
+            m = re.search(r"STAGE_GATES = \{(.*?)\};", read(start), re.S)
+            names = set(re.findall(r'"(sc-[a-z]+)"', m.group(1))) if m else set()
+            if not names or any(f'"{n}"' not in body for n in names):
+                f.error(shown(PROMPT_HOOK_SCRIPT), "ACTIVE_STAGES differs from session-start.cjs STAGE_GATES")
+        if "STDIN_WAIT_MS" not in body or "ACTIVE_STAGE" not in body or "NON_USER_TURN" not in body:
+            f.error(shown(PROMPT_HOOK_SCRIPT), "lacks the bounded stdin read or the #145 skip rules")
     for doc in (Path("docs/runtime-adapters.md"), Path("README.md")):
         text = read(root / doc) if (root / doc).is_file() else ""
         if "UserPromptSubmit" not in text or PROMPT_HOOK_OPT_IN not in text:
@@ -3556,6 +3598,7 @@ def main(argv: list[str]) -> int:
     check_route_plan(root, f)
     check_entry_triage(root, f)
     check_work_planning(root, f)
+    check_field_feedback(root, f)
     check_host_adapter(root, f)
     check_g13_confirmed_merge(root, f)
     check_design_only(root, f)

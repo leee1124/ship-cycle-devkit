@@ -93,6 +93,12 @@ For owner agreement, the recorded default is the async exception; it cannot waiv
 The gate may pass on that recorded default; all other gate conditions still apply and a failure wins.
 Record `answer` only from the user's own turn, with `by: "user"` and `answeredAt`.
 Equal to `default` closes the decision; different reopens sc-design for that decision only.
+Changing a user-confirmed G1 decision or a G3 design rule after its gate (during implementation, review or a
+fix round) auto-creates a `pendingDecisions` entry (`kind: "post-gate-change"`, `gate` G1 or G3, options = the
+confirmed original and the proposed change, default = the confirmed original). The change is **not
+implemented or kept** before the owner answers: the work continues on the original. An answer equal to
+the default closes the entry; the proposed change as the answer reopens sc-design for that decision only
+(the rule above). G8 cannot pass while such an entry is pending. Report it when raised, not afterwards (#150).
 A loop-cap extension request is a pending decision: options `extend one round` / `stop`, default `stop`.
 Its question states the round's estimated cost; an unanswered extension never authorizes another round.
 
@@ -192,7 +198,10 @@ The narrow async variant exception in visual-check.md step 2 also applies here.
   at higher effort) is growth, told to the user; anything else — a lower tier, lower effort, or a mix — is
   lowering, the one deliberate exception to growth-only below: it needs the user's re-confirmation, and
   declined, the confirmed row stays. A basis rise (below) also re-checks every `belowTier` reason and
-  re-shows a risk upgrade it fires on its row.
+  re-shows a risk upgrade it fires on its row. Each row names a `fallback` model (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md`
+  — Fallback model): on a usage limit or 429 the orchestrator prefers resuming the same agent (SendMessage),
+  else switches to the fallback with no `belowTier` reason, logs a `route` row and tells the user; a resumed or
+  replacement agent first reviews the existing uncommitted diff as unreviewed input (#146).
 - **Growth only.** Once confirmed, a stage or lens can be added, never removed. Growth comes from: scope or
   nature growing (§Stage 0.4); a loop-back to sc-design — the user's choice at a loop cap, a wave-check /
   `BLOCKED` design defect (§sc-implement), or a G8 design flaw — which grows `sc-design` to `run` and tells
@@ -508,7 +517,7 @@ release valve, §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking) — and
 | G6 | no failures **new vs `state.baseline`**, from a fresh `state.testReports` entry per nature (`unrunnableHere` suites are neither pass nor regression; `baseline.flaky` cases are not exempt; under `ci-status-only` every failure blocks unless its suite is in `run.rechecked`); core coverage from the **report** clears its floor, or `"n/a: no coverage config"`; ci-deferred coverage or a deferred test-report nature / id list → `checklist` (§sc-implement G6) | debugger → sc-implement, red-gate protocol (undetermined → fix the coverage run) |
 | G7 | (if an artifact ships) real build succeeds | build-fixer, red-gate protocol |
 | G7b | (if the nature declares `bootCheck`) full-context **eager** boot/context-load smoke passes on a non-inert change | build-fixer, red-gate protocol (env can't load → checklist) |
-| G8 | 0 Critical/High (authz, paywall, anemic, N+1); every finding has a disposition (fixed-here / filed `#NN`); every `state.unverifiable` item dispositioned; no `reviewJobs` entry still `running`/`launching`, `gitFreeze` released; no merged overlapping sibling guard PR outside HEAD's history (§Stage 0.9); UI → designer passes | → sc-implement (design flaw → sc-design) |
+| G8 | 0 Critical/High (authz, paywall, anemic, N+1); every finding has a disposition (fixed-here / filed `#NN`); every `state.unverifiable` item dispositioned; no pending `post-gate-change` decision; no `reviewJobs` entry still `running`/`launching`, `gitFreeze` released; no merged overlapping sibling guard PR outside HEAD's history (§Stage 0.9); UI → designer passes | → sc-implement (design flaw → sc-design) |
 | G9 | 0 new defects in integration/E2E vs `state.baseline` (ignoring `unrunnableHere`; `flaky` not exempt; under `ci-status-only` every defect blocks unless its suite is in `run.rechecked`); seams reproduced; ITs that **can** run here actually ran; release-artifact smoke when `appliesTo` is touched (§sc-qa Release-artifact smoke); write-blocked flows as sole criterion coverage → `degrade`; flagged OFF==base required: difference → `fail`, cannot run → `degrade` (§sc-qa) | → sc-implement, red-gate protocol |
 | G10 | docs matching the change exist + cross-artifact check `clear` or `n/a` (§`${CLAUDE_PLUGIN_ROOT}/docs/cross-artifact-check.md`) | writer (a hit outside the docs globs → sc-implement) |
 | G11 | every claim mapped 1:1 to a test/build/QA log or qualifying `deferred-until-flag-on` ledger item; a UI nature's looks → `state.visualCheck`: appearance only; not stale; `ownerPresent` true (owner-confirmed on a profile; otherwise the pre-merge manual gate), except: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact; profile, staleness and restore rules still apply. required sources missing → `undetermined`, never `pass` (§Route plan) | rework |

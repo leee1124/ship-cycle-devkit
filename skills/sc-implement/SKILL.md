@@ -136,6 +136,10 @@ sc-design first) is reported as `BLOCKED` (design defect), not made.
 - **Resume early, then hand off (same tier only).** Same-tier fix rounds 1 and 2 resume the same
   implementer (its context is intact). From round 3 — or earlier when it reports context strain as a
   concern, or the host cannot message a live agent — dispatch a fresh one with a written handoff.
+- **A dead or limit-stopped implementer (#146).** On a usage limit/429 the agent may leave an uncommitted
+  partial diff. The resumed or replacement agent's brief states: "the existing uncommitted diff is
+  unreviewed input; verify it (read it, run its tests) before building on it." The orchestrator logs the
+  `route` row and tells the user (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Fallback model).
 - **Concerns that skip the fix round reach review.** A `DONE_WITH_CONCERNS` concern recorded as not
   correctness/scope is listed in the sc-review brief as an item to verify; each gets a disposition there
   (§sc-review — Triage) and G8 reads them.
@@ -193,7 +197,9 @@ compare against a working example, then one hypothesis with evidence and one min
   and read the output (§core 2). G5 also needs sc-implement's latest `state.crossArtifact` entry, taken on
   this tree (integrated across stacks), to be `clear` or `n/a: <reason>` — generated table/column comments,
   schema docs, i18n strings and comments that restate a changed decision, checked by someone other than
-  the writer (`${CLAUDE_PLUGIN_ROOT}/docs/cross-artifact-check.md`).
+  the writer (`${CLAUDE_PLUGIN_ROOT}/docs/cross-artifact-check.md`). A fix-cycle change to behaviour a
+  design document states puts that document in the grep scope too (#159). A change to a user-confirmed G1 decision or G3 rule
+  is a `post-gate-change` pending decision first (§ship-cycle — Asynchronous owner decisions, #150).
 - **G6**: no failures **new vs `state.baseline`** (the base-branch reds captured at PREFLIGHT don't
   block — don't make each implementer re-derive "mine or pre-existing?" by stash-and-compare; diff the
   run against `state.baseline.failing`), and core coverage clears its threshold (next bullet). On a

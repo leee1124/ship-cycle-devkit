@@ -70,11 +70,18 @@ PROMPT_HOOK_MUTATIONS = [
     ("prompt hook drops the visible-decision line", "State the result first, in one line the user can override: ",
      "", "triage text complete"),
     ("prompt hook exits non-zero", "process.exitCode = 0;", "process.exitCode = 1;", "silent when"),
-    ("prompt hook echoes the prompt", "  let out = null;\n",
-     "  let out = null;\n  try { out = require(\"fs\").readFileSync(0, \"utf8\"); } catch (_) {}\n",
+    ("prompt hook echoes the prompt", "  process.exitCode = 0;\n  let flag",
+     "  process.exitCode = 0;\n  try { require(\"fs\").readFileSync(0, \"utf8\"); } catch (_) {}\n  let flag",
      "stdin never closed does not stall"),
     ("prompt hook names the wrong event", 'hookEventName: "UserPromptSubmit"', 'hookEventName: "SessionStart"',
      "JSON triage when"),
+    ("prompt hook ignores non-user turns (#145)", "if (!shouldSkip(input, host)) emit(host);", "emit(host);",
+     "silent on <task-notification> turn"),
+    ("prompt hook ignores an active cycle (#145)", "return ACTIVE_STAGES.has(String(state.stage || \"\"));",
+     "return false;", "silent while a cycle is active"),
+    ("prompt hook treats parked as active (#145)", '"sc-ship", "ship-cycle"]);', '"sc-ship", "ship-cycle", "parked"]);',
+     "parked cycle is still triaged"),
+    ("prompt hook matches a pasted tag (#145)", "[\\s\\S]*<\\/\\1>", "[\\s\\S]*", "typed request with a pasted tag"),
     ("prompt hook drops the standalone outcome", "(c) one stage's job", "(c) other work", "triage text complete"),
 ]
 
@@ -2009,7 +2016,7 @@ CASES = [
     ),
     (
         "sc-qa stops referencing heavy-work",
-        lambda r: mutate(r / "skills" / "sc-qa" / "SKILL.md", "docs/heavy-work.md", "docs/other.md"),
+        lambda r: mutate(r / "skills" / "sc-qa" / "SKILL.md", "docs/heavy-work.md", "docs/other.md", count=-1),
         "does not reference docs/heavy-work.md",
     ),
     (
@@ -2459,8 +2466,8 @@ CASES = [
     (
         "entry triage (#107): the prompt hook reads the prompt",
         lambda r: mutate(r / "hooks" / "prompt-triage.cjs", "function main() {",
-                         "function main() {\n  process.stdin.resume();"),
-        "reads stdin, files, the network or a child process",
+                         "function main() {\n  require(\"child_process\");"),
+        "uses the network or a child process",
     ),
     (
         "entry triage (#107): the prompt hook is not opt-in",
@@ -6229,6 +6236,32 @@ CASES = [
         "does not state \"the G8 cold lens, the delta pass and the wave check's two passes\"",
     ),
 ]
+
+# Field-feedback rules (#145-#159): removing a pinned clause from its file must be reported.
+CASES += [
+    (f"field feedback ({issue}): {old[:36]!r} removed",
+     (lambda rel, old: lambda r: mutate(r / rel, old, "x"))(rel, old),
+     f"field feedback rule does not state {old!r}")
+    for issue, rel, old in [
+        ("#154", "skills/sc-ship/SKILL.md", "Check tree identity before G12 (#154)"),
+        ("#152", "skills/sc-qa/SKILL.md", "Env-gated skips are a `degrade`, never a pass (#152)"),
+        ("#152", "skills/sc-tdd/SKILL.md", "Integration tests mirror production (#152)"),
+        ("#157", "skills/sc-tdd/SKILL.md", "the G4 state `red-skipped: <reason>` (#157)"),
+        ("#150", "skills/sc-review/SKILL.md", "Confirmed-decision alignment (#150)"),
+        ("#151", "skills/sc-review/SKILL.md", "Downstream consumer trace (#151, required)"),
+        ("#149", "skills/sc-review/SKILL.md", "When the tree moves after the snapshot (#149)"),
+        ("#147", "skills/sc-review/SKILL.md", "business-correctness wording"),
+        ("#146", "docs/model-routing.md", "## Fallback model and unavailable agents (#146)"),
+        ("#153", "docs/heavy-work.md", "tab-title marker"),
+        ("#159", "docs/cross-artifact-check.md", "**Fix cycles (#159)**"),
+        ("#147", "skills/sc-review/SKILL.md", "Auth failure and refusal are their own states (#147)"),
+        ("#147", "skills/sc-review/SKILL.md", "`auth-failed` (401"),
+        ("#147", "skills/sc-review/SKILL.md", "`refused` (the reviewer declined on content)"),
+        ("#147", "skills/sc-review/SKILL.md", "reviewer's `fallback`"),
+        ("#150", "skills/ship-cycle/SKILL.md", "The change is **not\nimplemented or kept**"),
+    ]
+]
+
 
 
 # Mutations the validator must NOT flag: prose and non-JSON fences are not state.

@@ -21,6 +21,16 @@ is an outcome, never dialed away by Tier S or a route (`${CLAUDE_PLUGIN_ROOT}/do
 - **Plan alignment**: does the implementation actually satisfy the **acceptance criteria** from
   `sc-brainstorm` (in state)? Missing/extra scope, or a deviation, is a finding — catch "built the
   wrong thing" here, not at final verify. (A defect-only review misses a widget that was never built.)
+- **Confirmed-decision alignment (#150)**: list every decision the user confirmed at G1 (option picked,
+  scope, route answers) and every G3 design rule, and compare each with the implementation one by one,
+  citing the code. A mismatch (the user chose "query at runtime", the code reads bundle keys "from the same
+  source") is **High**, whatever the justification. A decision or rule changed after its gate is a
+  `pendingDecision` the owner has not confirmed: G8 stays blocked (§Gate G8).
+- **Downstream consumer trace (#151, required)**: for every table, column, state or event the change writes,
+  releases or newly allows, grep its readers across modules and the overlay's declared sibling repos
+  (`env.siblingRepos`, when set), outside the diff. At least one lens checks each reader for the new
+  shape (split rows, a new state value, null, a doubled quantity). Record the grep and the readers found,
+  or `none found`; a skipped trace fails the lens.
 - **Production readiness** (when the change touches contracts/schema/public surface): backward
   compatibility (does it break existing clients?), migration safety, and whether docs were updated.
 - **Real-world state, not just the happy path**: does it still hold for **pre-existing / legacy rows**
@@ -202,6 +212,16 @@ a ~1-hour hang has been observed in the field, with no error and no progress.
   is not reduced on Tier S, and a frozen branch is never a licence to skip the write — it is an instruction
   to **wait, or to snapshot and release**.
 
+### When the tree moves after the snapshot (#149)
+If the head tree changes after the snapshot for a reason unrelated to the review's findings (an unrelated
+gate-list fix, a docs edit), the reviewer's input is stale in part. Choose, and record the choice on the
+`reviewJobs` entry (`treeMoved: "supersede" | "keep"`, with the new tree id and a one-line reason):
+(a) **supersede and relaunch** on a fresh snapshot, when the change touches what the reviewer reads closely; or
+(b) **keep** the running job and treat "changes since snapshot" as a separate delta checked at adjudication:
+every finding is checked against the current worktree, and one already fixed there is dispositioned
+`fixed-here` with the commit. The reviewer prompt always says: "for code changed after the snapshot, judge
+against the worktree, not the supplied diff alone."
+
 ### When the external job never lands
 Overlay `maxWaitMinutes` bounds the wait. A job that exceeds it, errors, or returns nothing is recorded
 `status: "timeout"` / `"failed"` **with its id, an `endedAt`, and the evidence** — never silently dropped:
@@ -211,6 +231,16 @@ Overlay `maxWaitMinutes` bounds the wait. A job that exceeds it, errors, or retu
   it is a skipped review** — a finding, not a deferral. The wait *is* the whole cost of this lens, and the
   party that benefits from declaring it over is the one certifying it; the elapsed time is the one piece of
   evidence that costs what the review costs.
+- **Auth failure and refusal are their own states (#147).** `auth-failed` (401, expired or stale login) and
+  `refused` (the reviewer declined on content) are job statuses beside `timeout`/`failed`; each needs the
+  reviewer's own output at `resultPath` and is a deferral like them. Before retrying an auth failure
+  restart the reviewer's stale broker/daemon (one started before the login holds old credentials), then
+  re-check login status, then retry once. On a content refusal retry once with business-correctness wording
+  (what the change must do and which invariants must hold) and keep the security lenses in a **separate
+  prompt** that avoids attack vocabulary (no exploit/injection phrasing; ask whether the code checks
+  ownership and validates input). If the job still ends `auth-failed`/`refused`/`timeout`/`failed`, run the
+  reviewer's `fallback` (overlay `externalReviewers.<name>.fallback`) and record the substitution in the review
+  file and the PR body. Never decide ad hoc, and never skip the in-session set.
 - **The in-session lenses still gate G8.** The external reviewer was always an addition; its absence never
   lowers "0 Critical/High after verification" and never excuses skipping the cold lens.
 - **The absence is named, with its elapsed wait.** A declared external review that did not complete is a
@@ -380,7 +410,7 @@ The sibling guard check (§ship-cycle Stage 0.9) runs before G8 is judged, on th
   delta pass (§Re-review after fixes) unless an escalation condition calls for a full re-review.
 - **No `state.reviewJobs` entry is still `running` or `launching`**, and `state.gitFreeze` is released. An
   in-flight job means the gate has not been judged yet — wait for it, cancel it as `superseded`, or record
-  its terminal status; never set G8 while a review you launched is still reading. A `timeout`/`failed` job
+  its terminal status; never set G8 while a review you launched is still reading. A `timeout`/`failed`/`auth-failed`/`refused` job
   does not block G8 (the in-session lenses carry it) but **must** be on the pre-merge manual gate with its
   elapsed wait; a `superseded` one goes on neither, because it was replaced rather than skipped.
 - **Every finding carries a recorded disposition** — *fixed here* or *filed as `#NN`* (§Triage). A findings
@@ -395,6 +425,10 @@ The sibling guard check (§ship-cycle Stage 0.9) runs before G8 is judged, on th
 - **Every missed or uncovered `state.reviewFocus` entry has a `verify` outcome** (§Triage) — and a
   fixed-here one its `pinFixedBy` with failing-first evidence; when the cold lens ran on a non-empty list,
   every entry has its `cold` record, taken after the frozen blind pass.
+- **No unconfirmed decision change (#150):** a `state.pendingDecisions` entry with `kind: "post-gate-change"`
+  (a G1 decision or G3 rule changed after its gate, §ship-cycle — Asynchronous owner decisions) and
+  `answeredAt` still null blocks G8; the recorded default cannot waive it. Ordinary async-owner G1/G3 entries
+  (no `kind`) keep passing on their recorded default as before. See also the G1/G3 alignment item above.
 - If a finding is a **design flaw** (not an impl bug), loop back to `sc-design`, not `sc-implement`.
 - **UI nature**: the designer lens ran (a11y floor — never dropped), and the cold lens hunted
   losing-variant leftovers in the diff **without being handed** `state.visualCheck[<nature>].cleanup` — no
