@@ -70,8 +70,8 @@ PROMPT_HOOK_MUTATIONS = [
     ("prompt hook drops the visible-decision line", "State the result first, in one line the user can override: ",
      "", "triage text complete"),
     ("prompt hook exits non-zero", "process.exitCode = 0;", "process.exitCode = 1;", "silent when"),
-    ("prompt hook echoes the prompt", "  let out = null;\n",
-     "  let out = null;\n  try { out = require(\"fs\").readFileSync(0, \"utf8\"); } catch (_) {}\n",
+    ("prompt hook echoes the prompt", "  process.exitCode = 0;\n  let flag",
+     "  process.exitCode = 0;\n  try { require(\"fs\").readFileSync(0, \"utf8\"); } catch (_) {}\n  let flag",
      "stdin never closed does not stall"),
     ("prompt hook names the wrong event", 'hookEventName: "UserPromptSubmit"', 'hookEventName: "SessionStart"',
      "JSON triage when"),
@@ -2013,7 +2013,7 @@ CASES = [
     ),
     (
         "sc-qa stops referencing heavy-work",
-        lambda r: mutate(r / "skills" / "sc-qa" / "SKILL.md", "docs/heavy-work.md", "docs/other.md"),
+        lambda r: mutate(r / "skills" / "sc-qa" / "SKILL.md", "docs/heavy-work.md", "docs/other.md", count=-1),
         "does not reference docs/heavy-work.md",
     ),
     (
@@ -2463,8 +2463,8 @@ CASES = [
     (
         "entry triage (#107): the prompt hook reads the prompt",
         lambda r: mutate(r / "hooks" / "prompt-triage.cjs", "function main() {",
-                         "function main() {\n  process.stdin.resume();"),
-        "reads stdin, files, the network or a child process",
+                         "function main() {\n  require(\"child_process\");"),
+        "uses the network or a child process",
     ),
     (
         "entry triage (#107): the prompt hook is not opt-in",
