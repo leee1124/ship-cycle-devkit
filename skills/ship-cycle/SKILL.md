@@ -93,6 +93,10 @@ For owner agreement, the recorded default is the async exception; it cannot waiv
 The gate may pass on that recorded default; all other gate conditions still apply and a failure wins.
 Record `answer` only from the user's own turn, with `by: "user"` and `answeredAt`.
 Equal to `default` closes the decision; different reopens sc-design for that decision only.
+Changing a user-confirmed G1 decision or a G3 design rule after its gate (during implementation, review or a
+fix round) auto-creates a `pendingDecisions` entry (`gate` G1 or G3, the old and the new option, default =
+the confirmed original) before the change continues; G8 cannot pass until the owner's own answer is
+recorded. Report the change when it is raised, not afterwards (#150).
 A loop-cap extension request is a pending decision: options `extend one round` / `stop`, default `stop`.
 Its question states the round's estimated cost; an unanswered extension never authorizes another round.
 

@@ -339,6 +339,7 @@
         "$comment": { "type": "string" },
         "artifactDir": { "type": "string" },
         "stallMinutes": { "type": "integer", "default": 60 },
+        "siblingRepos": { "type": "array", "items": { "type": "string" }, "description": "Optional (#151). Paths of sibling repositories whose code reads data this repo writes. sc-review's downstream consumer trace greps them as well as this repo." },
         "reuseDevServer": {
           "description": "Reuse an already-running dev server for QA. A bare port number, an object with an explicit health check, or true to auto-detect a running server.",
           "oneOf": [

@@ -21,6 +21,16 @@ is an outcome, never dialed away by Tier S or a route (`${CLAUDE_PLUGIN_ROOT}/do
 - **Plan alignment**: does the implementation actually satisfy the **acceptance criteria** from
   `sc-brainstorm` (in state)? Missing/extra scope, or a deviation, is a finding — catch "built the
   wrong thing" here, not at final verify. (A defect-only review misses a widget that was never built.)
+- **Confirmed-decision alignment (#150)**: list every decision the user confirmed at G1 (option picked,
+  scope, route answers) and every G3 design rule, and compare each with the implementation one by one,
+  citing the code. A mismatch (the user chose "query at runtime", the code reads bundle keys "from the same
+  source") is **High**, whatever the justification. A decision or rule changed after its gate is a
+  `pendingDecision` the owner has not confirmed: G8 stays blocked (§Gate G8).
+- **Downstream consumer trace (#151, required)**: for every table, column, state or event the change writes,
+  releases or newly allows, grep its readers across modules and the overlay's declared sibling repos
+  (`env.siblingRepos`, when set), outside the diff. At least one lens checks each reader for the new
+  shape (split rows, a new state value, null, a doubled quantity). Record the grep and the readers found,
+  or `none found`; a skipped trace fails the lens.
 - **Production readiness** (when the change touches contracts/schema/public surface): backward
   compatibility (does it break existing clients?), migration safety, and whether docs were updated.
 - **Real-world state, not just the happy path**: does it still hold for **pre-existing / legacy rows**
@@ -395,6 +405,9 @@ The sibling guard check (§ship-cycle Stage 0.9) runs before G8 is judged, on th
 - **Every missed or uncovered `state.reviewFocus` entry has a `verify` outcome** (§Triage) — and a
   fixed-here one its `pinFixedBy` with failing-first evidence; when the cold lens ran on a non-empty list,
   every entry has its `cold` record, taken after the frozen blind pass.
+- **No unconfirmed decision change (#150):** a `state.pendingDecisions` entry with `gate` G1 or G3 that
+  is still unanswered (no `answer` from the user, `by: "user"`) blocks G8, including the default-only async
+  exception: the recorded default cannot cover a change made after the gate.
 - If a finding is a **design flaw** (not an impl bug), loop back to `sc-design`, not `sc-implement`.
 - **UI nature**: the designer lens ran (a11y floor — never dropped), and the cold lens hunted
   losing-variant leftovers in the diff **without being handed** `state.visualCheck[<nature>].cleanup` — no
