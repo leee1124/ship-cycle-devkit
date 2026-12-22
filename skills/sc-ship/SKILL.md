@@ -256,101 +256,13 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   own entry — its `item`, `where`, `needs` and the check a reviewer runs, as one observable check: a
   command and its expected result, or the spec line to compare against the code at `where`. If none were
   recorded, say so.
-- **A pre-merge manual-gate item has an outcome, and a failed one loops back.** A check deferred past G12
-  is still a gate: one that fails after the PR opened has otherwise no loop count, no cap and no route, and
-  its fix rounds run outside the cycle. Each item above is one `state.manualGate[]` entry:
-  - **Fields.** `from` (the gate that deferred it); `kind` — `check`, or `notice` only for a diff edit to
-    `releaseChecklist` or a new checklist item not yet enforced (a closed list), which has no outcome and
-    never blocks; `closableBy`, derived from the origin, never chosen — `reviewer` for a `manual: true`
-    releaseChecklist item, `ci` for an unrunnable-here suite, a `deferred`
-    test-report nature or id list or `ci-deferred` coverage (the CI job link),
-    `agent` only for a G7b boot checklist item an agent can now run here,
-    or unconditionally for a sibling-guard origin (§ship-cycle Stage 0.9), and `owner` for every other
-    origin; `covers`, derived the same way G11's staleness diff is (the item's nature's `match` ∪ its
-    declared `design.*` paths ∪ `visualCheck.sharedPaths`), or absent, meaning every file.
-  - **Outcomes.** `pending` when the PR opens, then `passed`, `failed` or `waived`. A `passed` recorded by
-    someone `closableBy` does not name is invalid. An owner's or reviewer's outcome is the user's own words
-    from a user turn (§sc-retro — User turns), never an agent's relay of them; an agent's or CI run records
-    the command, its own exit code and the capture or job link. `waived` needs the user's own words naming
-    the item's `id`. A go to merge is never an outcome.
-    Sibling-guard origins derive `closableBy: "agent"` unconditionally; enumeration is required for `passed`.
-    A sibling guard item is `passed` only by a later `siblingGuards` entry
-    with check-level `outcome: "checked"` on the current `baseSha` and no unresolved overlap.
-    The agent records that entry (`at`, `baseSha`) as evidence with the command, exit code and capture;
-    write the usual `manual-gate` gate-log row. If the host can never enumerate, the user may waive
-    the item in their own words naming its `id`, under the same waive rule.
-  - **On every outcome**, write a `manual-gate` gate-log row and, in the same step, patch the PR body's
-    **Manual gate line** (under the Gate summary: `manual gate: <k> passed · <k> failed → loop <n>/3 ·
-    <k> pending · <k> waived · <k> notice`, each item with its `closableBy`) and Gate summary, so a PR body written before a failure cannot still read
-    clean.
-  - **Stale.** A `passed` holds only for the tree it ran on (`tree`). At the pre-merge re-check and in the
-    resume reconcile, a `passed` whose `tree` differs from the current tree in any file under its `covers`
-    (`git diff --name-only <tree> <current tree>`) goes back to `pending`, with a row. A `waived` is
-    treated the same way. A base merge at G12 counts the same way.
-  - **The merge waits until every item is `passed` or `waived` on the current tree** (§Merge authority).
-    The user may still merge in the host (under any `vcs.mergeAuthority`); if the host shows a merge with
-    items not `passed` or `waived`, G13 records them, prints them loudly and lists them in the cost readout.
-  - **A failed item re-enters the cycle as a failure of the gate in its `from`** — G9 for a sc-qa or G11
-    item, or when `from` is unknown — never a fresh count on another gate: a late external-review item
-    counts in `loops.G8`. One report of failures is one fix round: add one to that gate's `loops` once, and
-    every failed item in the report records the same `loop` (shown `failed → loop <n>/3`). **When one report
-    fails items with different `from`s** (one red CI job failing a G5 deferred item and a G6 ci-deferred
-    coverage item), the earliest of those gates is "that gate" for the count, the rows, the route and every
-    failed item's `loop`, and no other gate gets a fail row; but if any of those `from` gates' `loops` is
-    already 3, stop, park and ask the user as below, writing the `fail (loop 3/3)` row for the gate that is
-    at 3. A G12-`from` item in such a report follows the same rule (`loops.G12` unchanged). If that gate's
-    `loops` is already 3, do not add one: stop, park and ask the user (the one cap rule, §ship-cycle — Loop
-    cap), writing the `manual-gate` row, the gate's `fail (loop 3/3)` row and the `parked` row. Otherwise
-    write the `manual-gate` row, then the gate's `fail (loop n/3)` row, then `G12 | fail` (a bare
-    `gates.G12 = "fail"`; `loops.G12` does not change). For an item whose `from` is G12 itself (a
-    releaseChecklist item), there is one G12 row, `fail (loop n/3)`, and `loops.G12` takes the one. Route by that gate's "On failure" column — the
-    red-gate protocol for G5–G7b and G9 (§`${CLAUDE_PLUGIN_ROOT}/docs/red-gate.md`), and a releaseChecklist
-    item is fixed or removed by the overlay's owner as that rule says. A fix that adds structure goes to
-    sc-design first (§`${CLAUDE_PLUGIN_ROOT}/docs/red-gate.md` — A fix that adds structure goes to sc-design
-    first).
-  - **Re-entry.** The fix is a code change, so on entry set G5–G11 to `—` (one `cleared` row per gate,
-    evidence `manual-gate <id> failed`), and G5 through G11 run again on its new tree, whichever gate the
-    item came from. A resolution that changes no file under the tree identity (a releaseChecklist item
-    the overlay's owner removes, a base-commit failure filed and waived) skips the re-entry: only the
-    item's outcome changes; its review is sc-review's delta re-review, which counts
-    against G8's cap, so a G8 already at 3/3 parks here. Back at G12, the failed item is always re-run, and every
-    `passed` item goes through the stale rule above.
-  - `state.manualGate` is authoritative for outcomes after G12; `visualCheck` keeps its G11 value. A cycle
-    started before 0.3.33 builds `manualGate` at G12 from the list above.
-- **Release checklist (overlay `releaseChecklist`).** Release steps tracked in someone's head get skipped
-  on the one PR that needs them (version bump, signing-key registration, release notes, backend-first
-  deploy order, symbol-map upload). Not releaseSmoke (G9: does the release artifact run); this is
-  bookkeeping. Absent field or no match = no-op.
-  - **Select** before writing the PR body, from the **final diff**, with the same glob rules as
-    `changeNature.match`. Every `when` key given must hold: `changeNature` names the diff touches, `paths`
-    any changed path, `release: true` the PR's actual base (as created or read from the host) equals
-    `vcs.releaseBranch` (unset: never matches; PREFLIGHT notes it).
-  - **Read the list from the base branch** (`git show origin/<base>:<overlay path>`, after a fresh fetch;
-    never a local branch) when the overlay is tracked: a PR that edits its own checklist must not be able
-    to delete the item that would fail it. If the base lacks the overlay file or the field, the base list
-    is empty: every matching head item goes on the pre-merge manual gate as "new checklist item, not yet
-    enforced" (machine items may still run); never fall back silently to the head list. If the diff
-    edits `releaseChecklist`, list that edit on the pre-merge manual gate. The fields that decide whether
-    an item matches — `vcs.releaseBranch` and the `changeNature` definitions — come from the same base
-    overlay, and a diff edit to them goes on the manual gate too; otherwise a PR could escape an item
-    by narrowing a glob instead of deleting it. A gitignored local overlay cannot be read from the base;
-    its owner edits it outside the cycle.
-  - **Machine item** (no `manual`): run `check` before push, alongside the merge-tree probe; judge by
-    `evidence`. On a failure set `gates.G12 = fail` first, then append the row with the loop count; never
-    waived, only fixed or removed by the overlay's owner.
-  - **`undetermined`**: the check errored before reaching what it checks (binary missing, needs network
-    or credentials). It never passes: list it on the pre-merge manual gate with the command and the
-    reason, else G12 fails. Its logged result is `undetermined`, then `deferred: <id>` once on the gate.
-  - **Manual item** (`manual: true`): never run by the agent; list it under **"Pre-merge manual gate"**
-    with its `id`, `check` and the `evidence` that closes it ("reviewer confirms …", never the value), and
-    log `deferred: <id>`. G12 counts it as satisfied **only** when listed, like a `degrade` G9.
-  - **Gate log**: one sub-check row per item (`gate=G12`, evidence `releaseChecklist.<id>: exit 0 ·
-    tree <prefix>`; §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log). **Record only** exit status,
-    file path and tree id in the log and PR body, never stdout/stderr or key/hash values.
-  - **Right before merge**, re-select and re-run the machine items if the tree or base changed since they
-    ran (the logged tree id mismatching is stale), and re-verify the manual items are still listed in
-    the body.
-  - A matched item the PR neither ran nor listed fails G12 (a silent skip is what this exists to stop).
+- **Every pre-merge manual-gate item ends in an outcome; a failed one loops back** to the gate that deferred it, under
+  that gate's loop cap. The merge waits until every item is `passed` or `waived` on the current tree; a go to
+  merge is never an outcome. Fields, who may record what, staleness, re-entry: `${CLAUDE_PLUGIN_ROOT}/docs/manual-gate.md`.
+<!-- part: docs/manual-gate.md -->
+- **Release checklist**, when overlay `releaseChecklist` exists: select items from the final diff, read the list
+  from the base branch, run the machine ones, list the manual ones: `${CLAUDE_PLUGIN_ROOT}/docs/release-checklist.md`.
+<!-- part: docs/release-checklist.md -->
 - **Verify the closing token actually landed (don't trust that you wrote it).** After opening the PR,
   **re-fetch the created body** and assert it contains the exact intended token for **every** tracked issue
   in `state`: `Closes #NN` when that issue is fully done, `Refs #NN` when partial. A bare mention (`#NN`,

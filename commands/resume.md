@@ -35,6 +35,10 @@ Otherwise, resume via the `ship-cycle` skill's PREFLIGHT resume path:
    carries the token in `owner` → it is you, go on. Another agent that is still alive → stop and say so; do not
    touch its state. Gone, absent, or a top-level session the user is now resuming → write yourself as `owner`.
    Unknown → ask.
+   **Compare kit versions (#165).** Print one line when `kitVersion` in the state differs from the installed
+   plugin's manifest, or when skill bodies already in this context come from different versions (the version is in
+   each skill's base directory path; a compaction can bring back an old body). Reload the stage skill you
+   are about to run; rules come from the installed version, while recorded gates and state stay as they are.
 2. **Run the resume reconcile** (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Resume reconcile): print
    its output, append it to `reconcile`, set `stage` to its `continueFrom`, then clear `parked` to `null`,
    and append the `resume` and `cleared` rows to the gate log.

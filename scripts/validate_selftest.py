@@ -184,8 +184,23 @@ def set_manifest_key(root: Path, key: str, value: object) -> None:
     _write_codex(path, data)
 
 
+def holder(path: Path, found) -> Path:
+    """`path`, or the part doc of that SKILL.md which holds the text (#165)."""
+    text = path.read_text(encoding="utf-8")
+    if path.name == "SKILL.md" and not found(text):
+        for rel in validate.PART_RE.findall(text):
+            if found((path.parents[2] / rel).read_text(encoding="utf-8")):
+                return path.parents[2] / rel
+    return path
+
+
 def mutate(path: Path, old: str, new: str, count: int = 1) -> None:
-    """Replace the first `count` occurrences of `old` (`count=-1`: every one)."""
+    """Replace the first `count` occurrences of `old` (`count=-1`: every one, in a SKILL.md's parts too)."""
+    if count == -1 and path.name == "SKILL.md":
+        for rel in validate.PART_RE.findall(path.read_text(encoding="utf-8")):
+            part = path.parents[2] / rel
+            part.write_text(part.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+    path = holder(path, lambda text: old in text)
     text = path.read_text(encoding="utf-8")
     assert old in text, f"self-test fixture is stale: {old[:50]!r} not in {path.name}"
     path.write_text(text.replace(old, new, count), encoding="utf-8")
@@ -6301,11 +6316,34 @@ CASES += [
 ]
 
 
+def grow_skill(root: Path) -> None:
+    path = root / "skills" / "ship-cycle" / "SKILL.md"
+    path.write_text(path.read_text(encoding="utf-8") + "padding line\n" * 1000, encoding="utf-8")
+
+
+CASES += [  # skill parts and size budgets (#165)
+    ("SKILL.md over its size budget", grow_skill, "over its budget of"),
+    ("skill part deleted", lambda r: (r / "docs" / "external-review.md").unlink(),
+     "part docs/external-review.md is missing"),
+    ("skill part without its begin line",
+     lambda r: mutate(r / "docs" / "manual-gate.md", "<!-- part:begin", "<!-- "), "part docs/manual-gate.md is missing"),
+    ("skill part marker removed",
+     lambda r: mutate(r / "skills" / "sc-qa" / "SKILL.md", "<!-- part: docs/mobile-qa.md -->\n", ""),
+     "0 SKILL.md marker(s) name it"),
+    ("always-on rule moved out of the body",
+     lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", "Every cycle knows who runs it (#161):", "Owner:"),
+     "is not in the skill body itself"),
+    ("skill part never mentioned to the reader",
+     lambda r: mutate(r / "skills" / "sc-qa" / "SKILL.md", "`${CLAUDE_PLUGIN_ROOT}/docs/qa-reuse.md`", "the doc"),
+     "no sentence says when to read it"),
+]
+
+
 def remove_clause(path: Path, clause: str) -> None:
     """Remove a clause that may be wrapped across lines. It must appear once, or losing one copy goes unseen."""
-    text = path.read_text(encoding="utf-8")
     pattern = r"\s+".join(re.escape(word) for word in clause.split())
-    text, count = re.subn(pattern, "x", text)
+    path = holder(path, lambda text: re.search(pattern, text))
+    text, count = re.subn(pattern, "x", path.read_text(encoding="utf-8"))
     assert count == 1, f"self-test fixture is stale: {clause[:50]!r} appears {count} times in {path.name}"
     path.write_text(text, encoding="utf-8")
 

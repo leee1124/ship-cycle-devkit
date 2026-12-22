@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.46 — Smaller skills, and one for coordinators (#165)
+
+- **Why.** The host puts the full bodies of used skills back into the context after a compaction. The seven main
+  bodies were about 235 KB in 0.3.40, and a session that only coordinates carried them too.
+- **Parts.** Twelve conditional sections (external review, manual-gate outcomes, release checklist, coverage, boot
+  smoke, waves, mobile QA, reuse knobs, sibling guards, required sources, epic coordination, work planning) moved
+  word for word into `docs/`. The skill keeps a summary and says when to read the part. No rule changed.
+- **`sc-coordinate`.** A short skill for a session that only spawns orchestrators, relays, merges and watches.
+- **Versions.** State records `kitVersion`; resume says when it, or a skill body already in context, differs from
+  the installed version.
+- **Validator.** `SKILL.md` files are read with their parts in place, so every pinned clause is still checked where
+  it belongs. Each `SKILL.md` has a byte budget; missing, unused or unmentioned parts are errors.
+
 ## 0.3.45 — Safer QA targets, worktrees, teardown and merge (#167 #168 #169 #170)
 
 - **Why.** A QA agent told "read-only" ran a schema script on a shared database; an implementer applied another
