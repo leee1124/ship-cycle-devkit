@@ -5,10 +5,8 @@ worktree-per-stack, file-ownership waves, architects split by axis. Each agent o
 the pieces are meant to fit together.
 
 A **bake-off** is the opposite shape: N agents attack the *same* problem independently, a judge panel picks
-a winner, and the winner is synthesized with whatever the runners-up got right. It is worth its cost only
-where the solution space is genuinely wide and the right approach is honestly unknown — a novel algorithm,
-an ambiguous design with no obvious winner. For everything else the single-track pipeline is correct and
-several times cheaper.
+a winner, and the winner is synthesized with whatever the runners-up got right. For most changes the
+single-track pipeline is correct and several times cheaper.
 
 It is **ceremony**: dialable by size tier and risk, never an outcome (§ship-cycle — the bright line).
 Skipping the bake-off never skips the critic, G2/G3, or anything else.
@@ -16,8 +14,7 @@ Skipping the bake-off never skips the critic, G2/G3, or anything else.
 **Design-only, and read-only.** A bake-off produces competing *design docs*, nothing else. It never takes a
 worktree and never writes code: Stage 2 is read-only, and creating worktrees here would leak them past a
 G13 teardown that only knows about the cycle's own. When the honest comparison needs a *measurement* rather
-than an argument — two algorithms whose costs you cannot rank on paper — that is a **spike**, and a spike is
-its own cycle with its own branch, not a sub-mode of this one.
+than an argument, that is a **spike**: its own cycle with its own branch, not a sub-mode of this one.
 
 ## When it earns its cost
 
@@ -31,10 +28,18 @@ All three must hold. Any one missing and you are paying N× for an answer you al
 3. **Being wrong is expensive.** The approach is load-bearing — an algorithm the product is built on, a
    boundary that will be hard to move later. A wrong-but-cheap-to-replace choice does not qualify.
 
-**The operator asks for it. There is no automatic trigger, by design.** All three conditions above are
-judgments an agent would be making about its own work, so an agent that finds a design hard can satisfy all
-three by writing down that it did. Leaving activation with the operator is the only gate that does not
-dissolve under self-assessment.
+**The agent offers, the user decides.** The conditions are judgments an agent makes about its own work, so
+they may trigger a question, never a run. When all three hold, ask once, after the architect's doc and before
+the critic:
+
+> The design cannot rank **A** and **B** on paper: <what would decide it>. A wrong choice costs <what>. Run a
+> bake-off (N designs plus judges, about N× the design stage), or go on with **A**?
+
+- **Yes:** the architect's doc is not a candidate and no candidate sees it; the approaches it names may shape
+  the stances.
+- **No, or nobody there to answer:** go on with the provisional choice. Silence is never a yes.
+- **Log the offer and the answer** in the gate log, so a resumed cycle does not ask again.
+- Do not offer it when a condition is missing. An offer on every design is noise the user learns to dismiss.
 
 **Tier interaction.** A bake-off multiplies the design stage by N; it belongs on Tier L and needs a stated
 reason to appear on Tier M. It never appears on Tier S — a change whose cause is corroborated by two code
