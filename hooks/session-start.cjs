@@ -59,7 +59,7 @@ const OFF_VALUES = new Set(["off", "0", "false", "no", "disabled"]);
 const STOP = Symbol("stop");
 
 function isNetworkPath(p) {
-  return typeof p === "string" && (p.startsWith("\\\\") || p.startsWith("//"));
+  return typeof p === "string" && /^[\\/]{2}/.test(p); // mixed slashes too: Windows resolves them to UNC
 }
 
 function statOrNull(p) {

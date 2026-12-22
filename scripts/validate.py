@@ -1009,6 +1009,12 @@ def check_entry_triage(root: Path, f: Findings) -> None:
                    and h.get("type") == "command"
                    and isinstance(h.get("timeout"), (int, float)) and 0 < h["timeout"] <= 10 for h in cmds):
             f.error(shown(HOOKS_JSON), f"UserPromptSubmit does not run {PROMPT_HOOK_SCRIPT} with a timeout <= 10s")
+    starts = hooks.get("hooks", {}).get("SessionStart") if isinstance(hooks, dict) and \
+        isinstance(hooks.get("hooks"), dict) else None
+    if not any(isinstance(h, dict) and f"/{PROMPT_HOOK_SCRIPT.as_posix()}\" --session" in str(h.get("command", ""))
+               for e in (starts if isinstance(starts, list) else []) if isinstance(e, dict)
+               for h in (e.get("hooks") or [])):
+        f.error(shown(HOOKS_JSON), f"SessionStart does not run {PROMPT_HOOK_SCRIPT.as_posix()} --session (full triage text, #164)")
     script = root / PROMPT_HOOK_SCRIPT
     if not script.is_file():
         f.error(shown(PROMPT_HOOK_SCRIPT), "missing")
@@ -1026,7 +1032,7 @@ def check_entry_triage(root: Path, f: Findings) -> None:
             names = set(re.findall(r'"(sc-[a-z]+)"', m.group(1))) if m else set()
             if not names or any(f'"{n}"' not in body for n in names):
                 f.error(shown(PROMPT_HOOK_SCRIPT), "ACTIVE_STAGES differs from session-start.cjs STAGE_GATES")
-        if "STDIN_WAIT_MS" not in body or "ACTIVE_STAGE" not in body or "NON_USER_TURN" not in body:
+        if "STDIN_WAIT_MS" not in body or "ACTIVE_STAGE" not in body or "isNonUserTurn(" not in body:
             f.error(shown(PROMPT_HOOK_SCRIPT), "lacks the bounded stdin read or the #145 skip rules")
     for doc in (Path("docs/runtime-adapters.md"), Path("README.md")):
         text = read(root / doc) if (root / doc).is_file() else ""

@@ -1,5 +1,5 @@
 {
-  "description": "ship-cycle: on startup/clear/compact, state an active or parked cycle on this branch (silent otherwise; opt out with SHIP_CYCLE_HOOK=off). On each prompt, an opt-in entry triage instruction (SHIP_CYCLE_AUTOSTART=on; silent otherwise).",
+  "description": "ship-cycle: on startup/clear/compact, state an active or parked cycle on this branch (silent otherwise; opt out with SHIP_CYCLE_HOOK=off). Opt-in entry triage (SHIP_CYCLE_AUTOSTART=on; silent otherwise): the full instruction at session start, a short reminder on each prompt.",
   "hooks": {
     "SessionStart": [
       {
@@ -8,6 +8,11 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.cjs\"",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/prompt-triage.cjs\" --session",
             "timeout": 5
           }
         ]

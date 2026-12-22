@@ -283,12 +283,12 @@ request:
 | **one stage's job** | review this branch, critique a design without a sign-off, a parity audit | that skill standalone — no cycle is started and cancelled |
 | **question / research / writing** | an answer, an investigation, a text that is not a repo change | no cycle |
 
-**Say the decision in one line, before acting**, so the user can override it:
+**For the first three classes, say the decision in one line before acting**, so the user can override it:
 `triage: <class> → <cycle|standalone <skill>|no cycle> — <reason>`. Never a silent skip: "no cycle" for a code change needs the
-user's own say-so, and a request that turns into a code change mid-answer is re-triaged. A cycle already
+user's own say-so. A question, a status check or an approval gets its answer and no triage line, and a request that turns into a code change mid-answer is re-triaged. A cycle already
 active on this branch is continued, not re-triaged, and an answer to a question you asked is not a new request.
 Triage runs when this skill is loaded — on its triggers, or on any code-change request it is consulted for;
-the hook below makes it run on every prompt.
+the hook below asks for it on every prompt.
 
 Two paths slip past a request-level check. **Delegated edits:**
 handing code edits to a subagent is a code change — triage (and PREFLIGHT) runs before the dispatch, never
@@ -299,9 +299,9 @@ its G4 gate-log row recorded as `post-hoc` (result `pass`, evidence
 log) — never adopted silently, and never a hand-written state file or a G4 that claims a Red that was not
 seen.
 
-**Auto-start, opt-in.** The plugin ships a `UserPromptSubmit` hook (`hooks/prompt-triage.cjs`) that adds this
-triage instruction to each prompt when `SHIP_CYCLE_AUTOSTART=on`; it is silent otherwise, echoes nothing and
-decides nothing. It is registered for every plugin user, so node starts on each prompt even when it stays silent (§`${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md` — Prompt triage hook).
+**Auto-start, opt-in.** With `SHIP_CYCLE_AUTOSTART=on` the plugin's hook (`hooks/prompt-triage.cjs`) adds this
+triage instruction once at session start and after a compaction, and a short reminder on each prompt the user
+typed; it is silent otherwise, echoes nothing and decides nothing. It is registered for every plugin user, so node starts on each prompt even when it stays silent (§`${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md` — Prompt triage hook).
 
 ## Work planning — several requests at once
 

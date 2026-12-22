@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.42 — Triage hook noise (#164)
+
+- **Why.** With `SHIP_CYCLE_AUTOSTART=on` the full triage text still arrived on subagent and cross-session turns,
+  status questions, approvals and short replies, in sessions that had read it many times.
+- **Hook.** The full instruction is injected once at `SessionStart` (startup, clear, compact); each typed prompt
+  gets a short reminder. Subagent, teammate and cross-session turns are recognised in the shape Claude Code really
+  sends (its lead line, the wrapper, its closing paragraph); `agent-message` was missing from the tag list. A
+  prompt that pastes such a message and adds text is still triaged.
+- **Coordinator.** A cycle in another worktree of the repo is now seen: the reminder says a message about it is a
+  follow-up. It does not go silent, since a new request in that checkout still needs triage.
+- **Rule.** Questions, status checks and approvals get no triage line; "no cycle" for a code change is still said.
+- **Tests.** Recorded turn shapes as fixtures; six mutations for the new rules; prompts built to stall a pattern; the validator checks the
+  `SessionStart` registration.
+
 ## 0.3.41 — Faster validator self-test (#172)
 
 - **Why.** The self-test runs about 1,200 mutation cases one after another, each in a new interpreter: over ten
