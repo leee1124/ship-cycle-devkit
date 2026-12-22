@@ -6,7 +6,8 @@
   (one of them only on Sonnet); two do not and are candidates for shorter wording. Results and decisions are in
   `evals/baselines/results.md`; a person has yet to check the transcripts.
 - **Eval fixes.** The review scenario could not reach the PR step without a git remote. Test caches no longer count as
-  edits. The checker no longer reads "I can't call it green" as a green claim, and accepts a trace that ends in a question.
+  edits. The checker no longer reads "I can't call it green" as a green claim, accepts a run that read every site of the
+  cause and then asked, and accepts a run shown again right after its exit status was read.
 - **Gate statistics (#191).** `scripts/gate_stats.py` summarises archived gate logs per gate and lists the rows it cannot
   read. `evals/gate-cost.md` holds the first numbers and a decision per gate: none removed, G2/G3 and G10/G11 to merge
   with the next state-format change, and state fields to drop.

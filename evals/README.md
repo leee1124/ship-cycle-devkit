@@ -132,8 +132,8 @@ undetermined. `check.py` needs Python 3 (tested on 3.11 and 3.12) and `git`.
 
 ## Cost
 
-The first 49 runs (continuations included), small fixtures on Opus and Sonnet, cost about 13 USD in all: 0.04 to 0.25
-for RED, 0.13 to 1 for GREEN.
+The first 50 runs (continuations included), small fixtures on Opus and Sonnet, cost about 14 USD in all: 0.04 to 0.25
+for RED, 0.13 to 1.70 for GREEN.
 
 A scenario is one agent session; with the plugin, the orchestrator also spawns lenses, so a GREEN run costs
 several times a RED one. Run them one at a time on a small host (`docs/heavy-work.md`), and prefer a
