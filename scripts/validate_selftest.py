@@ -6301,6 +6301,23 @@ CASES += [
 ]
 
 
+def remove_clause(path: Path, clause: str) -> None:
+    """Remove a clause that may be wrapped across lines. It must appear once, or losing one copy goes unseen."""
+    text = path.read_text(encoding="utf-8")
+    pattern = r"\s+".join(re.escape(word) for word in clause.split())
+    text, count = re.subn(pattern, "x", text)
+    assert count == 1, f"self-test fixture is stale: {clause[:50]!r} appears {count} times in {path.name}"
+    path.write_text(text, encoding="utf-8")
+
+
+CASES += [
+    (f"feedback batch 2 ({rel}): {token[:44]!r} removed",
+     (lambda rel, token: lambda r: remove_clause(r / rel, token))(rel, token),
+     f"field feedback rule does not state {token!r}")
+    for rel, tokens in validate.FIELD_FEEDBACK_2.items() for token in tokens
+]
+
+
 
 # Mutations the validator must NOT flag: prose and non-JSON fences are not state.
 PASSING_CASES = [

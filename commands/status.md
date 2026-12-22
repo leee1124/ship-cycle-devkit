@@ -34,6 +34,9 @@ Use the **All cycles** list to see co-located concurrent cycles (multiple branch
 Otherwise parse the JSON and print a compact, scannable status report:
 
 - **Goal** and **branch** (plus `worktreePath` if one was created).
+- From `state.owner` and open `state.dispatches`: `Owner: <agent id | this session> · alive | gone | unknown ·
+  waiting on <stage> since <dispatchedAt>` (`${CLAUDE_PLUGIN_ROOT}/docs/cycle-ownership.md` — Liveness); print
+  `unknown`, never `alive`, when the host cannot tell. Omit the line when `owner` is absent.
 - From `state.epic.file`: `Epic: <goal> · P<k>/<n> · carries open N · stall <minutes since last log row>`
   or `none`; use the linked plan id and count open carries; report a missing epic file.
 - **Artifact dir** from `state.artifactDir`: `Artifact dir: <path>` (or `missing`).
