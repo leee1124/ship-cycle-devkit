@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.43 — Who runs the cycle, and is it alive (#161 #162)
+
+- **Why.** After a restart, dead orchestrators still read as running and users were told so; one epic item had two
+  orchestrators; orchestrators running as subagents ended their turn while their own children were still working.
+- **Rules (`docs/cycle-ownership.md`).** Record the owner and every dispatch. Ask the host whether the agent is
+  alive before saying "in progress"; a recent log row is not proof. One live owner per cycle. A checkpoint inside
+  a stage lists uncommitted files, locks and pids. An orchestrator subagent runs children in the foreground and
+  returns only at a hand-back point, in a fixed ten-line format. A relayed owner answer is written to state first
+  and acknowledged with where it was written.
+- **State.** `owner`, `dispatches` and `checkpoint`, absent on cycles started before 0.3.43. Resume settles
+  ownership before any edit; `/status` prints it.
+- **Tests.** `FIELD_FEEDBACK_2` pins the clauses; the self-test removes each one in turn.
+
 ## 0.3.42 — Triage hook noise (#164)
 
 - **Why.** With `SHIP_CYCLE_AUTOSTART=on` the full triage text still arrived on subagent and cross-session turns,

@@ -1,0 +1,84 @@
+# Cycle ownership — who is running this, and is it still alive
+
+A state file says what a cycle last recorded, not that anyone is working on it. After a host or session
+restart the agents are gone while the file still reads as in progress (#161), and an orchestrator that ends
+its turn with children still running leaves a stage half done with nobody on it (#162). These rules apply to
+every cycle, and matter most when an orchestrator is itself a subagent (§ship-cycle — Epic coordination).
+
+## Record the owner and every dispatch
+
+- **`state.owner`** — written when an orchestrator starts or takes over the cycle, before its first stage:
+  `token`, the agent id the host gives (`null` for the top-level session), the session id when the host exposes
+  it, and `startedAt`. PREFLIGHT writes it in every cycle, single-PR ones included.
+- **The token says "this is me".** Whoever spawns an orchestrator makes a short random token, puts it in the brief
+  and writes it to `owner` with the agent id from the spawn result (a name may stop resolving after a restart, an
+  id does not). An orchestrator whose brief carries the recorded token is the owner, even when it cannot see its
+  own agent id or query the host. If the state file does not exist yet, it writes `owner` itself with that token
+  and `agentId: "unknown"`, and the spawner fills in the id. It never writes `null` for an id it does not know.
+- **`state.dispatches[]`** — one entry per stage agent, written right after the spawn: `agentId`, `stage`,
+  `expects` (the artifact path the brief told it to write), `dispatchedAt`; `endedAt` when its result is read.
+- **One owner per cycle.** Before spawning an orchestrator for a branch or an epic item, check for a live
+  owner (below). Alive → message it, never spawn a second. Dead → take over: write the new `state.owner` first,
+  then run the resume reconcile. Unknown → ask the user; two owners on one tree overwrite each other's work. When
+  the recorded owner is a top-level session (`agentId: null`), the user running `/resume` here is that answer.
+
+## Liveness — before you say "in progress"
+
+Before telling the user that work is running, before waiting on it, and at session start for each non-terminal
+cycle you coordinate, check each open dispatch and the owner:
+
+1. **Is the agent alive?** Ask the host: its agent or task list, by the recorded id.
+2. **Does the expected artifact exist**, newer than `dispatchedAt`?
+
+| agent | artifact | say and do |
+|---|---|---|
+| alive | — | running |
+| gone | present | finished or cut off: read it as evidence, not as a result (§state-file.md — Resume reconcile) |
+| gone | absent | **not running**: tell the user now, then re-dispatch or resume |
+| the host cannot tell | either | "unknown, last recorded <time>" — never "running" |
+
+A recent gate-log row or file time is not proof of life: it shows when something was last written.
+Nothing here kills an agent; the watchdog rule in §ship-cycle — Epic coordination still holds.
+
+## Checkpoint inside a stage
+
+Long stages die in the middle. At each sub-task boundary, and before any long wait, the agent doing the work
+rewrites **`state.checkpoint`** (one object, not a history): `at`, `stage`, `task` (the current sub-task and
+what is left), `uncommitted` (paths it changed), `locks` (lock files it holds) and `pids` (`pid`, `startedAt`
+and `cwd` of processes it started). A subagent without write access to state returns the same fields to its
+orchestrator. The stage's gate clears it to `null`.
+
+On resume, reconcile it before continuing: compare `uncommitted` with `git status`, and treat edits nobody
+listed as unreviewed input, never as finished work. Release a lock only when it is listed here and its holder
+is gone. Stop a process only when the pid still matches its recorded `startedAt` and `cwd`; report any other.
+
+## An orchestrator that is itself a subagent
+
+Its turn ending hands control back to the coordinator, whatever its own children are doing.
+
+- **Run children in the foreground.** Several foreground calls in one message still run in parallel. Do not
+  start a background child and end the turn to wait for it.
+- **Return only at a hand-back point:** the cycle finished, failed or parked; an owner question that blocks all
+  remaining work; or a wait the host forces on you. "Waiting for my reviewers" is not one.
+- An external review that must run in the background (§sc-review) is polled inside the turn, up to its
+  `maxWaitMinutes`, while other work goes on.
+
+**The hand-back**, when one is needed, is at most ten lines:
+
+```
+HANDBACK · <branch> · <finished | question | forced>
+stage: <stage> · next gate: <G> · loops: <gate>=<n>/3
+state: <state file path> · artifacts: <artifactDir>
+open dispatches: <agentId stage expects> | none
+needs: <the one question, or the one next action>
+```
+
+The coordinator checks liveness of the open dispatches before it resumes or replaces the orchestrator.
+
+## Relaying an owner's answer
+
+The orchestrator that receives a relayed answer writes it to state (`pendingDecisions[].answer`, or the field
+the question was about) **before any other work**, and replies with where it wrote it (`D3 → state file`). The
+coordinator re-sends only an answer that has no such receipt, after looking for it in the state file.
+A relayed answer keeps the user's own words; a summary of them is not an answer (§ship-cycle — Asynchronous
+owner decisions).

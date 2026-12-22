@@ -257,6 +257,10 @@ An epic runs a goal as serial cycles, one PR each; without `state.epic`, single-
 In an epic, deliberately unfixed findings (G8 Low, QA, deferred design points) become carries with targets.
 Carries never replace §core 5 issue filing for out-of-scope defects; those still get issues.
 The coordinator only spawns orchestrators, relays owner questions and merges via the route's host adapter.
+**One live owner per cycle, checked before you call it running** (#161, #162): record `state.owner` and
+`state.dispatches`, ask the host whether the agent is alive, and spawn no second orchestrator for an item. An
+orchestrator that is itself a subagent runs its children in the foreground and returns only at a hand-back point.
+Rules, hand-back format and answer receipts: `${CLAUDE_PLUGIN_ROOT}/docs/cycle-ownership.md`.
 It does not carry cycle state in its own context.
 The next PR starts a fresh orchestrator from the epic file, archived gate log and `state.artifactDir`.
 Do not resume the previous PR's orchestrator: it re-reads its whole context.
@@ -443,11 +447,15 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
    `git credential fill`, is an opt-in alternative used only with the user's consent given at G1; the
    credential stays in memory: never print or log the token.
 8. **Init state**: write this cycle's `.claude/ship-cycle/<branch-slug>.json` with everything resolved above
-   plus an empty `telemetry`, an empty `reviewJobs` and `gitFreeze` inactive, and create its gate log
+   plus `owner`, an empty `dispatches` and `telemetry`, an empty `reviewJobs` and `gitFreeze` inactive, and create its gate log
    `<branch-slug>.log.md` beside it with the first stage's `enter` row — archiving any log a replaced state
    file left behind first (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log). Migrate a legacy bare state
    file for this branch first if one exists, and refuse if the target already belongs to a different
    `branch` (§State).
+   **Every cycle knows who runs it (#161):** write each stage agent to `state.dispatches` when you spawn it, and before you
+   say that work is running, or wait on it, check that the agent is alive and its artifact exists — a recent log row
+   is not proof. Idle past `env.stallMinutes` (default 60) → check, then report
+   (`${CLAUDE_PLUGIN_ROOT}/docs/cycle-ownership.md`).
 9. **Sibling guard check** (after init, so no item is renumbered). A *sibling* is a PR on `vcs.defaultBase`,
    open, or merged after this branch's merge-base and not in HEAD's history, listed through the code-host
    adapter. It *overlaps* when it changes a guard file whose `covers` globs match this diff. Guard files

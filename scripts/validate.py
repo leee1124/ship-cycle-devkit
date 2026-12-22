@@ -957,6 +957,21 @@ FIELD_FEEDBACK_TOKENS = {
 }
 
 
+# Second feedback batch (#161-#171): file -> clauses. Each must appear exactly once, so that removing it is
+# noticed; validate_selftest.py removes every one of them in turn.
+FIELD_FEEDBACK_2 = {
+    "docs/cycle-ownership.md": (
+        "**One owner per cycle.**", "**The token says \"this is me\".**", "Alive → message it, never spawn a second", "never \"running\"",
+        "is not proof of life", "**not running**: tell the user now", "**Run children in the foreground.**",
+        "**Return only at a hand-back point:**", "HANDBACK ·", "**before any other work**",
+        "Stop a process only when the pid still matches"),
+    "skills/ship-cycle/SKILL.md": ("**One live owner per cycle, checked before you call it running** (#161, #162)",
+                                   "**Every cycle knows who runs it (#161):**",),
+    "commands/resume.md": ("**Settle ownership before writing anything**",),
+    "commands/status.md": ("`unknown`, never `alive`",),
+}
+
+
 def check_field_feedback(root: Path, f: Findings) -> None:
     """#145-#159 field feedback: pin the clauses each rule needs (text only; hook behaviour is prompt_hook_test.py's)."""
     for rel, tokens in FIELD_FEEDBACK_TOKENS.items():
@@ -968,6 +983,11 @@ def check_field_feedback(root: Path, f: Findings) -> None:
         for token in tokens:
             if token not in text:
                 f.error(shown(rel), f"field feedback rule does not state {token!r}")
+    for rel, tokens in FIELD_FEEDBACK_2.items():
+        text = _flat(read(root / rel)) if (root / rel).is_file() else ""
+        for token in tokens:
+            if token not in text:
+                f.error(shown(Path(rel)), f"field feedback rule does not state {token!r}")
 
 
 G13_MERGE_TOKENS = ("host-confirmed merge", "merge commit sha", "no teardown step runs",

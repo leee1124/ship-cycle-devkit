@@ -106,6 +106,13 @@ the mechanics that only matter when something unusual happens to its name or its
               "review": "opus", "review.wave": "sonnet", "qa": "sonnet", "ship": "sonnet" },
   "effort": { "design": "xhigh", "tdd": "medium", "implement": "low",
               "review": "high", "review.wave": "medium", "qa": "medium", "ship": "low" },
+  "owner": { "token": "<random, also in the orchestrator's brief>", "agentId": "<host agent id, null for the top-level session>", "session": "<session id or null>",
+             "startedAt": "<iso>" },
+  "dispatches": [{ "agentId": "<host agent id>", "stage": "sc-review",
+                   "expects": "<state.artifactDir>/<artifact>", "dispatchedAt": "<iso>", "endedAt": null }],
+  "checkpoint": { "at": "<iso>", "stage": "sc-implement", "task": "<current sub-task; what is left>",
+                  "uncommitted": ["<path>"], "locks": ["<lock path>"],
+                  "pids": [{ "pid": 4321, "startedAt": "<iso>", "cwd": "<path>" }] },
   "reviewJobs": [{ "id": "<host job id>", "agent": "<external reviewer name>",
                    "lens": "external-adversarial", "status": "running", "startedAt": "<iso>",
                    "endedAt": null, "snapshot": "<state.artifactDir>/<artifact>",
@@ -385,6 +392,12 @@ Overlay `env.artifactDir` overrides it with a path template containing `<branch-
 In the main checkout both must be git-ignored (`git check-ignore -q`); else refuse and use the default.
 Absent on a cycle started before 0.3.38. Rules: §ship-cycle — State-file handoff.
 
+`owner`, `dispatches` and `checkpoint` (written by whoever runs or spawns the work; read by the coordinator,
+resume and `/status`) record who runs the cycle, which stage agents are out, and where a stage stands inside
+itself. They are claims to check, not evidence that anything is running: no gate reads them. `checkpoint` is
+`null` between stages. Absent on a cycle started before 0.3.43, which reads as "unknown owner".
+Rules: §`${CLAUDE_PLUGIN_ROOT}/docs/cycle-ownership.md`.
+
 `epic` (written by sc-brainstorm at G1; read by every epic stage and resume) is `state.epic: { file, pr }`.
 `state.epic.file` is the epic JSON path; `state.epic.pr` is this cycle's plan id, `P<n>`.
 Absent on a cycle started before 0.3.38. Rules: §ship-cycle — Epic coordination.
@@ -638,6 +651,8 @@ compares worktree evidence with it and with `gates`:
 | absent `state.artifactDir` (before 0.3.38) | unknown artifact directory | record the directory stages actually used if found; else report |
 | `state.epic.file` missing on disk | missing epic file | report and park; never recreate silently |
 | stale `offEqualsBase[<flag>].tree` vs `gateTrees.G9` | stale OFF evidence | clear it and G9; never reuse |
+| `owner` naming another agent, or a `dispatches` entry with `endedAt` null | who is alive (§cycle-ownership.md — Liveness); settled before this reconcile writes anything | the token in your brief → it is you; owner alive → stop, one owner per cycle; gone → take over and close the entry; unknown → ask |
+| a non-null `checkpoint` | work cut off inside a stage | compare its files, locks and pids with the machine (§cycle-ownership.md — Checkpoint); never clears or passes a gate by itself |
 | `pendingDecisions` on resume | owner answers pending or recorded | keep every entry as is |
 | uncommitted or untracked files (`git status --porcelain`) | changes while the recorded stage is before `sc-tdd` | report only — tree-dependent gates are judged by the row above |
 | commits since the base (`git log <base>..HEAD`) | code committed while the recorded stage is before `sc-tdd` (not on a design-only route, whose commits are design docs); a G4/G5 `pass` with no change at all | report; clear a pass that lost its evidence |

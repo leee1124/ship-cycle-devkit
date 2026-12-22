@@ -31,6 +31,10 @@ Otherwise, resume via the `ship-cycle` skill's PREFLIGHT resume path:
    **explain** what happened before the interruption (which gate failed last, what was cleared, why it was
    parked). It is history only: the state file decides the stage, gates and loops, and a log row is never
    evidence for a `pass` (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log).
+   **Settle ownership before writing anything** (`${CLAUDE_PLUGIN_ROOT}/docs/cycle-ownership.md`): your brief
+   carries the token in `owner` → it is you, go on. Another agent that is still alive → stop and say so; do not
+   touch its state. Gone, absent, or a top-level session the user is now resuming → write yourself as `owner`.
+   Unknown → ask.
 2. **Run the resume reconcile** (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Resume reconcile): print
    its output, append it to `reconcile`, set `stage` to its `continueFrom`, then clear `parked` to `null`,
    and append the `resume` and `cleared` rows to the gate log.
@@ -48,6 +52,8 @@ Otherwise, resume via the `ship-cycle` skill's PREFLIGHT resume path:
    a cycle downward.
    On a design-only route (`route.kind` is `"design-only"`), a stage after `sc-design` other than `sc-ship`
    is never continued: after G3, continue at `sc-ship` (`${CLAUDE_PLUGIN_ROOT}/docs/design-only-route.md`).
+   First check every open `dispatches` entry for a live agent and its artifact, and reconcile `checkpoint`
+   (uncommitted files, locks, processes).
 4. Do **not** restart stages still recorded `pass` after the reconcile — or `"n/a: <reason>"`, which is a
    decision the resumed run inherits rather than re-makes — and do **not** re-initialize the state file; pick
    up exactly where the run left off.
