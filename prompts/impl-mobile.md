@@ -60,6 +60,8 @@ switch branches). Do not touch backend/web — separate agents own those.
 
 ## Done criteria
 - `tsc`/lint green (incl. a11y lint), no console/type errors. (Release artifact build is via EAS.)
+- **Never `git stash`**: every worktree of the repo shares one stash list. To set changes aside, write
+  `git diff --binary HEAD` to a patch file in the artifact directory.
 - Report with the block below. **Do NOT commit/PR**. Read the real target
   screens/components/theme first and match conventions.
 

@@ -9,6 +9,7 @@
     "releaseBranch": "main",
     "protectedBranches": ["main", "master", "dev"],
     "mergeAuthority": "per-pr",
+    "mergeMethod": "squash",
     "tracker": {
       "milestones": true,
       "projectBoard": "https://github.com/users/your-org/projects/1"

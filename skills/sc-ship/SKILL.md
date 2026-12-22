@@ -400,6 +400,12 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   A new overlapping merged sibling fails G12; an unchecked result requires the G12 manual check.
   Apply §ship-cycle Stage 0.9 enumeration and manual-item closure rules before merging.
 
+- **Resolve the merge method before the merge call (#170).** Overlay `vcs.mergeMethod` (`merge`, `squash` or
+  `rebase`) wins. Without it, read **both** the repository settings and the rules on the target branch — a
+  ruleset that requires linear history forbids a merge commit the repository settings allow, and the PR still
+  reads as mergeable — and take the methods both permit. One left → use it; several → ask once and record the
+  answer as `state.env.host.mergeMethod`; none, or a configured method that is not permitted → stop and say which
+  rule blocks it. When the rules cannot be read, say so and ask; do not try methods until one works.
 - **Merge authority.** Who merges is the overlay's `vcs.mergeAuthority` (absent means `"per-pr"`); many
   teams merge in the host UI, so never assume the agent does.
   - `"none"`: the kit never merges, even if asked — say the overlay forbids it. Hand over a mergeable PR
@@ -437,6 +443,14 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   not this cycle's feature worktree and is not yours to prune, and `git worktree prune` is repo-scoped.
   Reaching G13 with a `running` job means G8 was set while a review was still reading: stop and resolve it,
   don't tear down around it.
+- **Stop this cycle's reviewer processes before removing the worktree (#169).** Take only the ones recorded in
+  `reviewJobs[].processes`, only after the job is terminal, and only when the pid still has the recorded
+  `startedAt` and command — a reused pid belongs to someone else. Ask it to end first (the reviewer's `cancel`,
+  then a normal terminate), wait a few seconds, then force. **Leave anything shared running:** an entry with
+  `shared: true`, a process another cycle's `reviewJobs` names, and any broker or daemon while another cycle has a
+  `running` or `launching` job for the same reviewer — read every state file you can reach, linked worktrees
+  included, and when you cannot tell, leave it and report it. Then look for any other process bound to the worktree and **report it to the
+  user instead of stopping it**; the removal's locked-files fallback below still applies.
 - **Emit the cost readout after the epic handoff — before anything here deletes anything**
   (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Cost readout).
   Print, and write to `state.artifactDir`, one row per stage: **resolved

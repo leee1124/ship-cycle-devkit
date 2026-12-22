@@ -406,7 +406,8 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
 5. **Capture a test baseline** so "no new failures" is mechanical rather than a judgment call: run the
    nature's suite on the **base commit once** and record the pass/fail set in `state.baseline`. G6/G9 diff
    against it — a failure already there is not a regression, only a new one blocks — sparing later stages
-   from re-deriving "mine or pre-existing?".
+   from re-deriving "mine or pre-existing?". If the suite reaches a datastore outside its own throwaway one, run
+   the datastore check first (§sc-qa — Write targets, #167).
    `baseline.source` is `local` (default), `ci` (the base commit's CI report ingested into `failing`) or
    `ci-status-only` (green run, no report: **every failure blocks unless its suite was rechecked**);
    `baseline.run` records the run. Rules and trade-offs: `${CLAUDE_PLUGIN_ROOT}/docs/test-baseline.md`.

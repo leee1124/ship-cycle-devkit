@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.45 — Safer QA targets, worktrees, teardown and merge (#167 #168 #169 #170)
+
+- **Why.** A QA agent told "read-only" ran a schema script on a shared database; an implementer applied another
+  branch's stash; reviewer processes outlived their cycle; a merge failed with 405 on a PR that read as mergeable.
+- **QA.** DDL, seed and migration scripts and app start against an external datastore are data-changing steps.
+  The effective datastore is resolved first and automatic schema/batch initialisation confirmed off. Every QA
+  brief names the non-writable targets.
+- **Implement.** `git stash` is forbidden in worktrees, in the rules and in the three brief templates; a temporary
+  commit or a patch file replaces it.
+- **Teardown.** Reviewer processes are recorded in `reviewJobs[].processes`; G13 stops only those, after matching
+  pid, start time and command, and reports any other.
+- **Merge.** The method comes from overlay `vcs.mergeMethod`, else from the repository settings and the target
+  branch's rules together; several allowed means ask once.
+
 ## 0.3.44 — Rounds that converge, blocks that were meant, deletions with a reason (#163 #166 #171)
 
 - **Why.** Cycles were extended past the cap while one defect class kept returning in new forms; an intended

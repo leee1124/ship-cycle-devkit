@@ -45,6 +45,8 @@ a domain constants source, specific repository methods}
 ## Done criteria (build verification is separate from review)
 - Full `./gradlew test` green (incl. new). Compiles.
 - Report with the block below; the `./gradlew test` run goes on its Commands run line.
+- **Never `git stash`**: every worktree of the repo shares one stash list. To set changes aside, write
+  `git diff --binary HEAD` to a patch file in the artifact directory.
 - **Do NOT commit/PR** (review happens first). Read the real target code before writing and match its
   conventions.
 
