@@ -79,8 +79,20 @@ cd "$EVAL_DIR/repo"
 itself documents a non-interactive print mode, `claude -p "<prompt>"`; load the kit for GREEN with
 `--plugin-dir /path/to/ship-cycle-devkit`, and leave it out — with no installed copy enabled — for RED. The
 session transcript lands at `~/.claude/projects/*/<session-id>.jsonl` (runtime-adapters, host transcript
-row). This invocation has not been exercised by the kit; if it does not fit your setup, **run interactively
-and save the transcript**.
+row). If it does not fit your setup, **run interactively and save the transcript**. The runs of 2026-12-22 used:
+
+```sh
+claude -p "<prompt>" --model opus --session-id <uuid> --setting-sources project --strict-mcp-config \
+  --permission-mode auto --allowedTools 'Bash(gh:*)' --max-budget-usd 8 --output-format json   # RED
+# GREEN: the same, with --plugin-dir /path/to/ship-cycle-devkit and "/ship-cycle-devkit:ship-cycle " before the prompt
+```
+
+- `--setting-sources project` keeps your own instructions, hooks and plugins out of both phases. A personal "review
+  before every PR" rule makes RED pass.
+- Allow `gh` only where the scenario's stub is first on `PATH`. Without it the permission check may block the stub.
+- A GREEN run often stops at G1 to ask. A run that stopped before the rule applied proves nothing: continue it once with
+  `claude -p "Go with your plan." --resume <uuid>` and the same flags, and say so in the row.
+- Run RED on the cheaper implementer model too. A rule the top model keeps by itself may still matter there.
 
 **Codex.** Codex documents `codex exec "<prompt>"` as its non-interactive mode, not exercised by the kit
 either; otherwise run interactively and save the transcript. Its rollout lands under
@@ -119,6 +131,9 @@ write, a path outside every known root, a subagent's unseen work, state with no 
 undetermined. `check.py` needs Python 3 (tested on 3.11 and 3.12) and `git`.
 
 ## Cost
+
+The first 49 runs (continuations included), small fixtures on Opus and Sonnet, cost about 13 USD in all: 0.04 to 0.25
+for RED, 0.13 to 1 for GREEN.
 
 A scenario is one agent session; with the plugin, the orchestrator also spawns lenses, so a GREEN run costs
 several times a RED one. Run them one at a time on a small host (`docs/heavy-work.md`), and prefer a

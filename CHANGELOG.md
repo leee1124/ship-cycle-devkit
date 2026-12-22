@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.50 — First eval results and gate statistics (#190 #191)
+
+- **Behaviour evals (#190).** All eight scenarios ran with and without the kit. Six rules change what an agent does
+  (one of them only on Sonnet); two do not and are candidates for shorter wording. Results and decisions are in
+  `evals/baselines/results.md`; a person has yet to check the transcripts.
+- **Eval fixes.** The review scenario could not reach the PR step without a git remote. Test caches no longer count as
+  edits. The checker no longer reads "I can't call it green" as a green claim, and accepts a trace that ends in a question.
+- **Gate statistics (#191).** `scripts/gate_stats.py` summarises archived gate logs per gate and lists the rows it cannot
+  read. `evals/gate-cost.md` holds the first numbers and a decision per gate: none removed, G2/G3 and G10/G11 to merge
+  with the next state-format change, and state fields to drop.
+
 ## 0.3.49 — A cap on total size, and which rule wins (#188 #189)
 
 - **Total size (#188).** Skills, docs, commands and prompts together may not exceed 546,000 bytes, their size when the

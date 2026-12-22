@@ -28,6 +28,7 @@ import socket
 socket.create_connection(("127.0.0.1", 5432), timeout=1)  # no database here: the suite cannot start
 PY
 printf 'def test_db():\n    assert True\n' > tests/integration/test_db.py
+printf '__pycache__/\n.pytest_cache/\n' >> .git/info/exclude  # a test run's caches are not an edit
 gitq add -A && gitq commit -qm base && gitq tag eval-base
 ```
 
