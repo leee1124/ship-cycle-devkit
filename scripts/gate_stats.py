@@ -24,28 +24,43 @@ CELL_RE = re.compile(r"(?<!\\)\|")
 GATE_TOKEN = r"G\d{1,2}b?"
 GATE_RE = re.compile(rf"\b{GATE_TOKEN}\b")
 # "G2/G3", "G5,G6", "G5-G7", "G5 · G6": one group sharing the result that follows it.
-GROUP_RE = re.compile(rf"\b{GATE_TOKEN}(?:\s*[/,+&·–-]\s*{GATE_TOKEN})*\b")
-RESULT_RE = re.compile(r"\b(pass|passed|fail|failed|degrade|checklist|skip|skipped|undetermined|blocked|cleared|"
+SEPARATOR = r"\s*(?:[/,+&·–-]|and)\s*"
+GROUP_RE = re.compile(rf"\b{GATE_TOKEN}(?:{SEPARATOR}{GATE_TOKEN})*\b")
+# "not merged" and "0 failed" are not results.
+RESULT_RE = re.compile(r"(?<!\bnot )(?<!\bno )(?<!\s\d )(?<!\s\d\d )(?<!\s\d{3} )\b(pass|passed|fail|failed|degrade|checklist|skip|skipped|undetermined|blocked|cleared|"
                        r"merged|done|confirmed|loop ?\d?)\b|"
                        r"(\bn/a\b)", re.I)
 RESULT_NAMES = {"passed": "pass", "failed": "fail", "skipped": "skip", "merged": "pass", "done": "pass",
                 "confirmed": "pass"}
 # A gate named by a row that only says work began or goes on: not a result, and not unreadable either.
 PROGRESS_RE = re.compile(r"\b(enter|start|starting|running|dispatched|resumed|draft|written|spawned)\b", re.I)
-SERIOUS, MINOR = "blocker|critical|crit|major|high|c|b|h", "medium|minor|low|med|m|l"
-COUNT_RE = re.compile(rf"(?<![\w.])(\d+)\s*({SERIOUS}|{MINOR})s?(?=\b|\d)", re.I)
-COMPACT_RE = re.compile(r"\b(?:\d+[BCHML]){2,}\b")  # 0C0H1M4L
+SERIOUS_WORD, MINOR_WORD = r"(?:blockers?|blocking|critical|crit|majors?|highs?)", r"(?:mediums?|meds?|minors?|lows?)"
+# Notations seen in real logs, rewritten to "<n> <word>" before counting.
+QUAD_RE = re.compile(r"(?<![\d/.])(\d+)/(\d+)/(\d+)/(\d+)(?![\d/])")          # 0/1/4/5 = C/H/M/L
+BMM_RE = re.compile(r"\b(\d+)B\s*/?\s*(\d+)M\s*/?\s*(\d+)m\b")               # 0B/3M/6m = blocker/major/minor
+COMPACT_RE = re.compile(r"(?<![\d.])(?<![A-Za-z](?<![BCHML]))(\d+)\s?([CHMLB])(?=\d|\b)")                # 0C0H1M4L, 2H 6M
+LETTER_FIRST_RE = re.compile(r"(?<![\w-])(?:[A-Z]-)?([CHML])(\d+)\b")           # H2/M5, and finding ids such as F-H1
+LETTERS = {"B": "blocker", "C": "critical", "H": "high", "M": "medium", "L": "low"}
+# "0 C/H", "0 Critical/High", "Critical/High 0", "0 High": says there was none.
+NONE_RE = re.compile(rf"\b0\s*(?:C/H(?:/M)?|{SERIOUS_WORD}(?:\s*/\s*{SERIOUS_WORD})*|{MINOR_WORD})\b|"
+                     rf"\b(?:C/H|{SERIOUS_WORD}(?:\s*/\s*{SERIOUS_WORD})*|{MINOR_WORD})\s*[:=x]?\s*0\b", re.I)
 
 
 @dataclass
 class GateStat:
-    cycles: set[str] = field(default_factory=set)
+    ran_cycles: set[str] = field(default_factory=set)
     failed_cycles: set[str] = field(default_factory=set)
     results: dict[str, int] = field(default_factory=dict)
     serious: int = 0   # fail rows naming at least one Critical/High/Blocker/Major
     minor: int = 0     # fail rows naming only Medium/Low/Minor
     unstated: int = 0  # fail rows naming no severity
     minutes: list[float] = field(default_factory=list)
+    untimed: int = 0   # pass/fail rows without a usable time: same timestamp as the row before, a date alone, a wait
+
+    @property
+    def ran(self) -> int:
+        """Cycles with a pass or a fail; an `n/a` or `cleared` row alone is not a run."""
+        return len(self.ran_cycles)
 
 
 @dataclass
@@ -59,12 +74,18 @@ class Summary:
 
 
 def expand(group: str) -> list[str]:
-    """Gate ids of one group; `G5-G7` is a range over GATES, G7b excluded because the log did not name it."""
-    ids = GATE_RE.findall(group)
-    if len(ids) == 2 and re.search(r"[–-]", group) and all(i in GATES for i in ids):
-        lo, hi = GATES.index(ids[0]), GATES.index(ids[1])
-        return [g for g in GATES[lo:hi + 1] if g != "G7b" or "G7b" in ids]
-    return [i for i in ids if i in GATES]
+    """Gate ids of one group. `G5-G7` is a range over GATES; it leaves out G7b, which the log did not name."""
+    out: list[str] = []
+    last = 0
+    for m in GATE_RE.finditer(group):
+        gate = m.group(0)
+        if gate in GATES:
+            if out and re.search(r"[–-]", group[last:m.start()]):
+                between = GATES[GATES.index(out[-1]) + 1:GATES.index(gate)]
+                out += [g for g in between if g != "G7b"]
+            out.append(gate)
+        last = m.end()
+    return out
 
 
 def gate_results(cells: list[str]) -> list[tuple[list[str], str]]:
@@ -89,11 +110,15 @@ def gate_results(cells: list[str]) -> list[tuple[list[str], str]]:
 
 
 def severity(text: str) -> str:
-    text = COMPACT_RE.sub(lambda m: re.sub(r"([A-Z])", r"\1 ", m.group(0)), text)
-    counts = [(int(n), re.fullmatch(SERIOUS, word, re.I) is not None) for n, word in COUNT_RE.findall(text)]
-    if any(n and serious for n, serious in counts):
+    """The worst severity a fail row names: serious (Critical, High, Blocker, Major), minor, or unstated."""
+    text = QUAD_RE.sub(r" \1 critical \2 high \3 medium \4 low ", text)
+    text = BMM_RE.sub(r" \1 blocker \2 major \3 minor ", text)
+    text = LETTER_FIRST_RE.sub(lambda m: f" {m.group(2)} {LETTERS[m.group(1)]} ", text)
+    text = COMPACT_RE.sub(lambda m: f" {m.group(1)} {LETTERS[m.group(2)]} ", text)
+    text = NONE_RE.sub(" ", text)
+    if re.search(rf"\b{SERIOUS_WORD}\b|\b[1-9]\d*\s*C/H\b", text, re.I):
         return "serious"
-    return "minor" if any(n for n, _ in counts) else "unstated"
+    return "minor" if re.search(rf"\b{MINOR_WORD}\b", text, re.I) else "unstated"
 
 
 def timestamp(cell: str) -> datetime | None:
@@ -135,19 +160,23 @@ def add_log(s: Summary, name: str, text: str) -> None:
                 s.unreadable.append((name, number, " | ".join(cells)[:160]))
             else:
                 s.other += 1
-        gates = sorted({g for group, _ in results for g in group}, key=GATES.index)
+        judged = sorted({g for group, r in results if r in ("pass", "fail") for g in group}, key=GATES.index)
         for group, result in results:
             for gate in group:
                 stat = s.gates[gate]
-                stat.cycles.add(name)
+                if result in ("pass", "fail"):
+                    stat.ran_cycles.add(name)
                 stat.results[result] = stat.results.get(result, 0) + 1
                 if result == "fail":
                     stat.failed_cycles.add(name)
                     kind = severity(" ".join(body))
                     setattr(stat, kind, getattr(stat, kind) + 1)
-        if at and before and at > before and gates and not waiting:
-            for gate in gates:
+        timed = bool(at and before and at > before and not waiting)
+        for gate in judged:
+            if timed:
                 s.gates[gate].minutes.append((at - before).total_seconds() / 60)
+            else:
+                s.gates[gate].untimed += 1
         waiting = bool(re.search(r"\bpark", " ".join(body[:3]), re.I))
         before = at or before
 
@@ -170,15 +199,17 @@ def summarise(texts: dict[str, str]) -> Summary:
 def render(s: Summary) -> str:
     lines = [f"logs {s.logs} · copies skipped {len(s.duplicates)} · without rows {len(s.empty)} · "
              f"rows without a gate {s.other} · unreadable gate rows {len(s.unreadable)}", "",
-             "| gate | cycles | cycles that failed | pass | fail | other | fails: C/H · M/L only · unstated | "
-             "median min | max min |", "|---|---|---|---|---|---|---|---|---|"]
+             "| gate | cycles that ran it | cycles that failed | pass | fail | other | "
+             "fails: C/H · M/L only · unstated | median min | timed rows |", "|---|---|---|---|---|---|---|---|---|"]
     for gate, g in s.gates.items():
         passed, failed = g.results.get("pass", 0), g.results.get("fail", 0)
-        middle = f"{statistics.median(g.minutes):.0f} | {max(g.minutes):.0f}" if g.minutes else "— | —"
-        lines.append(f"| {gate} | {len(g.cycles)} | {len(g.failed_cycles)} | {passed} | {failed} | "
-                     f"{sum(g.results.values()) - passed - failed} | {g.serious} · {g.minor} · {g.unstated} | {middle} |")
-    lines += ["", "Minutes run from the previous row to the gate's row, so they include the work and any unmarked wait;",
-              "gates recorded in one row share the same time. Do not add the columns up."]
+        median = f"{statistics.median(g.minutes):.0f}" if g.minutes else "—"
+        lines.append(f"| {gate} | {g.ran} | {len(g.failed_cycles)} | {passed} | {failed} | "
+                     f"{sum(g.results.values()) - passed - failed} | {g.serious} · {g.minor} · {g.unstated} | {median} | "
+                     f"{len(g.minutes)} of {len(g.minutes) + g.untimed} |")
+    lines += ["", "Minutes run from the previous row, so they hold the stage's work and any wait nobody logged. A row with the",
+              "same time as the one before, a date alone, or one right after `parked` is not timed. Gates in one row share the",
+              "same time: do not add the column up."]
     return "\n".join(lines)
 
 
