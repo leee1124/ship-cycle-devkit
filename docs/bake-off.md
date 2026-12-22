@@ -37,8 +37,8 @@ they may trigger a question, never a run. When all three hold, ask once per cycl
 
 - **Yes:** the architect's doc is not a candidate and no candidate sees it; the approaches it names may shape
   the stances.
-- **No:** go on with the provisional choice, and record it in `state.designReview.decisions` (`ownerPresent: true`), so the critic
-  does not reopen the ranking.
+- **No:** go on with the provisional choice, and record it in `state.designReview.decisions`
+  (`ownerPresent: true`), so the critic does not reopen the ranking.
 - **Unattended run:** do not ask or wait. Record `none` and go on with the provisional choice. This is not a
   `pendingDecisions` entry: a later yes does not reopen the design.
 - **Record it** in `state.bakeOff.offer` when asking (`answer: null`), then the answer (`yes`, `no`, `none`).
@@ -46,8 +46,7 @@ they may trigger a question, never a run. When all three hold, ask once per cycl
 - Do not offer it when a condition is missing. An offer on every design is noise the user learns to dismiss.
 
 **Tier interaction.** A bake-off multiplies the design stage by N; it belongs on Tier L and needs a stated
-reason to appear on Tier M. It never appears on Tier S — a change whose cause is corroborated by two code
-sites has no uncertain solution space by construction.
+reason to appear on Tier M. It never appears on Tier S.
 
 ## The stances must actually differ
 
@@ -64,7 +63,7 @@ Default stances, when nothing better fits the problem:
 | **Performance-first** | the cost curve at the size this actually runs at | the workload is known and large |
 
 Pick stances that pull in genuinely different directions for *this* problem. Three variations on one idea
-produce three near-identical docs, and the judge then picks between rounding errors while you pay triple.
+leave the judge picking between rounding errors while you pay triple.
 
 ### Blindness is an input contract, not a prohibition
 
