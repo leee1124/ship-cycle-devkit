@@ -37,7 +37,7 @@ they may trigger a question, never a run. When all three hold, ask once per cycl
 
 - **Yes:** the architect's doc is not a candidate and no candidate sees it; the approaches it names may shape
   the stances.
-- **No:** go on with the provisional choice, and record it in `state.designReview.decisions`, so the critic
+- **No:** go on with the provisional choice, and record it in `state.designReview.decisions` (`ownerPresent: true`), so the critic
   does not reopen the ranking.
 - **Unattended run:** do not ask or wait. Record `none` and go on with the provisional choice. This is not a
   `pendingDecisions` entry: a later yes does not reopen the design.

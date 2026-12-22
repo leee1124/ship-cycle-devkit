@@ -74,7 +74,7 @@ when the options differ in kind, cannot be ranked on paper **and** a wrong choic
 ask the user **once per cycle**, after all architect docs and before the critic: the competing approaches, the
 provisional choice, and the cost (about N× the design stage). Record it in `state.bakeOff.offer`. On a no, or
 in an unattended run (do not wait), continue with the provisional choice. A user who asks for one unprompted
-has already said yes.
+has already said yes: record `yes`.
 
 It is **design-only and read-only** (a comparison that needs a measurement is a spike, its own cycle), and
 never replaces the critic or G2/G3. All N candidates are spawned in **one fan-out, each with only its own
