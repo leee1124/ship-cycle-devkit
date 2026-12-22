@@ -29,7 +29,7 @@ Composable skills — a thin orchestrator that chains one short skill per stage 
 | `sc-retro` (à la carte) | `skills/sc-retro/` | Post-cycle diagnosis from log + transcript: cited kit friction, redacted issue drafts filed only on approval (never a gate) |
 | Engineering constitution | `docs/engineering-constitution.md` | The rules the gates enforce (SOLID/OWASP/DDD/TDD/…) |
 | Skill parts | `docs/{external-review,manual-gate,release-checklist,coverage,boot-smoke,waved-execution,mobile-qa,qa-reuse,sibling-guards,required-sources,epic-coordination,work-planning}.md` | Conditional sections of the skills, read only when they apply; `scripts/validate.py` checks them in place and holds each `SKILL.md` to a size budget |
-| Reference docs | `docs/{model-routing,state-file,test-baseline,worktree-recovery,bake-off,visual-check,impl-status,wave-check,red-gate,unverifiable-from-diff,cycle-ownership,convergence}.md` | Detail the skills point to instead of carrying every cycle |
+| Reference docs | `docs/{model-routing,state-file,test-baseline,worktree-recovery,bake-off,visual-check,impl-status,wave-check,red-gate,unverifiable-from-diff,cycle-ownership,review-only,pr-sets,convergence}.md` | Detail the skills point to instead of carrying every cycle |
 | Runtime adapters | `docs/runtime-adapters.md` | The whole of the Claude/Codex difference: paths, spawning, config/state locations, invocation |
 | Structural self-check | `scripts/validate.py` + `scripts/validate_selftest.py` | Cross-references, state producers/consumers, gate coverage, manifest and version parity — run in CI on both OSes |
 | Behaviour evals | `evals/` | Pressure scenarios per load-bearing rule + deterministic post-checks on transcript/state/git; checkers tested on fixtures in CI, live RED/GREEN runs manual (never a required check) |
@@ -140,7 +140,7 @@ cp docs/ship-cycle.config.example.json <your-repo>/.claude/ship-cycle.config.jso
 ```
 
 It supplies:
-- **`vcs`** — provider, `repo`, `defaultBase`, protected branches, optional issue tracker/board.
+- **`vcs`** — provider, `repo`, `defaultBase`, protected branches, `maintainedBranches` (other long-lived branches that may need the same fix), optional issue tracker/board.
 - **`changeNature`** — path globs → nature, with the `tests`/`build` commands and `reviews` lenses to
   run. This is what routes a `.java` change to JUnit + a security review, a `.tsx` change to Playwright
   + a designer review, etc.

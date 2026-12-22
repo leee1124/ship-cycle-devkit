@@ -113,7 +113,17 @@ profile, staleness and restore rules still apply.
   set** (§sc-review — Git-write freeze). An external reviewer reading this branch out of process hangs on a
   badly-timed write, and G8 should already have released the freeze; if it is still active, a review job is
   unresolved and you are shipping ahead of your own gate.
-- Atomic commits; open the PR against overlay `vcs.defaultBase`.
+- Atomic commits; open the PR against overlay `vcs.defaultBase`. **A PR that builds on another open PR, or a change that
+  `state.targets` needs on other branches → `${CLAUDE_PLUGIN_ROOT}/docs/pr-sets.md`** (#179, #180).
+- **Commit identity, before the first push to a repository the user does not own (#178).** That includes
+  a shared organisation's. Show the author and committer of the commits to be pushed and ask once whether that address may be
+  published there; record only yes/no as `state.identityOk`. No → the user names an identity, the author and
+  committer of every unpushed commit are rewritten with it (`git -c user.name=… -c user.email=… commit --amend --reset-author`),
+  every later commit, cherry-pick and rebase of the cycle uses the same `-c` flags, and each push is checked for the old address. Never change git config unasked, and
+  never write the address into the PR body, the state or the gate log.
+- **Findings left open (#176).** With `state.findings`, or findings filed instead of fixed, the PR body and the closing
+  message give found/fixed/open counts and list the open ones, by `${CLAUDE_PLUGIN_ROOT}/docs/review-only.md`. An unfixed
+  security finding is counted, never described in public. Never close with "done" alone while any is open.
 - **Check tree identity before G12 (#154).** Recompute the tree identity
   (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Tree identity) and compare it with `gateTrees.G9` outside
   the docs globs. Any difference, including base-merge conflict resolutions (typically UI or contract files:
@@ -276,7 +286,7 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   triage split each surviving finding into *fixed here* or *file-and-link* (§sc-review — Triage). Quantify
   over **every finding in the review artifact, not only the ones marked filed**: each must carry a
   disposition — *fixed here* (visible in this diff) or *filed as `#NN`* (the issue **exists** and the PR
-  body carries its `Refs #NN`). A finding with **no** recorded disposition **fails this gate**: an absent
+  body carries its `Refs #NN`), or *reported privately* (security; the PR shows only the count). A finding with **no** recorded disposition **fails this gate**: an absent
   triage record is not an empty one, and quantifying only over "marked filed" passes vacuously on the
   artifact that was never triaged at all — which is exactly the under-filing this rule exists to stop. If
   the artifact lists findings but records no dispositions, **re-run triage** (§sc-review) rather than
@@ -344,6 +354,8 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   Only then archive the log, remove worktrees or branches, and delete state. Stop after cleanup.
   `state.artifactDir` and the epic dir must be outside the feature worktree and every per-stack worktree.
   In the main checkout both must be git-ignored (`git check-ignore -q`); else refuse and use the default.
+- **No teardown until every needed `state.targets` entry has its PR** (§pr-sets.md): open the missing one first. Mark
+  the findings this merge fixed in the `state.findings` list.
 - **Teardown starts only after a host-confirmed merge — a merge attempt is not a merge.** After the merge
   call, read the PR back and require `merged` with a merge commit sha; a rejected call (a sibling PR's
   conflict, a failed check) or an unknown result means no teardown step runs — none of
@@ -386,7 +398,8 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   Update the just-written `handoffs` entry's `log` to the recovery copy's actual path.
   Verify that file exists before removing the worktree; if recovery fails, stop teardown.
   Outside an epic, a failed move is a warning: print the log's last rows into this run's readout.
-- Once merged: delete the branch **local + remote** (constitution #9); never delete protected branches.
+- Once merged: delete the branch **local + remote** (constitution #9); never delete protected branches. **First
+  retarget open PRs whose base it is** (§pr-sets.md).
   The remote delete is idempotent — already gone is not an error (the host may auto-delete on merge; a
   404/422 there is success, not a failure to report).
 - **Remove the feature worktree — sweep for links, then let git delete.** Teardown is the one step in the

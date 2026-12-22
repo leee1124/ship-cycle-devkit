@@ -107,7 +107,11 @@ the mechanics that only matter when something unusual happens to its name or its
   "effort": { "design": "xhigh", "tdd": "medium", "implement": "low",
               "review": "high", "review.wave": "medium", "qa": "medium", "ship": "low" },
   "lowOnlyPass": { "gate": "G8", "at": "<iso>", "verifiedBy": "<agent id>" },
-  "kitVersion": "0.3.46",
+  "kitVersion": "0.3.48",
+  "findings": { "file": "<path of the findings list>", "fixing": ["F1", "F4"] },
+  "identityOk": true,
+  "stack": { "below": 174, "belowHead": "<sha this branch was cut from>" },
+  "targets": [{ "branch": "release/store", "needed": true, "pr": null, "reason": "<the user's words, or null>" }],
   "relaxes": [{ "id": "X1", "blocks": "<what is rejected or forbidden today>", "where": ["<path:line>"],
                 "evidence": "<tests, docs, history found, or none>", "intended": false, "decision": "relax",
                 "answer": "<the user's words>", "by": "user", "at": "<iso>" }],
@@ -422,6 +426,13 @@ critic and sc-review's triage) holds one entry per existing block the change rem
 the rule was intended (a knowing change) or not. `"keep"` ends that part of the goal. Absent when nothing is relaxed, and on
 a cycle started before 0.3.44. An entry from 0.3.44 to 0.3.46 has no `decision`: `intended: false` with the user's
 words reads as `relax`; anything else is asked again. Rules: §sc-brainstorm — Relaxing an existing block.
+
+`findings` (written at G1 when a findings list is the input; read by sc-ship) points to the list and names the ids this
+cycle fixes (§review-only.md). `identityOk` (written by sc-ship before the first push to a repository the user does not
+own) is the user's answer, never the address. `stack` (written when the branch is cut from another open PR's branch;
+read by sc-ship at the PR, the merge and G13) and `targets` (written at G1 when overlay `vcs.maintainedBranches` is
+set, `pr` by sc-ship; read at G12 and G13) follow §pr-sets.md. All four are absent when they do not apply, and on a cycle
+started before 0.3.48.
 
 `epic` (written by sc-brainstorm at G1; read by every epic stage and resume) is `state.epic: { file, pr }`.
 `state.epic.file` is the epic JSON path; `state.epic.pr` is this cycle's plan id, `P<n>`.

@@ -126,6 +126,7 @@ Only when overlay `env` opts in: `${CLAUDE_PLUGIN_ROOT}/docs/qa-reuse.md`. Absen
 For a mobile nature with a UI change, drive the app on an emulator or simulator, capture the screen and have a
 vision agent read it, by `${CLAUDE_PLUGIN_ROOT}/docs/mobile-qa.md` (toolchain and network traps, human login, the
 cheaper component tier, what stays manual). No emulator possible → the on-device manual checklist.
+**When this stage runs, any mobile change to a screen, navigation or saving also gets that doc's cold-start check (#177)**.
 <!-- part: docs/mobile-qa.md -->
 
 ## When to run / skip

@@ -1,6 +1,6 @@
 # Mobile visual QA
 
-Part of the `sc-qa` skill, kept here so that the skill stays short. Read it when a mobile nature changes what a screen shows.
+Part of the `sc-qa` skill, kept here so that the skill stays short. Read it when a mobile nature changes what a screen shows, or changes navigation or saving.
 
 <!-- part:begin (validate.py reads the text below in place of the marker in the skill) -->
 A release build and a full suite are heavy: run them under overlay `env.heavyLock`; an emulator is
@@ -34,6 +34,11 @@ mobile nature:
   to verify *"does it render / did we break it"*, **not** to iterate subjective aesthetics ("nudge left,
   darker", which doesn't converge and burns tokens). Pin aesthetics in design tokens + acceptance criteria
   up front, where they settle cheaply.
+- **Cold-start check (#177).** For each changed screen or flow: force-stop the app, launch it, reach the screen the
+  way a user does, complete its main action (save, submit, go back) and confirm where the app lands. Repeat from a
+  deep link when the screen has one; a push notification launch goes on the manual checklist. Use a release build when this environment can make one, else a
+  dev build and say so. Tests can preset a navigation stack a real launch does not have, so a green suite does not
+  cover this. Not run → a pre-merge manual-gate item, G9 `degrade`.
 - Still not verifiable this way: camera/scanner, platform health APIs, push, native share/file pickers →
   those go on the on-device manual checklist below. Fall back to that checklist entirely only when **no**
   emulator/simulator can be stood up.
