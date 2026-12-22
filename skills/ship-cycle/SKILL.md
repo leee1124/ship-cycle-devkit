@@ -130,28 +130,10 @@ sc-brainstorm ends G1 with a **route plan** beside them, the user confirms both 
 (shape: `${CLAUDE_PLUGIN_ROOT}/docs/state-file.md`). Each stage reads `state.route` on entry instead of
 re-deriving its own skip.
 
-At G1, only the top-level orchestrator declares required sources, never a subagent.
-Take them from the user's words or overlay `design.requiredSources`; record `state.requiredSources`.
-The stage brief lists each source verbatim with its id.
-Design docs consume sources at G2/G3; design deliverables (UI/visual outputs) consume them at G11.
-Before judging the consuming gate, grep the stage agent's transcript for the skill invocation,
-file read or URL fetch of `ref`; any run of that stage in this cycle counts.
-Locate transcripts via `${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md`'s
-host transcript row, including subagent files.
-Use bounded `grep -n` on the tool name + ref for line numbers; never read whole lines (as in sc-retro).
-The agent's own report ("I read X") is model output, never evidence.
-`verified` requires both the tool-call record for `ref` and its successful result in the transcript.
-Success means non-error content returned, or a skill invocation that loaded.
-A failed, denied, empty or truncated-before-content result is `missing`.
-Evidence cites the result line: `<transcript path>:<line>`.
-Any `missing` source makes its consuming gate `undetermined`, never `pass`.
-Re-dispatch the stage once naming the missing ids; count it as a loop of the consuming gate.
-Use that gate's one cap rule; at the cap the user decides.
-No transcript reachable (out-of-process agent or host without transcripts) → `unverifiable: <reason>`.
-At G2/G3, park and ask the user; acceptance is in their own words (`by:"user"`), recorded in the gate log.
-At G11, an unverifiable source becomes a pre-merge manual-gate item (`from:"G11"`).
-Never mark a source `verified` without `evidence`.
-This checks inputs were used; the cross-artifact check still checks agreement between artefacts.
+When the user or overlay `design.requiredSources` names sources the work must use, record and verify them by
+`${CLAUDE_PLUGIN_ROOT}/docs/required-sources.md`: a source counts only when the transcript shows it was read, and
+a missing one makes its gate `undetermined`, never `pass`.
+<!-- part: docs/required-sources.md -->
 
 - **Start from the tier** (§Stage 0.2, §Tier S path) and say where the plan departs from it: a stage added,
   the lenses and QA form chosen, a stage skipped with a one-line reason.
@@ -254,27 +236,10 @@ for that transformation's difficulty.
 
 ## Epic coordination
 
-For several independent goals, use §Work planning — several requests at once.
-
-An epic runs a goal as serial cycles, one PR each; without `state.epic`, single-PR behaviour is unchanged.
-In an epic, deliberately unfixed findings (G8 Low, QA, deferred design points) become carries with targets.
-Carries never replace §core 5 issue filing for out-of-scope defects; those still get issues.
-The coordinator only spawns orchestrators, relays owner questions and merges via the route's host adapter.
-**One live owner per cycle, checked before you call it running** (#161, #162): record `state.owner` and
-`state.dispatches`, ask the host whether the agent is alive, and spawn no second orchestrator for an item. An
-orchestrator that is itself a subagent runs its children in the foreground and returns only at a hand-back point.
-Rules, hand-back format and answer receipts: `${CLAUDE_PLUGIN_ROOT}/docs/cycle-ownership.md`.
-It does not carry cycle state in its own context.
-The next PR starts a fresh orchestrator from the epic file, archived gate log and `state.artifactDir`.
-Do not resume the previous PR's orchestrator: it re-reads its whole context.
-A forced mid-gate hand-back writes a `handoffs` entry with gate and stage in `notes`.
-The fresh orchestrator resumes that cycle with normal resume reconcile; keep loop counts and caps.
-
-Overlay `epic.stallMinutes` defaults to 60; copy it to the epic file's `stallMinutes` at G1.
-Outside an epic use overlay `env.stallMinutes`, default 60.
-Watch the active gate log mtime; idle longer than `stallMinutes` → check markers before waiting again.
-Check agent completion notices, `implStatus`, worktree git state and PIDs; report findings to the user.
-The watchdog never kills an agent or clears a gate by itself.
+One goal that needs several PRs runs as an epic: serial cycles, one PR and one fresh orchestrator each, only
+after the user confirmed that plan. Rules, carries, the stall watchdog and owner liveness:
+`${CLAUDE_PLUGIN_ROOT}/docs/epic-coordination.md`. A session that only coordinates loads `sc-coordinate`, not this skill.
+<!-- part: docs/epic-coordination.md -->
 
 ## Entry triage — does this request need a cycle?
 
@@ -312,32 +277,10 @@ typed; it is silent otherwise, echoes nothing and decides nothing. It is registe
 
 ## Work planning — several requests at once
 
-After Entry triage, before PREFLIGHT, plan only over items triaged as cycles. Plan when
-more than one cycle item is handed over, or a new cycle item arrives while planned groups are still running.
-Group by shared rule area or files, shared verification setup (suites, QA screens or device pass), size
-and risk. A high-risk item gets its own PR/review; split mixed-risk groups.
-
-- **One cycle / one PR:** same area or verification setup, each item small, similar risk.
-- **One orchestrator, serial PRs:** related items that must merge separately (different risk or reviewers).
-  The one orchestrator pays the handoff/rule reads once and reuses any shared dependency cache the overlay supports;
-  each PR still runs its own PREFLIGHT and its own G13 cleanup;
-  worktree use follows PREFLIGHT's isolation rules.
-- **Separate, in parallel:** only when independent in files and rules AND parallelism buys wall-clock:
-  critical paths are not all serialized on the same heavy lock or device. Design-only / read-only work
-  is the usual good parallel candidate (§`${CLAUDE_PLUGIN_ROOT}/docs/heavy-work.md`).
-
-Show one line per group before spawning or any PREFLIGHT; the user's override wins:
-`plan: <group> = <items> → <one PR|serial PRs|parallel> — <reason>`
-This is judgment with a stated reason, not a numeric cap: no maximum group size or cycle count.
-A group without a reason is not a plan. Each cycle still gets its own route plan at G1.
-
-A serial-PR group is not an epic unless the items share one goal and the user explicitly confirms an epic plan
-per §Epic coordination. Planning writes no epic file and no state file; each cycle's state is unchanged.
-
-**Re-plan when a new cycle item arrives while planned groups are still running:**
-plan it against those groups and show a new plan line; never spawn by default. Join a group with the same area that has not reached PREFLIGHT or is still open,
-queue behind it, or start separately with a reason. Joining a cycle already past G1 needs that cycle's G1 re-plan
-for the scope change; otherwise the item waits for the next PR.
+With more than one cycle item, or a new one while planned groups still run, group them first, by
+`${CLAUDE_PLUGIN_ROOT}/docs/work-planning.md`: one PR, serial PRs or parallel, one `plan:` line with a reason per
+group, the user's override wins. A single request skips this.
+<!-- part: docs/work-planning.md -->
 
 ## Stage 0 — PREFLIGHT
 
@@ -451,7 +394,7 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
    `git credential fill`, is an opt-in alternative used only with the user's consent given at G1; the
    credential stays in memory: never print or log the token.
 8. **Init state**: write this cycle's `.claude/ship-cycle/<branch-slug>.json` with everything resolved above
-   plus `owner`, an empty `dispatches` and `telemetry`, an empty `reviewJobs` and `gitFreeze` inactive, and create its gate log
+   plus `kitVersion` (from this plugin's manifest), `owner`, an empty `dispatches` and `telemetry`, an empty `reviewJobs` and `gitFreeze` inactive, and create its gate log
    `<branch-slug>.log.md` beside it with the first stage's `enter` row — archiving any log a replaced state
    file left behind first (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log). Migrate a legacy bare state
    file for this branch first if one exists, and refuse if the target already belongs to a different
@@ -462,33 +405,11 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
    (`${CLAUDE_PLUGIN_ROOT}/docs/cycle-ownership.md`).
 9. **Sibling guard check** (after init, so no item is renumbered). A *sibling* is a PR on `vcs.defaultBase`,
    open, or merged after this branch's merge-base and not in HEAD's history, listed through the code-host
-   adapter. It *overlaps* when it changes a guard file whose `covers` globs match this diff. Guard files
-   come from overlay `vcs.guardTests` (`[{ match, covers }]`); absent, they are snapshot/golden globs
-   (`**/__snapshots__/**`, `**/*.snap`, `**/goldens/**`) and files named `*ratchet*` or `*allowlist*`,
-   covering the paths of the guard file's own changeNature. Run it here, on entering sc-review (before G8)
-   and again at G12; append one `state.siblingGuards[]` entry per run. G8 cannot pass while a merged
-   overlapping sibling is not in HEAD's history: rebase first; the new tree re-runs G5–G7 through
-   `gateTrees`; an open overlapping sibling needs a recorded `reason` and a PR-body warning (merge order).
-   G12 always re-runs: a sibling merged since the G8 check with an overlap fails G12 (its existing merge
-   base + resolve + re-verify). Host adapter not `ok`, or `manual` → `outcome: "unchecked: host <status>"`,
-   a pre-merge manual-gate item at G12, never `none`; a rebase is not a failure and adds no `loops`
-   increment, and a red after it loops under its own gate. A check counts for its gate only at that gate on
-   the current `baseSha`. It complements sc-ship's textual sibling probe and does not replace it.
-   A check is `checked` only after the adapter enumerates open PRs, PRs merged after the merge-base,
-   and each PR’s changed files completely (all pages).
-   Missing operations, a failed query, or incomplete/paginated-but-unfinished results
-   produce `unchecked: <reason>`, even when `state.env.host.status` is `ok`.
-   Store that result at check level, even with no siblings. An unchecked G12 or pre-merge recheck
-   puts a pre-merge manual-gate item
-   from `"G12"`, `closableBy: "agent"`: "check sibling guard tests".
-   Sibling-guard origins derive `closableBy: "agent"` unconditionally; enumeration is required for `passed`.
-   It is `passed` only by a later `siblingGuards` entry with check-level `outcome: "checked"`
-   on the current `baseSha` and no unresolved overlap. The agent records that entry (`at`, `baseSha`),
-   command, exit code and capture, with the usual `manual-gate` gate-log row (§sc-ship).
-   If the host can never enumerate, the user may set it to `waived`
-   naming the id in their own words. Refresh this item at G12 and the pre-merge recheck.
-   Re-run the check right before merge, including a resume continuing at or before merge;
-   a new merged overlap fails G12 under the same rule above.
+   adapter. It *overlaps* when it changes a guard file whose `covers` globs match this diff.
+   Run it here, before G8, at G12 and right before merge, by `${CLAUDE_PLUGIN_ROOT}/docs/sibling-guards.md`:
+   which files count as guards, what blocks (a merged overlapping sibling outside HEAD's history → rebase first),
+   and when the result is `unchecked` — never `none` — and goes on the pre-merge manual gate.
+   <!-- part: docs/sibling-guards.md -->
 
 ## State (real, not a metaphor)
 
@@ -497,7 +418,7 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
 created one, else the main checkout — so concurrent cycles never clobber a shared file and each owns its
 `loops`. It carries `goal`/`branch`/`stage`/`gates`/`loops`, the PREFLIGHT results (`nature`, `risk`,
 `size`, `baseline`, `models`, `effort`), the G1 `route`, `coverage`, `reviewJobs`, `gitFreeze`, `parked`,
-`reconcile` and `telemetry`; the full shape, stage values, naming, collision guard, resume/selection,
+`reconcile` and `telemetry`, who runs it (`owner`, `dispatches`, `checkpoint`), `relaxes` and `kitVersion`; the full shape, stage values, naming, collision guard, resume/selection,
 parking, the resume reconcile and legacy migration are in `${CLAUDE_PLUGIN_ROOT}/docs/state-file.md`.
 Write it at every transition; read this cycle's file at PREFLIGHT to **resume** and to enforce **its** loop
 cap, rather than counting loops in your head. **Every gate value or stage change also appends one row to the

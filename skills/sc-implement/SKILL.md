@@ -32,39 +32,10 @@ own isolation:
   `mklink` — then `git worktree remove --force <path>`.
 
 ## Large cross-cutting change — waved execution (single stack)
-When one change touches **many files of the same stack** (a design-system reskin, a codemod/rename across
-a layer), worktree-per-stack doesn't apply — the collision risk is *within* the stack. Wave it:
-- **Wave 0 (serial foundation)**: the shared single-file bottlenecks everything else imports — tokens/
-  theme, shared wrappers, motion/util infra, **pre-registered i18n keys**. One agent; must land before any
-  parallel wave.
-- **Waves 1..N (parallel)**: partition the remaining files into **exclusive ownership sets (zero overlap)**
-  — one agent per set, so N run concurrently without touching the same file. Barrier between waves; verify
-  (typecheck/build) at each barrier.
-- **Atomic contract-change rule**: the owner that changes a shared symbol's signature/type also updates
-  that symbol's **call sites in the same wave** — otherwise the barrier's global typecheck goes red between
-  waves. Pre-plan which call-site files each signature change reaches.
-- **Shrink the blast radius — contract changes in a serial micro-wave.** With dozens of call sites the risk
-  isn't the leaf reskins, it's the few edits that touch shared contracts. Land **signature/type changes and
-  their call-site updates as their own serial step, verified once**, *before* the parallel leaf waves start
-  — then a parallel agent literally can't red the types. (The atomic rule, pushed one step further.)
-- **"Verify in the loop" has a precondition.** Forcing each parallel agent to run `tsc`/build inside its own
-  loop is only safe when agents are **worktree-isolated** — in a *shared* working tree a whole-project
-  typecheck sees every agent's half-finished edits and flags errors in files the agent doesn't own (false
-  alarms; agents may "fix" each other). So either isolate (`isolation: worktree`, costly at high fan-out)
-  and self-verify, or keep a shared tree with a **single barrier typecheck** and, on failure, **bisect —
-  map each error to its owning file → re-dispatch only that owner**, rather than stalling the whole wave.
-- **Wave check at each barrier (Tier L).** Once a barrier's build/typecheck is green and a later wave
-  remains, one cheap read-only reviewer reads that wave's diff — a cold pass, then spec alignment — before
-  the next wave starts; the same holds at a multi-stack contract-first barrier. It is advisory: only a
-  verified design-level finding stops the waves (routed as the `BLOCKED` (design defect) row), and its
-  unresolved items reach G8. Record every green barrier in `state.waveBarriers`, checked or not; unless
-  `state.route.waveCheck` skips it, append to `state.waveReviews`; what it cannot verify from the diff goes
-  to `state.unverifiable` (`source: "wave:<N>"`) for sc-review to disposition. Rule:
-  `${CLAUDE_PLUGIN_ROOT}/docs/wave-check.md`.
-- **Resource-aware concurrency**: the full suite, builds and emulators agents launch are the heavy part
-  (separate agent processes cost memory too). Run them under overlay `env.heavyLock` per
-  `${CLAUDE_PLUGIN_ROOT}/docs/heavy-work.md`; with no `heavyLock` on a small host, run heavy-launching agents
-  sequentially.
+When one change touches many files of the same stack (a reskin, a rename across a layer), run it in waves by
+`${CLAUDE_PLUGIN_ROOT}/docs/waved-execution.md`: a serial foundation first, then parallel exclusive ownership sets, a
+verified barrier between waves.
+<!-- part: docs/waved-execution.md -->
 
 ## Implement (executor — fresh context)
 Give the implementer **only the plan, the failing tests (or the named execution-based verification), and
@@ -222,44 +193,9 @@ datastore check in §sc-qa — Write targets (#167): starting the app can write.
   commit and is gated by the **same dependency whose probe already failed at PREFLIGHT** — it *inherits*
   that entry (`inheritedFrom`), and inheriting is not counting: **G5 does not treat it as Green**, and its
   criterion goes to `review-only (ci-deferred)` (§sc-ship G11).
-- **G6 coverage — measured from the report, or recorded as n/a, never skipped.** "Core coverage ≥80%"
-  with no named command, report or core set gets skipped silently, which is §core 2 failing quietly. This
-  bullet is the whole rule; the field docs are in `${CLAUDE_PLUGIN_ROOT}/docs/ship-cycle.config.schema.json`.
-  Per nature in `state.nature`, write one `state.coverage[<nature>]` entry:
-  - **Not configured** (no overlay `changeNature[].coverage`): the string `"n/a: no coverage config"`.
-    `gates.G6 = pass` with that entry is valid; sc-ship states it in the PR body.
-  - **Configured**: record `runStartedAt`, run `command` as its own step, record the report's `reportMtime`,
-    then read the file at `reportPath` as `format` — never the command's stdout summary.
-  - **Path matched against `corePaths`** = the file's normalised repo-relative path (forward slashes, no
-    `./`; a path outside the repo matches nothing). Per format: **JaCoCo** `<package name>/<sourcefile
-    name>`; **Cobertura** `<sources><source>` + `<class filename>`; **LCOV** `SF:`; **istanbul** the file
-    key. An absolute path drops the repo-root prefix; a relative one takes the first `sourceRoots` entry
-    under which that file exists (none configured: the repo root). JaCoCo records no source root, so a
-    JaCoCo nature needs `sourceRoots` unless its `corePaths` are written package-relative.
-  - **Counted, lines only — branch coverage is not gated**: JaCoCo `<sourcefile>`'s `<counter
-    type="LINE">` (`covered` ÷ `covered + missed`); Cobertura `<line hits>`, covered when `hits > 0`, never
-    an average of `line-rate`; LCOV `LH` ÷ `LF`; istanbul `coverage-summary.json` `lines.covered` ÷
-    `lines.total` (a `coverage-final.json` alone is `format: "other"`). Each file counts once,
-    deduplicated by normalised path — a multi-module or per-class listing does not double its lines, and
-    natures sharing a `reportPath` run the command once. `format: "other"` must record a `method` (how the
-    per-file counts were extracted), or the entry is undetermined.
-  - **Base**: PREFLIGHT measures the base commit the same way (command, staleness, matching, counting)
-    into `baseline.coverage[<nature>]` — **locally whenever the command can run here, even under a CI
-    `baseline.source`**; else from `ciReport`'s artifact for the base commit; else `"unmeasured: <reason>"`.
-  - **Result — set by the evidence, not by choice.** `percent ≥ threshold` (default 80) → `pass`, whatever
-    the base. Below it: base measured → `floor = min(threshold, base percent)` (a base already under the
-    threshold must not get worse); `percent ≥ floor` → `pass`, else `fail`, which loops back like a new
-    failure. Base unmeasured → `undetermined (ci-deferred)`, reason `"base unknown"` — never `fail`.
-  - **`undetermined`, which blocks**: the command errored before writing a report; the report is missing,
-    or `reportMtime ≤ runStartedAt` (left over from an earlier run); it does not parse as `format`; or **no
-    entry matches `corePaths`** — zero core lines is a vacuous 100%, not a pass. Paste the error, fix the
-    coverage run, re-run (the three-state rule below).
-  - **`undetermined (ci-deferred)`**: the command needs a suite in `state.baseline.unrunnableHere`, or the
-    base is unknown as above. Not a pass and not a dead end: set `gates.G6 = "checklist"` (as G7b does) and
-    sc-ship lists it on the pre-merge manual gate, naming `ciReport` (job + artifact) when configured.
-  - Entry shape: `{ result, percent, floor, threshold, report, format, runStartedAt, reportMtime }` (+
-    `method` for `other`); an undetermined entry has `percent: null` plus `error` (the run's own error
-    text) or `reason` (why it is deferred).
+- **G6 coverage comes from the coverage report, or is recorded as `n/a: no coverage config`, never skipped.** How
+  to measure, the floor and CI-deferred coverage: `${CLAUDE_PLUGIN_ROOT}/docs/coverage.md`.
+<!-- part: docs/coverage.md -->
 - **No false-green (how you read G5/G6)**: judge pass/fail from the command's **own exit status or its
   machine-readable report** (surefire/JUnit XML, runner JSON) — never from a piped/tailed/grepped stdout
   line. `mvn test | grep -i fail | tail` returns the *pipeline's last* exit code (the tail's `0`), so a red
@@ -348,41 +284,9 @@ datastore check in §sc-qa — Write targets (#167): starting the app can write.
   extract-the-source-segment helper instead of doing index arithmetic.
 - **G7**: if the change ships an artifact (APK/IPA/binary), run the **real packaging build**. Building is
   not running: a diff touching `releaseSmoke.appliesTo` also needs G9's release-artifact smoke (§sc-qa).
-- **G7b — boot/context-load smoke (nature declares `bootCheck`)**: unit tests hand-assemble collaborators
-  and sliced ITs skip full wiring, so a framework-wiring defect — a new type caught by an **unchanged**
-  bean/mapper/component scan, a bean-scope clash, a missing-property `@Conditional` — passes every other
-  gate yet the app won't boot. If the nature declares `bootCheck`, it **has a loadable context** → **run it
-  on every non-inert change to that nature's production sources** and require it to pass. This is an
-  **outcome floor, not ceremony**: the only thing dialed is whether the nature has a context at all (a
-  UI-leaf nature declares none → never boots).
-  - **Inert = safe to skip, defined narrowly**: literal code comments / Javadoc (**not** annotations —
-    `@Component`/`@Scope`/`@Conditional`/`@MapperScan` edits are wiring changes → always boot), tests, and
-    non-runtime assets (images, README, fixtures). **NON-inert by default (always boot)**: production
-    resources on the runtime classpath (`src/main/resources/**` — `application.yml`/`.properties`,
-    `spring.factories`, `@AutoConfiguration` imports; equivalently a Node DI/container-wiring module, Rails
-    `config/`, `Program.cs`, …), build/dependency manifests + lockfiles, and framework config — these are
-    prime boot-breakers. **When inertness is uncertain, treat as non-inert and boot** (the outcome bright
-    line). "Test-only" = the diff is limited to test paths (`**/*Test.*`, `**/test/**`, `**/*.spec.*`).
-  - **Depth — cheap eager context-load**: prefer the cheap full-context load
-    (`@SpringBootTest(webEnvironment=NONE)` or equivalent), kept as a **standing test in the suite** so most
-    changes pay **zero** extra cost (G5 already runs it). It must force **eager** bean creation — a
-    lazy-init context (`spring.main.lazy-initialization=true`) can load green and still fail on first use,
-    false-passing the eager `BindingException` this gate exists to catch. It proves the **DI graph is
-    constructible**, not the web layer / filters / health endpoint — those stay sc-qa's HTTP bring-up (so
-    G7b and G9 are not redundant). A genuinely expensive full-server/health boot belongs in **sc-qa (G9)**,
-    not as an always-on G7b floor.
-  - **No vacuous green** (§core 2): a `bootCheck` selector that matches **zero** tests exits `0` — treat
-    that as **misconfig → FAIL**, not pass. Assert a non-zero context-load test actually ran (read the
-    report/count); don't trust exit `0`.
-  - **Environment**: `bootCheck` needs a **full-context-capable** env — a **superset** of the sliced ITs'
-    needs (an embedded/stubbed datasource sufficient for **every** bean's deps to resolve). The sliced ITs'
-    rails are by definition **not enough** — that they were sliced is why the incident slipped.
-  - **Can't load a context locally** (no datasource/backing service) → **don't fake a pass**: record a named
-    boot-verification checklist item in state and let **sc-ship** surface it in the PR as a pre-merge gate
-    (like sc-qa's device-gap deferral). **Never wire an env-dependent boot check into a CI path lacking its
-    deps** — it red-blocks unrelated PRs; during an outage, doubly bad (it blocks the fix that restores the
-    service). G7b lives in the **cycle** (local/pre-PR), not as a blanket CI requirement.
-  - Set `gates.G7b` in state (`pass` / `checklist` / `skip`, with the reason).
+- **G7b — boot smoke**: a nature with `bootCheck` must load its full context eagerly on a non-inert change; a
+  green unit suite does not show that. Procedure and degrade rules: `${CLAUDE_PLUGIN_ROOT}/docs/boot-smoke.md`.
+<!-- part: docs/boot-smoke.md -->
 - **Lockfile sync**: if you changed a dependency **manifest** (`package.json`, `go.mod`, `Gemfile`,
   `Cargo.toml`, …) that has a **committed lockfile**, regenerate the lockfile in the same change. CI and
   release builds install from the **lockfile** (`npm ci`, `--frozen-lockfile`, …), so a manifest-only edit

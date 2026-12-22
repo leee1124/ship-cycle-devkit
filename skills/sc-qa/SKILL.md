@@ -44,6 +44,8 @@ A write-block or a restore is not a failure: no `loops` increment.
 The existing reachability-blocked QA rule (#21) stays as is.
 
 ## Do
+- **Heavy work runs under overlay `env.heavyLock`** on every stack: a full suite, a release build, a bring-up that
+  builds (`${CLAUDE_PLUGIN_ROOT}/docs/heavy-work.md`). A lock-wait timeout leaves the step not run, reported.
 - Save QA logs in `state.artifactDir`; in an epic, deliberately deferred observations become carries.
 - **Bring the system up** and exercise the **core user flows** for real (actual API calls / E2E driver),
   not mocked.
@@ -116,62 +118,15 @@ The existing reachability-blocked QA rule (#21) stays as is.
   visual pass, and don't silently skip.
 
 ## Cut per-cycle spin-up cost (opportunistic, overlay-gated)
-In a continuous run, a fresh worktree → dep install → server boot → e2e install *every cycle* dominates
-wall-clock. When overlay `env` opts in, reuse instead of re-spinning — but never at the cost of a real
-check:
-- **Reuse a running dev server** (`env.reuseDevServer` — a bare port, `{port, healthPath}`, or `true` to
-  auto-detect): if a server is already healthy, drive QA against it instead of booting a fresh one. Boot
-  clean only when the change needs isolation (schema/migration, a server-config or dependency change) or
-  the health check fails.
-- **Share the dep store across worktrees** (`env.sharedNodeModules`): a pnpm store or a linked
-  `node_modules` so each per-stack worktree doesn't re-download the full tree (see PREFLIGHT). This is the
-  one knob here that is **destructive on teardown**: a linked `node_modules` is a path by which a
-  recursive delete of a worktree reaches into the shared store and wipes it for every other consumer. (A
-  pnpm content-addressable store shares by *hardlink* and is not exposed to this — but you rarely know
-  from the cycle which form the project used, so the rule applies either way.) Turning this on means
-  **stopping to read sc-ship's Cleanup (G13) step 1 and running its link sweep before any worktree is
-  deleted** — the rule without its commands is not a procedure.
-- **Reuse one e2e install** (`env.reuseE2EInstall`): Playwright browser binaries are cached — reuse a
-  single e2e package install rather than `npm ci`-ing it per worktree.
-
-These are **speed knobs, not correctness ones**: if a reused server or its residual state could mask the
-change under test, boot clean and say so. Absent the `env` section, always spin up fresh.
+Only when overlay `env` opts in: `${CLAUDE_PLUGIN_ROOT}/docs/qa-reuse.md`. Absent, always spin up fresh. A linked
+`node_modules` needs sc-ship's G13 link sweep before any worktree is deleted.
+<!-- part: docs/qa-reuse.md -->
 
 ## Mobile visual QA — emulator/simulator screenshot loop
-A release build and a full suite are heavy: run them under overlay `env.heavyLock`; an emulator is
-long-lived, so check headroom and launch it detached, never building while it runs on a tight host
-(`${CLAUDE_PLUGIN_ROOT}/docs/heavy-work.md`). A lock-wait timeout leaves the QA step **not run**, reported.
-Native UI changes **can** be verified automatically when an emulator/simulator is available: drive the
-app, capture the screen, and let a vision agent read it — a real "agent sees the UI and iterates" loop,
-not just a manual checklist. Two setup traps eat hours if unanticipated — surface them in PREFLIGHT for a
-mobile nature:
-- **Local dev-client build toolchain pin.** A managed-workflow prebuild can emit a build tool (e.g.
-  Gradle) **too new** for the framework's own plugins, which reference an API the newer tool removed → the
-  build fails before any screen renders. Pin the build tool to the version the framework supports.
-- **Bundler ↔ device networking.** When the dev env and the emulator live in different network namespaces
-  (e.g. a Linux dev env + a host-run emulator), the standard `adb reverse`/localhost path can point the
-  device at the wrong host and the client gets an empty-stream error. Bind the bundler to all interfaces
-  and point the dev client at the dev env's reachable IP directly.
-- **Capture**: `adb exec-out screencap -p > shot.png` (binary-safe) → the vision agent reads the PNG.
-  Loop: change → reload → capture → read → assess.
-- **Human login (#153).** If a flow needs the owner to log in, check that precondition before taking the heavy
-  lock and never hold the lock while waiting (state `waiting-owner` if it must be held). Tell the owner in one
-  line: tab-title marker, port, URL (§`${CLAUDE_PLUGIN_ROOT}/docs/heavy-work.md` — Human preconditions). The
-  wait has a timeout; on expiry release the lock, record G9 as `degrade` (the checks are undetermined, on the pre-merge manual gate) and notify the coordinator.
-- **Auth-gated screens**: get past the gate with the real backend's signup/login to obtain a token — a
-  shell can't inject a token into the device's encrypted store. Snapshot the authed state to reuse.
-- **Cheaper tier — component isolation (CDD).** Booting the whole app per iteration is the expensive path.
-  For component/layout/token regressions, render components **in isolation** (e.g. a Storybook via
-  react-native-web) and screenshot them in a **headless browser** — no native build, no emulator, far
-  cheaper per shot. Two caveats: (1) it **complements, not replaces** the emulator pass — react-native-web
-  drops native-only modules and isn't pixel-identical to native, so whole-app/native visual QA stays an
-  occasional top tier; (2) the real token sink is **loop discipline**, not the harness — use the vision loop
-  to verify *"does it render / did we break it"*, **not** to iterate subjective aesthetics ("nudge left,
-  darker", which doesn't converge and burns tokens). Pin aesthetics in design tokens + acceptance criteria
-  up front, where they settle cheaply.
-- Still not verifiable this way: camera/scanner, platform health APIs, push, native share/file pickers →
-  those go on the on-device manual checklist below. Fall back to that checklist entirely only when **no**
-  emulator/simulator can be stood up.
+For a mobile nature with a UI change, drive the app on an emulator or simulator, capture the screen and have a
+vision agent read it, by `${CLAUDE_PLUGIN_ROOT}/docs/mobile-qa.md` (toolchain and network traps, human login, the
+cheaper component tier, what stays manual). No emulator possible → the on-device manual checklist.
+<!-- part: docs/mobile-qa.md -->
 
 ## When to run / skip
 - **Run** for real features and any change that crosses a seam.

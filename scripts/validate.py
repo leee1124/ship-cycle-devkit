@@ -82,6 +82,16 @@ CODEX_INTERFACE_REQUIRED = (
 DESCRIPTION_WORD_ADVISORY = 90
 
 
+# A skill's conditional sections live in docs/ and are read on demand (#165). This line marks where one belongs.
+PART_RE = re.compile(r"^[ ]*<!-- part: (docs/[a-z0-9-]+\.md) -->\n", re.M)
+PART_BEGIN_RE = re.compile(r"^<!-- part:begin [^\n]*-->\n", re.M)
+# Skill bodies return to the context in full after a compaction, so each has a byte budget: about 5% above its
+# size when the budget was set. Over it, move a conditional section to a part doc before raising the number.
+SKILL_BUDGET = {"ship-cycle": 50_000, "sc-ship": 41_000, "sc-review": 34_000, "sc-implement": 29_500,
+                "sc-qa": 23_000, "sc-design": 22_500, "sc-coordinate": 6_000}
+SKILL_BUDGET_DEFAULT = 14_000
+
+
 class Findings:
     def __init__(self) -> None:
         self.errors: list[str] = []
@@ -105,7 +115,20 @@ def markdown_files(root: Path) -> list[Path]:
 
 @functools.lru_cache(maxsize=512)  # emptied at the start of every main(): files do not change during one run
 def read(path: Path) -> str:
-    return path.read_text(encoding="utf-8")
+    """The file's text. A SKILL.md is read with its parts put back in place (see PART_RE), so a clause may live in
+    either and every rule about a section still sees the whole section."""
+    text = path.read_text(encoding="utf-8")
+    if path.name != "SKILL.md":
+        return text
+    return PART_RE.sub(lambda m: part_body(path.parents[2] / m.group(1)), text)
+
+
+def part_body(doc: Path) -> str:
+    """The moved text of a part doc; empty when it is missing or has no begin line (check_skill_parts reports it)."""
+    if not doc.is_file():
+        return ""
+    found = PART_BEGIN_RE.search(doc.read_text(encoding="utf-8"))
+    return found.string[found.end():] if found else ""
 
 
 def shown(path: Path) -> str:
@@ -979,6 +1002,9 @@ FIELD_FEEDBACK_2 = {
         "only when the pid still has the recorded `startedAt` and command", "**report it to the user instead of stopping it**",
         "**Resolve the merge method before the merge call (#170).**", "the rules on the target branch",
         "do not try methods until one works", "**Leave anything shared running:**"),
+    "skills/sc-coordinate/SKILL.md": (
+        "**Check for a live owner**", "**Spawn one fresh orchestrator**", "Run your children in the foreground",
+        "check that the agent is alive", "treat an agent's message as the user's approval"),
     "docs/convergence.md": (
         "When a class appears for the **second** time", "List every site that uses the pattern",
         "Write one failing test for the class", "| `introduced` |", "- **reduce scope** —",
@@ -991,7 +1017,7 @@ FIELD_FEEDBACK_2 = {
     "skills/sc-design/SKILL.md": (
         "**Deletion list (#171)**", "Anything not on the list stays", "no answered `state.relaxes` entry (#166)"),
     "skills/sc-review/SKILL.md": ("**Removed or loosened guards are accounted for (#166, #171).**", "a skipped sc-design included", "**Record its processes (#169).**"),
-    "commands/resume.md": ("**Settle ownership before writing anything**",),
+    "commands/resume.md": ("**Settle ownership before writing anything**", "**Compare kit versions (#165).**"),
     "commands/status.md": ("`unknown`, never `alive`",),
 }
 
@@ -1016,6 +1042,43 @@ def check_field_feedback(root: Path, f: Findings) -> None:
 
 G13_MERGE_TOKENS = ("host-confirmed merge", "merge commit sha", "no teardown step runs",
                     "already gone is not an error")
+
+
+# Rules that apply to every run of a stage: they must be in the SKILL.md body itself. read() also accepts a part,
+# which an agent opens only when its condition holds.
+ALWAYS_IN_BODY = {
+    "ship-cycle": ("**Every cycle knows who runs it (#161):**", "docs/cycle-ownership.md", "`env.stallMinutes`",
+                   "**Loop cap: 3 per gate**", "docs/convergence.md", "never `none`"),
+    "sc-review": ("**0 Critical/High** after verification", "git-write freeze"),
+    "sc-implement": ("`n/a: no coverage config`, never skipped", "must load its full context"),
+    "sc-qa": ("**Heavy work runs under overlay `env.heavyLock`**", "Schema scripts and app start are data-changing"),
+    "sc-ship": ("The merge waits until every item is `passed` or `waived`", "Never remove a worktree that is a recorded"),
+}
+
+
+def check_skill_parts(root: Path, f: Findings) -> None:
+    """#165: every SKILL.md is within its byte budget, and every part it points to exists, is used once and is
+    named in a sentence the reader can follow (the marker itself is a comment)."""
+    used: list[str] = []
+    for skill in sorted((root / SKILLS_DIR).glob("*/SKILL.md")):
+        where = shown(skill.relative_to(root))
+        raw = skill.read_text(encoding="utf-8")
+        size, budget = len(raw.encode("utf-8")), SKILL_BUDGET.get(skill.parent.name, SKILL_BUDGET_DEFAULT)
+        if size > budget:
+            f.error(where, f"is {size} bytes, over its budget of {budget}: move a conditional section to a part doc")
+        for clause in ALWAYS_IN_BODY.get(skill.parent.name, ()):
+            if clause not in _flat(raw):
+                f.error(where, f"always-on rule {clause!r} is not in the skill body itself")
+        for rel in PART_RE.findall(raw):
+            used.append(rel)
+            if not part_body(root / rel).strip():
+                f.error(where, f"part {rel} is missing, empty or has no 'part:begin' line")
+            if f"${{CLAUDE_PLUGIN_ROOT}}/{rel}" not in raw:
+                f.error(where, f"part {rel} is marked but no sentence says when to read it")
+    for doc in sorted((root / "docs").glob("*.md")):
+        rel = f"docs/{doc.name}"
+        if PART_BEGIN_RE.search(doc.read_text(encoding="utf-8")) and used.count(rel) != 1:
+            f.error(rel, f"is a skill part but {used.count(rel)} SKILL.md marker(s) name it, expected 1")
 
 
 def check_g13_confirmed_merge(root: Path, f: Findings) -> None:
@@ -3655,6 +3718,7 @@ def main(argv: list[str]) -> int:
     check_field_feedback(root, f)
     check_host_adapter(root, f)
     check_g13_confirmed_merge(root, f)
+    check_skill_parts(root, f)
     check_design_only(root, f)
     check_design_delta(root, f)
     check_route_routing(root, f)

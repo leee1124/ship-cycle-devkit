@@ -24,9 +24,11 @@ Composable skills — a thin orchestrator that chains one short skill per stage 
 | `sc-review` | `skills/sc-review/` | Multi-lens parallel review (security/quality/perf/algorithm/designer) |
 | `sc-qa` | `skills/sc-qa/` | Integration/E2E + front↔back seam contracts |
 | `sc-ship` | `skills/sc-ship/` | Docs + evidence verify + PR + branch/worktree cleanup |
+| `sc-coordinate` (à la carte) | `skills/sc-coordinate/` | Short skill for a session that only coordinates an epic or several cycles: spawn, relay, merge, watch for stalls |
 | `sc-audit` (à la carte) | `skills/sc-audit/` | Cross-surface parity audit: gap matrix + risks + cutover/ship verdict (not in the default chain) |
 | `sc-retro` (à la carte) | `skills/sc-retro/` | Post-cycle diagnosis from log + transcript: cited kit friction, redacted issue drafts filed only on approval (never a gate) |
 | Engineering constitution | `docs/engineering-constitution.md` | The rules the gates enforce (SOLID/OWASP/DDD/TDD/…) |
+| Skill parts | `docs/{external-review,manual-gate,release-checklist,coverage,boot-smoke,waved-execution,mobile-qa,qa-reuse,sibling-guards,required-sources,epic-coordination,work-planning}.md` | Conditional sections of the skills, read only when they apply; `scripts/validate.py` checks them in place and holds each `SKILL.md` to a size budget |
 | Reference docs | `docs/{model-routing,state-file,test-baseline,worktree-recovery,bake-off,visual-check,impl-status,wave-check,red-gate,unverifiable-from-diff,cycle-ownership,convergence}.md` | Detail the skills point to instead of carrying every cycle |
 | Runtime adapters | `docs/runtime-adapters.md` | The whole of the Claude/Codex difference: paths, spawning, config/state locations, invocation |
 | Structural self-check | `scripts/validate.py` + `scripts/validate_selftest.py` | Cross-references, state producers/consumers, gate coverage, manifest and version parity — run in CI on both OSes |

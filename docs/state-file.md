@@ -107,6 +107,7 @@ the mechanics that only matter when something unusual happens to its name or its
   "effort": { "design": "xhigh", "tdd": "medium", "implement": "low",
               "review": "high", "review.wave": "medium", "qa": "medium", "ship": "low" },
   "lowOnlyPass": { "gate": "G8", "at": "<iso>", "verifiedBy": "<agent id>" },
+  "kitVersion": "0.3.46",
   "relaxes": [{ "id": "X1", "blocks": "<what is rejected or forbidden today>", "where": ["<path:line>"],
                 "evidence": "<tests, docs, history found, or none>", "intended": false,
                 "answer": "<the user's words>", "by": "user", "at": "<iso>" }],
@@ -411,6 +412,9 @@ used, so a resume cannot take a second. Absent until used. Rules: §convergence.
 processes the reviewer started; G13 stops only these (#169). `env.host.mergeMethod` (written by sc-ship before
 the merge; read by later merges of the cycle) is the resolved or user-chosen method (#170). Both are absent on a
 cycle started before 0.3.45: G13 then stops nothing and reports what it finds.
+
+`kitVersion` (written by PREFLIGHT; read by resume) is the plugin version that started the cycle. Resume reports
+a difference and never acts on it by itself. Absent on a cycle started before 0.3.46.
 
 `relaxes` (written by sc-brainstorm at G1, or by the stage that finds the relaxation; read by the sc-design
 critic and sc-review's triage) holds one entry per existing block the change removes or loosens. `intended` is `null` until the user
