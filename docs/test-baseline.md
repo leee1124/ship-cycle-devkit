@@ -114,7 +114,7 @@ say in one line why.
 
 Only `startupError` says *this suite* could not start; `probe` says the environment is missing something,
 and **one probe never licenses quarantining a second suite**. **Either piece missing ⇒ not
-unrunnable-here.**
+unrunnable-here** (`write-blocked` has its own evidence, below).
 
 Where the nature declares overlay `envProbe`, run it: a **passing** `envProbe` is a hard bar — nothing under
 that nature may be quarantined for that dependency.
@@ -127,12 +127,19 @@ friction, not proof. What actually holds the category shut is the next two rules
 It is classified **against the base commit, before this change exists**.
 
 - Moving a suite **out** (it became runnable) is free and always welcome.
-- **There is no path that adds a suite mid-cycle.** A suite that ran at PREFLIGHT and won't run now is a
+- **There is no path that adds a suite mid-cycle**, except `write-blocked` (below). A suite that ran at PREFLIGHT and won't run now is a
   **finding** — attach a debugger; it is an environment regression this change may have caused.
 - A suite **not in the baseline run at all** (written this cycle by sc-tdd, or never selected by the
   nature's `tests` command) may only **inherit** an existing entry, and only when it is gated by the **same
   dependency whose probe already failed at PREFLIGHT** — recorded with
   `inheritedFrom: "<the PREFLIGHT entry>"`.
+
+**`write-blocked` is a separate reason (#167).** A suite whose start would write to a datastore that is not confirmed
+writable is not started at all, so it has no `startupError`, and a passing `envProbe` says nothing about it: the
+datastore answers, writing to it is what is not allowed. Its evidence is `reason: "write-blocked: <target>"`, the
+resolved target and the overlay entry or missing confirmation that blocks it; the two rules above do not apply. It is
+the one reason that may be added mid-cycle, with `capturedAt: "<stage>"`, when the datastore check first runs there.
+It is lifted as soon as a writable target is confirmed, and the suite then runs before the gate is judged.
 
 Any other growth means re-running the baseline step against the base commit from the top, never editing the
 set in place.

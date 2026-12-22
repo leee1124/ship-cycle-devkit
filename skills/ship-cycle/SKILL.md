@@ -350,7 +350,8 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
    nature's suite on the **base commit once** and record the pass/fail set in `state.baseline`. G6/G9 diff
    against it — a failure already there is not a regression, only a new one blocks — sparing later stages
    from re-deriving "mine or pre-existing?". If the suite reaches a datastore outside its own throwaway one, run
-   the datastore check first (§sc-qa — Write targets, #167).
+   the datastore check first (§sc-qa — Write targets, #167); with no overlay targets, ask for the writable one now.
+   Still blocked → `unrunnableHere` with reason `write-blocked: <target>`.
    `baseline.source` is `local` (default), `ci` (the base commit's CI report ingested into `failing`) or
    `ci-status-only` (green run, no report: **every failure blocks unless its suite was rechecked**);
    `baseline.run` records the run. Rules and trade-offs: `${CLAUDE_PLUGIN_ROOT}/docs/test-baseline.md`.
@@ -400,8 +401,8 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
    file for this branch first if one exists, and refuse if the target already belongs to a different
    `branch` (§State).
    **Every cycle knows who runs it (#161):** write each stage agent to `state.dispatches` when you spawn it, and before you
-   say that work is running, or wait on it, check that the agent is alive and its artifact exists — a recent log row
-   is not proof. Idle past `env.stallMinutes` (default 60) → check, then report
+   say that work is running, or wait on it, check that the agent is alive, and when it is gone, whether its artifact
+   exists — a recent log row is not proof. Idle past `env.stallMinutes` (default 60) → check, then report
    (`${CLAUDE_PLUGIN_ROOT}/docs/cycle-ownership.md`).
 9. **Sibling guard check** (after init, so no item is renumbered). A *sibling* is a PR on `vcs.defaultBase`,
    open, or merged after this branch's merge-base and not in HEAD's history, listed through the code-host
@@ -450,7 +451,7 @@ release valve, §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking) — and
 | G6 | no failures **new vs `state.baseline`**, from a fresh `state.testReports` entry per nature (`unrunnableHere` suites are neither pass nor regression; `baseline.flaky` cases are not exempt; under `ci-status-only` every failure blocks unless its suite is in `run.rechecked`); core coverage from the **report** clears its floor, or `"n/a: no coverage config"`; ci-deferred coverage or a deferred test-report nature / id list → `checklist` (§sc-implement G6) | debugger → sc-implement, red-gate protocol (undetermined → fix the coverage run) |
 | G7 | (if an artifact ships) real build succeeds | build-fixer, red-gate protocol |
 | G7b | (if the nature declares `bootCheck`) full-context **eager** boot/context-load smoke passes on a non-inert change | build-fixer, red-gate protocol (env can't load → checklist) |
-| G8 | 0 Critical/High (authz, paywall, anemic, N+1); every finding has a disposition (fixed-here / filed `#NN`); every `state.unverifiable` item dispositioned; no pending `post-gate-change` decision; no `reviewJobs` entry still `running`/`launching`, `gitFreeze` released; no merged overlapping sibling guard PR outside HEAD's history (§Stage 0.9); UI → designer passes | → sc-implement (design flaw → sc-design) |
+| G8 | 0 Critical/High (authz, paywall, anemic, N+1); every finding has a disposition (fixed-here / filed `#NN`); every `state.unverifiable` item dispositioned; no pending `post-gate-change` decision; every removed or loosened guard accounted for (§sc-review); no `reviewJobs` entry still `running`/`launching`, `gitFreeze` released; no merged overlapping sibling guard PR outside HEAD's history (§Stage 0.9); UI → designer passes | → sc-implement (design flaw → sc-design) |
 | G9 | 0 new defects in integration/E2E vs `state.baseline` (ignoring `unrunnableHere`; `flaky` not exempt; under `ci-status-only` every defect blocks unless its suite is in `run.rechecked`); seams reproduced; ITs that **can** run here actually ran; release-artifact smoke when `appliesTo` is touched (§sc-qa Release-artifact smoke); write-blocked flows as sole criterion coverage → `degrade`; flagged OFF==base required: difference → `fail`, cannot run → `degrade` (§sc-qa) | → sc-implement, red-gate protocol |
 | G10 | docs matching the change exist + cross-artifact check `clear` or `n/a` (§`${CLAUDE_PLUGIN_ROOT}/docs/cross-artifact-check.md`) | writer (a hit outside the docs globs → sc-implement) |
 | G11 | every claim mapped 1:1 to a test/build/QA log or qualifying `deferred-until-flag-on` ledger item; a UI nature's looks → `state.visualCheck`: appearance only; not stale; `ownerPresent` true (owner-confirmed on a profile; otherwise the pre-merge manual gate), except: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact; profile, staleness and restore rules still apply. required sources missing → `undetermined`, never `pass` (§Route plan) | rework |

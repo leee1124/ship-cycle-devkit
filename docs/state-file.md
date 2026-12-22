@@ -109,7 +109,7 @@ the mechanics that only matter when something unusual happens to its name or its
   "lowOnlyPass": { "gate": "G8", "at": "<iso>", "verifiedBy": "<agent id>" },
   "kitVersion": "0.3.46",
   "relaxes": [{ "id": "X1", "blocks": "<what is rejected or forbidden today>", "where": ["<path:line>"],
-                "evidence": "<tests, docs, history found, or none>", "intended": false,
+                "evidence": "<tests, docs, history found, or none>", "intended": false, "decision": "relax",
                 "answer": "<the user's words>", "by": "user", "at": "<iso>" }],
   "owner": { "token": "<random, also in the orchestrator's brief>", "agentId": "<host agent id, null for the top-level session>", "session": "<session id or null>",
              "startedAt": "<iso>" },
@@ -417,9 +417,11 @@ cycle started before 0.3.45: G13 then stops nothing and reports what it finds.
 a difference and never acts on it by itself. Absent on a cycle started before 0.3.46.
 
 `relaxes` (written by sc-brainstorm at G1, or by the stage that finds the relaxation; read by the sc-design
-critic and sc-review's triage) holds one entry per existing block the change removes or loosens. `intended` is `null` until the user
-answers; only `false` with the user's words lets the relaxation proceed. Absent when nothing is relaxed, and on
-a cycle started before 0.3.44. Rules: §sc-brainstorm — Relaxing an existing block.
+critic and sc-review's triage) holds one entry per existing block the change removes or loosens. `intended` and `decision` are
+`null` until the user answers; only `decision: "relax"` with the user's words lets the relaxation proceed, whether
+the rule was intended (a knowing change) or not. `"keep"` ends that part of the goal. Absent when nothing is relaxed, and on
+a cycle started before 0.3.44. An entry from 0.3.44 to 0.3.46 has no `decision`: `intended: false` with the user's
+words reads as `relax`; anything else is asked again. Rules: §sc-brainstorm — Relaxing an existing block.
 
 `epic` (written by sc-brainstorm at G1; read by every epic stage and resume) is `state.epic: { file, pr }`.
 `state.epic.file` is the epic JSON path; `state.epic.pr` is this cycle's plan id, `P<n>`.

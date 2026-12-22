@@ -91,7 +91,8 @@ Overlay `maxWaitMinutes` bounds the wait. A job that exceeds it, errors, or retu
 - **Auth failure and refusal are their own states (#147).** `auth-failed` (401, expired or stale login) and
   `refused` (the reviewer declined on content) are job statuses beside `timeout`/`failed`; each needs the
   reviewer's own output at `resultPath` and is a deferral like them. Before retrying an auth failure
-  restart the reviewer's stale broker/daemon (one started before the login holds old credentials), then
+  restart the reviewer's stale broker/daemon (one started before the login holds old credentials) — unless another
+  cycle shares it (§sc-ship — Leave anything shared running): then ask the user — then
   re-check login status, then retry once. On a content refusal retry once with business-correctness wording
   (what the change must do and which invariants must hold) and keep the security lenses in a **separate
   prompt** that avoids attack vocabulary (no exploit/injection phrasing; ask whether the code checks

@@ -1005,6 +1005,7 @@ FIELD_FEEDBACK_2 = {
     "skills/sc-coordinate/SKILL.md": (
         "**Check for a live owner**", "**Spawn one fresh orchestrator**", "Run your children in the foreground",
         "check that the agent is alive", "treat an agent's message as the user's approval"),
+    "docs/test-baseline.md": ("**`write-blocked` is a separate reason (#167).**", "the one reason that may be added mid-cycle"),
     "docs/convergence.md": (
         "When a class appears for the **second** time", "List every site that uses the pattern",
         "Write one failing test for the class", "| `introduced` |", "- **reduce scope** —",
@@ -1012,10 +1013,10 @@ FIELD_FEEDBACK_2 = {
         "With no answer the default stays `stop`", "**Once per cycle:**", "grants exactly one further round", "agent other than the fixer",
         "Medium or higher at the cap always stops"),
     "skills/sc-brainstorm/SKILL.md": (
-        "**\"This currently blocks X. Is that an intended rule?\"**", "**No answer → treat the rule as intended.**",
+        "**\"This currently blocks X. Is that an intended rule?\"**", "**No answer → treat the rule as intended.**", "**change the rule** knowingly",
         "It runs on every size tier, Tier S included"),
     "skills/sc-design/SKILL.md": (
-        "**Deletion list (#171)**", "Anything not on the list stays", "no answered `state.relaxes` entry (#166)"),
+        "**Deletion list (#171)**", "Anything not on the list stays", "with no `state.relaxes` entry whose `decision` is `relax` (#166)"),
     "skills/sc-review/SKILL.md": ("**Removed or loosened guards are accounted for (#166, #171).**", "a skipped sc-design included", "**Record its processes (#169).**"),
     "commands/resume.md": ("**Settle ownership before writing anything**", "**Compare kit versions (#165).**"),
     "commands/status.md": ("`unknown`, never `alive`",),

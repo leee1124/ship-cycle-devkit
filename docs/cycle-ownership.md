@@ -13,7 +13,8 @@ every cycle, and matter most when an orchestrator is itself a subagent (§ship-c
 - **The token says "this is me".** Whoever spawns an orchestrator makes a short random token, puts it in the brief
   and writes it to `owner` with the agent id from the spawn result (a name may stop resolving after a restart, an
   id does not). An orchestrator whose brief carries the recorded token is the owner, even when it cannot see its
-  own agent id or query the host. If the state file does not exist yet, it writes `owner` itself with that token
+  own agent id or query the host. On a takeover the spawner writes the new token with `agentId: "unknown"` **before**
+  the spawn, and afterwards re-reads the file and changes only `owner.agentId`. If the state file does not exist yet, the orchestrator writes `owner` itself with that token
   and `agentId: "unknown"`, and the spawner fills in the id. It never writes `null` for an id it does not know.
 - **`state.dispatches[]`** — one entry per stage agent, written right after the spawn: `agentId`, `stage`,
   `expects` (the artifact path the brief told it to write), `dispatchedAt`; `endedAt` when its result is read.

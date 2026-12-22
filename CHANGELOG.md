@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.47 — Follow-up from the review of 0.3.42 to 0.3.46
+
+- **Relaxed rules.** A user can knowingly change an intended rule: `state.relaxes[].decision` is `relax` or `keep`.
+  A check that moved or was replaced is not a removal when the enforcing line is cited. G8 lists the guard check.
+- **Liveness.** A live agent is running whether or not its artifact exists yet; the artifact matters once it is gone.
+- **Datastore check.** Outside QA a blocked start has an outcome: `unrunnableHere` (G5/G6 `checklist`), G7b
+  `checklist`. PREFLIGHT asks for the writable target when the overlay names none. `write-blocked` has its own evidence
+  rule in `docs/test-baseline.md`, since such a suite is never started.
+- **Ownership.** On a takeover the token is written before the spawn. A shared broker is not restarted on an auth
+  failure without asking.
+
 ## 0.3.46 — Smaller skills, and one for coordinators (#165)
 
 - **Why.** The host puts the full bodies of used skills back into the context after a compaction. The seven main
