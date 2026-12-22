@@ -58,7 +58,7 @@ existed in the kit before the cycles ran and were still empty in all of them, or
 
 | field | cycles with a value | in the kit since | candidate |
 |---|---|---|---|
-| `bakeOff` | 0 | 0.2.30 | remove, with `docs/bake-off.md`, if the maintainer does not plan to use it |
+| `bakeOff` | 0 | 0.2.30 | keep (maintainer's decision): nothing told the user it existed, so since 0.3.51 the design stage offers it. Count again later |
 | `sizeEvidence` | 0 | 0.3.0 | keep for now: the `skip-root-cause` eval reads it. Else the evidence cell of the G1 row would do |
 | `visualCheck` | 0 | 0.3.14 | keep: at least one UI cycle recorded it in the log only, so the rule to write it is what fails |
 | `debug` | 0 | 0.3.20 | move to the gate log |

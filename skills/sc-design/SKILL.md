@@ -49,7 +49,8 @@ Produce a design doc, not an implementation:
 - **Deletion list (#171)**: when a redesign reduces scope, list every behaviour, check and file it removes, each
   with the owner decision that justifies it (a `D<n>`, `E<n>` or criterion id). "No longer used" needs the search
   that shows it. Anything not on the list stays.
-- **Tradeoffs & alternatives**: at least one alternative considered, with why the chosen one wins.
+- **Tradeoffs & alternatives**: at least one alternative considered, with why the chosen one wins. If paper
+  cannot rank them, say so, name what would decide it, and still give a provisional choice.
 - **Constitution fit**: layered separation (Controller/Service/Repository/DTO); depend on interfaces;
   business logic **inside the domain** (no anemic model). See
   `${CLAUDE_PLUGIN_ROOT}/docs/engineering-constitution.md` (#3, #7).
@@ -66,21 +67,20 @@ another's "persist a new field"). This is the design-stage analogue of `sc-imple
 same "exclusive slices + explicit seams" discipline, applied to the read-only design. Keep it to one
 architect for a single-axis change — splitting there is pure overhead.
 
-### Bake-off — N candidates competing on the same problem (optional, off by default)
-Splitting by axis is *partition* parallelism: exclusive slices meant to fit together. The opposite shape —
-N agents attacking the **same** problem from different stances, a judge panel picking a winner, the
-runners-up's good ideas grafted in — is worth its N× cost only when the solution space is genuinely wide,
-the tradeoff section honestly cannot rank the options on paper, and being wrong is expensive (a novel
-algorithm, a boundary that will be hard to move). **The operator asks for it; there is no automatic
-trigger** — all three conditions are judgments an agent would be making about its own work. Tier L (Tier M
-only with a stated reason), **design-only and read-only** (a comparison that needs a measurement is a spike,
-and a spike is its own cycle), and it never replaces the critic or G2/G3.
+### Bake-off — N candidates competing on the same problem (optional, the user decides)
+N agents attack the **same** problem from different stances, a judge panel picks a winner, and the runners-up's
+good ideas are grafted in. **Offer it, never start it unasked.** On Tier L (Tier M only with a stated reason),
+when the options differ in kind, cannot be ranked on paper **and** a wrong choice would be expensive to undo,
+ask the user **once per cycle**, after all architect docs and before the critic: the competing approaches, the
+provisional choice, and the cost (about N× the design stage). Record it in `state.bakeOff.offer`. On a no, or
+in an unattended run (do not wait), continue with the provisional choice. A user who asks for one unprompted
+has already said yes: record `yes`.
 
-Two things decide whether the run was worth anything, so both are built in rather than asked for: all N
-candidates are spawned in **one fan-out, each with only its own output path**, and the judging criteria are
-written into `state.bakeOff.criteria` **and printed before that fan-out**. Every candidate runs at the same
-resolved model and effort, or a stance can lose for having been routed cheaper. Full procedure — stances,
-the judge panel, synthesis, and how synthesis goes wrong — in `${CLAUDE_PLUGIN_ROOT}/docs/bake-off.md`.
+It is **design-only and read-only** (a comparison that needs a measurement is a spike, its own cycle), and
+never replaces the critic or G2/G3. All N candidates are spawned in **one fan-out, each with only its own
+output path**, at the same resolved model and effort; the judging criteria are written into
+`state.bakeOff.criteria` **and printed before that fan-out**. Full procedure:
+`${CLAUDE_PLUGIN_ROOT}/docs/bake-off.md`.
 
 ## Design review (critic)
 A separate agent attacks the design (the **union** of all architect docs when the axis was split, or the

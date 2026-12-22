@@ -210,7 +210,7 @@ profile, staleness and restore rules still apply.
   planned out, not only what came back `n/a`. When `state.unverifiable` holds items, one **Unverifiable**
   line follows it: counts by outcome (`confirmed → #…`, `cleared`, `owner-decision`, `manual-gate`) and every
   `owner-decision` in the owner's words — what the blind lenses could not see stays visible on the PR.
-- If `state.bakeOff` exists, the body records **which stance won and why**, and `converged: true` when the
+- If `state.bakeOff` has a winner, the body records **which stance won and why**, and `converged: true` when the
   candidates agreed — cycle state is deleted at G13, so the PR body is the only place the next person
   choosing for this shape of change can still read it.
 - Body summarizes the review + QA results and **links the tracked issue**: `Closes #NN` (fully done →

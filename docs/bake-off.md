@@ -5,10 +5,8 @@ worktree-per-stack, file-ownership waves, architects split by axis. Each agent o
 the pieces are meant to fit together.
 
 A **bake-off** is the opposite shape: N agents attack the *same* problem independently, a judge panel picks
-a winner, and the winner is synthesized with whatever the runners-up got right. It is worth its cost only
-where the solution space is genuinely wide and the right approach is honestly unknown — a novel algorithm,
-an ambiguous design with no obvious winner. For everything else the single-track pipeline is correct and
-several times cheaper.
+a winner, and the winner is synthesized with whatever the runners-up got right. For most changes the
+single-track pipeline is correct and several times cheaper.
 
 It is **ceremony**: dialable by size tier and risk, never an outcome (§ship-cycle — the bright line).
 Skipping the bake-off never skips the critic, G2/G3, or anything else.
@@ -16,8 +14,7 @@ Skipping the bake-off never skips the critic, G2/G3, or anything else.
 **Design-only, and read-only.** A bake-off produces competing *design docs*, nothing else. It never takes a
 worktree and never writes code: Stage 2 is read-only, and creating worktrees here would leak them past a
 G13 teardown that only knows about the cycle's own. When the honest comparison needs a *measurement* rather
-than an argument — two algorithms whose costs you cannot rank on paper — that is a **spike**, and a spike is
-its own cycle with its own branch, not a sub-mode of this one.
+than an argument, that is a **spike**: its own cycle with its own branch, not a sub-mode of this one.
 
 ## When it earns its cost
 
@@ -31,14 +28,25 @@ All three must hold. Any one missing and you are paying N× for an answer you al
 3. **Being wrong is expensive.** The approach is load-bearing — an algorithm the product is built on, a
    boundary that will be hard to move later. A wrong-but-cheap-to-replace choice does not qualify.
 
-**The operator asks for it. There is no automatic trigger, by design.** All three conditions above are
-judgments an agent would be making about its own work, so an agent that finds a design hard can satisfy all
-three by writing down that it did. Leaving activation with the operator is the only gate that does not
-dissolve under self-assessment.
+**The agent offers, the user decides.** The conditions are judgments an agent makes about its own work, so
+they may trigger a question, never a run. When all three hold, ask once per cycle, loop-backs included, after
+**all** architect docs are in and before the critic:
+
+> The design cannot rank **A** and **B** on paper: <what would decide it>. A wrong choice costs <what>. Run a
+> bake-off (N designs plus judges, about N× the design stage), or go on with **A**?
+
+- **Yes:** the architect's doc is not a candidate and no candidate sees it; the approaches it names may shape
+  the stances.
+- **No:** go on with the provisional choice, and record it in `state.designReview.decisions`
+  (`ownerPresent: true`), so the critic does not reopen the ranking.
+- **Unattended run:** do not ask or wait. Record `none` and go on with the provisional choice. This is not a
+  `pendingDecisions` entry: a later yes does not reopen the design.
+- **Record it** in `state.bakeOff.offer` when asking (`answer: null`), then the answer (`yes`, `no`, `none`).
+  A resumed cycle asks again only on `null`, and a `yes` without candidates starts the fan-out.
+- Do not offer it when a condition is missing. An offer on every design is noise the user learns to dismiss.
 
 **Tier interaction.** A bake-off multiplies the design stage by N; it belongs on Tier L and needs a stated
-reason to appear on Tier M. It never appears on Tier S — a change whose cause is corroborated by two code
-sites has no uncertain solution space by construction.
+reason to appear on Tier M. It never appears on Tier S.
 
 ## The stances must actually differ
 
@@ -55,7 +63,7 @@ Default stances, when nothing better fits the problem:
 | **Performance-first** | the cost curve at the size this actually runs at | the workload is known and large |
 
 Pick stances that pull in genuinely different directions for *this* problem. Three variations on one idea
-produce three near-identical docs, and the judge then picks between rounding errors while you pay triple.
+leave the judge picking between rounding errors while you pay triple.
 
 ### Blindness is an input contract, not a prohibition
 
@@ -126,20 +134,8 @@ losing-reason record this mode exists to produce.
 
 ## Record it
 
-`state.bakeOff` — one bake-off per cycle, at the design stage:
-
-```json
-"bakeOff": { "stances": ["mvp-first", "risk-first", "performance-first"],
-             "criteria": [{ "name": "reversibility", "weight": "high" }],
-             "judgeLenses": ["algorithm", "cold"],
-             "candidates": [{ "stance": "risk-first", "docPath": "<path>",
-                              "verdict": "winner", "reason": "<why it won or lost>" }],
-             "grafts": [{ "from": "mvp-first", "what": "<the piece>", "why": "<one line>" }],
-             "converged": false }
-```
-
-`/status` prints the stances, whether a winner exists, and `converged`; `/resume` judges the candidates that
-exist or re-fans only the missing stances rather than restarting all N.
+`state.bakeOff` (shape: `${CLAUDE_PLUGIN_ROOT}/docs/state-file.md`) — one offer and at most one bake-off per
+cycle. With only `offer` in it, no bake-off ran.
 
 **When every candidate lands in the same place, record `converged: true`.** It makes a tie honest, and it is
 a real finding: this shape of change had one obvious approach and did not need the ceremony. Say so in the
@@ -148,6 +144,4 @@ choosing for a similar change can still read it.
 
 **Cost.** The design stage's telemetry row records `candidates` (the count) and `stances`, so the readout
 prints the multiplier next to the `design` row instead of folding an N× stage into a single number
-(§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Cost readout). Per-candidate token counts are not
-recorded: `telemetry.stages` holds one row per stage, and inventing a shape nothing writes would be worse
-than an honest count.
+(§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Cost readout). Per-candidate token counts are not recorded.

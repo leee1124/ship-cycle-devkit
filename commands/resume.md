@@ -64,7 +64,8 @@ Otherwise, resume via the `ship-cycle` skill's PREFLIGHT resume path:
 5. **If `bakeOff` holds candidates but no winner, resume by judging what exists** — or by re-fanning only
    the stances whose `docPath` is missing. Restarting all N discards finished work and re-spends the
    multiplier this mode exists to justify; the criteria were fixed before the fan-out and are not re-opened
-   on resume.
+   on resume. With only `offer`: `yes` starts the fan-out, `null` asks again (unattended:
+   record `none`), `no`/`none` is settled.
 6. **If `reviewJobs` holds a `running` or `launching` entry** (held jobs are among them — `parked.holds`
    only named them, so clearing it loses nothing; a `launching` one with no id follows sc-review's orphan rule), **resume by polling it — never by relaunching.** Run that
    reviewer's declared `status` command against the recorded `id`; a relaunch abandons a job that may be
