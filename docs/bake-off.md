@@ -29,16 +29,20 @@ All three must hold. Any one missing and you are paying N× for an answer you al
    boundary that will be hard to move later. A wrong-but-cheap-to-replace choice does not qualify.
 
 **The agent offers, the user decides.** The conditions are judgments an agent makes about its own work, so
-they may trigger a question, never a run. When all three hold, ask once, after the architect's doc and before
-the critic:
+they may trigger a question, never a run. When all three hold, ask once per cycle, loop-backs included, after
+**all** architect docs are in and before the critic:
 
 > The design cannot rank **A** and **B** on paper: <what would decide it>. A wrong choice costs <what>. Run a
 > bake-off (N designs plus judges, about N× the design stage), or go on with **A**?
 
 - **Yes:** the architect's doc is not a candidate and no candidate sees it; the approaches it names may shape
   the stances.
-- **No, or nobody there to answer:** go on with the provisional choice. Silence is never a yes.
-- **Log the offer and the answer** in the gate log, so a resumed cycle does not ask again.
+- **No:** go on with the provisional choice, and record it in `state.designReview.decisions`, so the critic
+  does not reopen the ranking.
+- **Unattended run:** do not ask or wait. Record `none` and go on with the provisional choice. This is not a
+  `pendingDecisions` entry: a later yes does not reopen the design.
+- **Record it** in `state.bakeOff.offer` when asking (`answer: null`), then the answer (`yes`, `no`, `none`).
+  A resumed cycle asks again only on `null`, and a `yes` without candidates starts the fan-out.
 - Do not offer it when a condition is missing. An offer on every design is noise the user learns to dismiss.
 
 **Tier interaction.** A bake-off multiplies the design stage by N; it belongs on Tier L and needs a stated
@@ -131,20 +135,8 @@ losing-reason record this mode exists to produce.
 
 ## Record it
 
-`state.bakeOff` — one bake-off per cycle, at the design stage:
-
-```json
-"bakeOff": { "stances": ["mvp-first", "risk-first", "performance-first"],
-             "criteria": [{ "name": "reversibility", "weight": "high" }],
-             "judgeLenses": ["algorithm", "cold"],
-             "candidates": [{ "stance": "risk-first", "docPath": "<path>",
-                              "verdict": "winner", "reason": "<why it won or lost>" }],
-             "grafts": [{ "from": "mvp-first", "what": "<the piece>", "why": "<one line>" }],
-             "converged": false }
-```
-
-`/status` prints the stances, whether a winner exists, and `converged`; `/resume` judges the candidates that
-exist or re-fans only the missing stances rather than restarting all N.
+`state.bakeOff` (shape: `${CLAUDE_PLUGIN_ROOT}/docs/state-file.md`) — one offer and at most one bake-off per
+cycle. With only `offer` in it, no bake-off ran.
 
 **When every candidate lands in the same place, record `converged: true`.** It makes a tie honest, and it is
 a real finding: this shape of change had one obvious approach and did not need the ceremony. Say so in the
@@ -153,6 +145,4 @@ choosing for a similar change can still read it.
 
 **Cost.** The design stage's telemetry row records `candidates` (the count) and `stances`, so the readout
 prints the multiplier next to the `design` row instead of folding an N× stage into a single number
-(§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Cost readout). Per-candidate token counts are not
-recorded: `telemetry.stages` holds one row per stage, and inventing a shape nothing writes would be worse
-than an honest count.
+(§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Cost readout). Per-candidate token counts are not recorded.

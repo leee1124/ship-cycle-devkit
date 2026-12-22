@@ -4,7 +4,8 @@
 
 - **Bake-off (#194).** No recorded cycle used it, because the user had to know it existed and ask. Now, when the
   architect cannot rank the options on paper and a wrong choice is expensive, the agent asks the user once, with the
-  approaches and the cost. It still never starts without a yes; no answer means the provisional choice stands.
+  approaches and the cost. It still never starts without a yes; an unattended run does not wait
+  and keeps the provisional choice. The answer is kept in `state.bakeOff.offer`, so a resumed cycle does not ask twice.
 
 ## 0.3.50 — First eval results and gate statistics (#190 #191)
 
