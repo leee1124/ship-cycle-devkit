@@ -15,6 +15,7 @@ Usage:  python3 scripts/validate.py [repo-root]
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 import sys
@@ -102,6 +103,7 @@ def markdown_files(root: Path) -> list[Path]:
     return out
 
 
+@functools.lru_cache(maxsize=512)  # emptied at the start of every main(): files do not change during one run
 def read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
@@ -1605,6 +1607,7 @@ VISUAL_STATE_KEYS = ("result", "tree", "preLoopTree", "owner", "writtenBy", "dev
 DESIGN_TOOL_HOOKS = ("shape", "generate", "live", "critique", "detect", "audit", "polish")
 
 
+@functools.lru_cache(maxsize=512)  # pure, and called on the same few files hundreds of times per run
 def _flat(text: str) -> str:
     """Whitespace-collapsed text, so a phrase wrapped across lines still matches."""
     return " ".join(text.split())
@@ -3577,6 +3580,7 @@ def check_b4_rules(root: Path, f: Findings) -> None:
 def main(argv: list[str]) -> int:
     root = Path(argv[1]).resolve() if len(argv) > 1 else Path(__file__).resolve().parent.parent
     f = Findings()
+    read.cache_clear()
 
     check_doc_references(root, f)
     check_state_producers_consumers(root, f)

@@ -18,3 +18,6 @@ node_modules/
 # ship-cycle per-cycle run state. (In a consuming project the overlay config IS committed; in this
 # repo it deliberately is not — see the overlay rule above.) .claude/ is already ignored wholesale.
 .codex/ship-cycle/
+
+# Python bytecode from running scripts/
+__pycache__/
