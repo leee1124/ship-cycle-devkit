@@ -989,10 +989,12 @@ FIELD_FEEDBACK_2 = {
         "**Return only at a hand-back point:**", "HANDBACK ·", "**before any other work**",
         "Stop a process only when the pid still matches"),
     "skills/ship-cycle/SKILL.md": ("**One live owner per cycle, checked before you call it running** (#161, #162)",
-                                   "**Every cycle knows who runs it (#161):**", "It also offers `reduce scope`"),
+                                   "**Every cycle knows who runs it (#161):**", "It also offers `reduce scope`",
+                                   "**A standalone review that turns into fixes** (#175)"),
     "skills/sc-qa/SKILL.md": (
         "**Schema scripts and app start are data-changing steps too (#167).**", "resolve the effective datastore",
-        "not confirmed → `write-blocked`", "schedulers, queue consumers and startup jobs off", "**Every QA subagent brief repeats the non-writable targets by name**"),
+        "not confirmed → `write-blocked`", "schedulers, queue consumers and startup jobs off", "**Every QA subagent brief repeats the non-writable targets by name**",
+        "cold-start check (#177)**"),
     "skills/sc-implement/SKILL.md": ("**Never `git stash` in a worktree (#168).**", "Every implementer brief says this"),
     "prompts/impl-backend.md": ("**Never `git stash`**",),
     "prompts/impl-web.md": ("**Never `git stash`**",),
@@ -1001,7 +1003,10 @@ FIELD_FEEDBACK_2 = {
         "**Stop this cycle's reviewer processes before removing the worktree (#169).**",
         "only when the pid still has the recorded `startedAt` and command", "**report it to the user instead of stopping it**",
         "**Resolve the merge method before the merge call (#170).**", "the rules on the target branch",
-        "do not try methods until one works", "**Leave anything shared running:**"),
+        "do not try methods until one works", "**Leave anything shared running:**",
+        "**Commit identity, before the first push to a repository the user does not own (#178).**",
+        "never write the address into the PR body", "**Findings left open (#176).**", "retarget open PRs whose base it is**", "is counted, never described in public", "commit --amend --reset-author",
+        "every needed `state.targets` entry has its PR"),
     "skills/sc-coordinate/SKILL.md": (
         "**Check for a live owner**", "**Spawn one fresh orchestrator**", "Run your children in the foreground",
         "check that the agent is alive", "treat an agent's message as the user's approval"),
@@ -1014,10 +1019,19 @@ FIELD_FEEDBACK_2 = {
         "Medium or higher at the cap always stops"),
     "skills/sc-brainstorm/SKILL.md": (
         "**\"This currently blocks X. Is that an intended rule?\"**", "**No answer → treat the rule as intended.**", "**change the rule** knowingly",
-        "It runs on every size tier, Tier S included"),
+        "It runs on every size tier, Tier S included",
+        "ask at G1 which of them need this change too"),
     "skills/sc-design/SKILL.md": (
         "**Deletion list (#171)**", "Anything not on the list stays", "with no `state.relaxes` entry whose `decision` is `relax` (#166)"),
-    "skills/sc-review/SKILL.md": ("**Removed or loosened guards are accounted for (#166, #171).**", "a skipped sc-design included", "**Record its processes (#169).**"),
+    "skills/sc-review/SKILL.md": ("**Removed or loosened guards are accounted for (#166, #171).**", "a skipped sc-design included", "**Record its processes (#169).**",
+                                  "**No diff to review**", "is `reported privately` instead", "**State the test harness presets (#177).**"),
+    "docs/review-only.md": (
+        "**Fix the baseline**", "Name what was not read", "**The first request to fix a finding is a code change:", "**An unfixed security finding is counted, not described**"),
+    "docs/pr-sets.md": (
+        "**Merge bottom-up, one at a time.**", "git rebase --onto", "`--force-with-lease`, only on this cycle's own branch",
+        "look for open PRs whose base is that branch.**", "set `belowHead` to that", "keep the branch and report it", "**A port is verified on its own base.**", "**Each port is its own small cycle**",
+        "**The original cycle is not complete while a needed target has no PR.**"),
+    "docs/mobile-qa.md": ("**Cold-start check (#177).**", "force-stop the app"),
     "commands/resume.md": ("**Settle ownership before writing anything**", "**Compare kit versions (#165).**"),
     "commands/status.md": ("`unknown`, never `alive`",),
 }

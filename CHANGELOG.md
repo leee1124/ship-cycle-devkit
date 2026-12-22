@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.48 — Reviews without a diff, stacked PRs, other people's repositories (#175 to #180)
+
+- **Review of existing code (#175).** `docs/review-only.md`: scope and baseline first, lenses on paths, a findings
+  list as output. The first fix goes through entry triage and starts a cycle.
+- **Open findings (#176).** The PR body and the closing message give found, fixed and open counts and list the open ones.
+  An unfixed security finding is counted, not described.
+- **Cold start (#177).** Reviewers name the state the test harness presets; mobile QA opens each changed flow from a
+  force-stopped app and completes its main action.
+- **Commit identity (#178).** Asked once before the first push to a repository the user does not own.
+- **Several long-lived branches (#179).** Overlay `vcs.maintainedBranches`; G1 asks which need the fix, and each gets
+  its own small cycle and PR, verified on its own base.
+- **Stacked PRs (#180).** `docs/pr-sets.md`: body, bottom-up merging, moving the next branch after a merge, and no
+  branch deletion while an open PR uses it.
+
 ## 0.3.47 — Follow-up from the review of 0.3.42 to 0.3.46
 
 - **Relaxed rules.** A user can knowingly change an intended rule: `state.relaxes[].decision` is `relax` or `keep`.

@@ -9,6 +9,8 @@ On a design-only route (`state.route.kind = "design-only"`) there is no code and
 entered, G8 is `n/a: route — design-only route`, and the critic is the independent review
 (`${CLAUDE_PLUGIN_ROOT}/docs/design-only-route.md`).
 
+**No diff to review** (existing code, a whole repository) → follow `${CLAUDE_PLUGIN_ROOT}/docs/review-only.md`, not this page's gate.
+
 **No PR without a passing review (§core 1).** Run the **effective lenses** = `state.route.lenses` ∪ the
 Tier S floor (security + one lens matched to the nature + cold on a non-trivial change) ∪ every
 risk-matched lens (`state.risk`) ∪ the overlay `changeNature[].reviews` of every nature in the current
@@ -40,6 +42,9 @@ is an outcome, never dialed away by Tier S or a route (`${CLAUDE_PLUGIN_ROOT}/do
   partial-save / idempotence**? The spec's edge coverage is not the world's — most shipped corruption lives
   in a state the canonical never enumerated. A green test on a hand-built fixture that skips these is false
   confidence: require the test to use the **real construction path**, not a favorable synthetic row.
+- **State the test harness presets (#177).** Name what the tests set up that a cold start or a deep link does not
+  have: a filled navigation stack, a session, a warm cache, granted permissions. A changed flow that relies on it with
+  no test starting without it is a finding.
 
 - **Removed or loosened guards are accounted for (#166, #171).** The orchestrator checks this at triage on every
   route, a skipped sc-design included; the cold lens only reports what it sees removed. A validation, permission,
@@ -223,7 +228,9 @@ is a dropped one, which §core 5 rules out as firmly as fixing it here.
 **Triage runs at `high` effort on every tier** (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Effort). It is judgment-dense
 work that wears no impressive artifact, so it is the first thing a right-sizing pass reaches for — and
 misjudging it is how a review either balloons the branch or loses a real defect. Record each finding's
-disposition (fixed-here / filed-as `#NN`) in the review artifact so G8 and sc-ship can both read it.
+disposition (fixed-here / filed-as `#NN`) in the review artifact so G8 and sc-ship can both read it. An out-of-scope
+**security** finding whose tracker others can read is `reported privately` instead (to the user, or the project's
+private channel): that is a disposition at G8 and G12 too.
 
 **Implementer concerns are items to verify.** A `DONE_WITH_CONCERNS` concern that sc-implement recorded as
 not correctness/scope (§sc-implement — Route the implementer's status) is listed in the review brief — the
@@ -325,7 +332,7 @@ The sibling guard check (§ship-cycle Stage 0.9) runs before G8 is judged, on th
   elapsed wait; a `superseded` one goes on neither, because it was replaced rather than skipped.
 - **Every removed or loosened guard is accounted for** (§Every review checks) — the check ran and its result is in
   the review artifact.
-- **Every finding carries a recorded disposition** — *fixed here* or *filed as `#NN`* (§Triage). A findings
+- **Every finding carries a recorded disposition** — *fixed here*, *filed as `#NN`* or *reported privately* (§Triage). A findings
   list with no dispositions does not pass; sc-ship re-asserts this at G12, and an assertion that quantifies
   only over the findings *marked* filed would pass vacuously on an artifact that was never triaged.
 - **Every implementer concern handed to review has a disposition** — the `DONE_WITH_CONCERNS` items from

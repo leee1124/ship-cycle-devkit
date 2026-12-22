@@ -68,6 +68,8 @@ Otherwise parse the JSON and print a compact, scannable status report:
   claim count, `writtenBy` / `checkedBy` and every undispositioned `contradicting` or `stale` hit with its
   `path:line`. Flag a stage whose gate (G2/G3, G5, G10) is `pass` (or G5 `checklist`) while its latest entry is `blocked`,
   missing, from another tree, or checked by its writer.
+- **Other PRs of this work**, when present: `stack` (the PR below; flag it when that PR has merged and `below` is
+  still set), `targets` (each needed branch with its PR, or `no PR yet`) and `findings` (the list, the ids being fixed).
 - **Merge authority** from `mergeAuthority`, when present: scope and `grantedAt`; absent means the
   user's go per PR. Show the overlay's `vcs.mergeAuthority` (`none` = the kit never merges).
 - **Design-only route**: when `route.kind` is `"design-only"`, say so first with `route.designMode`, and
