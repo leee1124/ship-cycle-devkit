@@ -5,9 +5,9 @@
 - **Total size (#188).** Skills, docs, commands and prompts together may not exceed 546,000 bytes, their size when the
   cap was set. A new rule has to replace or shorten an old one. `validate.py` fails over the cap and names the
   largest files. Repeated wording in `docs/model-routing.md` and `docs/runtime-adapters.md` made room for this change.
-- **Rule conflicts (#189).** The orchestrator states the order: host permissions and the core rules, the user's words,
-  the repository's instructions and the overlay, then the kit's own rules, specific before general. On a tie the
-  stricter one wins, and the user is told about the conflict.
+- **Rule conflicts (#189).** The orchestrator states the order: host permissions, the core rules and the kit's hard
+  stops; the user's words; the repository's instructions and the overlay; the kit's other rules, specific before
+  general. On a tie the stricter one wins, and the user is told about the conflict.
 
 ## 0.3.48 — Reviews without a diff, stacked PRs, other people's repositories (#175 to #180)
 

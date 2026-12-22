@@ -1109,9 +1109,13 @@ def check_total_size(root: Path, f: Findings) -> None:
                 f"{total - TOTAL_BUDGET}: shorten or remove a rule. Largest: {largest}")
 
 
-PRECEDENCE_ORDER = ("The host's permissions and the six rules of the core", "The user's own words",
-                    "The repository's instructions", "The kit: a rule for the specific case")
-PRECEDENCE_CLAUSES = ("does not turn a skipped review or a failed check into a pass", "Still tied → the stricter one",
+PRECEDENCE_ORDER = ("The host's permissions, the six rules of the core above, and every stop or denial",
+                    "The user's own words, the latest first", "The repository's instructions",
+                    "The kit: a rule for the specific case")
+PRECEDENCE_CLAUSES = ("marks as never, fail-closed or \"denial wins\" (merge authority, §The bright line). A user's request "
+                      "for an exception does not turn a skipped review or a failed check into a pass, and is not a "
+                      "request to end the cycle; only saying so is.",
+                      "Still tied → the stricter one",
                       "tell the user which two rules conflicted and which one you followed")
 
 
@@ -1126,7 +1130,7 @@ def check_precedence(root: Path, f: Findings) -> None:
         return
     body = _flat(sec.group(1))
     ranks = re.findall(r"^(\d)\. (.*)$", sec.group(1), re.M)
-    if len(ranks) != len(PRECEDENCE_ORDER) or any(not text.startswith(want[:40]) for (_, text), want
+    if len(ranks) != len(PRECEDENCE_ORDER) or any(not text.startswith(want) for (_, text), want
                                                   in zip(ranks, PRECEDENCE_ORDER)):
         f.error(where, f"precedence list is not, in order: {list(PRECEDENCE_ORDER)}")
     for clause in PRECEDENCE_CLAUSES:

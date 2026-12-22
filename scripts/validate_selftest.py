@@ -6331,7 +6331,7 @@ def fill_total(root: Path, extra: int) -> None:
     found = re.search(r"^TOTAL_BUDGET = ([\d_]+)$", (REPO / "scripts" / "validate.py").read_text(encoding="utf-8"), re.M)
     path = root / "docs" / "heavy-work.md"
     pad = int(found.group(1)) + extra - total_size(root)
-    path.write_text(path.read_text(encoding="utf-8") + "x" * (pad - 1) + "\n", encoding="utf-8")
+    path.write_text(path.read_text(encoding="utf-8") + ("x" * (pad - 1) + "\n" if pad else ""), encoding="utf-8")
 
 
 def swap_precedence(root: Path) -> None:
@@ -6345,6 +6345,9 @@ CASES += [  # total size and rule precedence (#188 #189)
      lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", "## When two rules conflict", "## Notes"),
      "no '## When two rules conflict' section"),
     ("precedence order changed", swap_precedence, "precedence list is not, in order"),
+    ("precedence lets the user override a stop",
+     lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", ', and every stop or denial the kit', '; not a stop the kit'),
+     "precedence list is not, in order"),
     ("precedence conflict settled silently",
      lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", "tell the user which two rules conflicted", "choose"),
      "precedence section does not state"),

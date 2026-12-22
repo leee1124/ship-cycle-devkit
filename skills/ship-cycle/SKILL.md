@@ -62,14 +62,15 @@ with these: both are bookkeeping that judgment does not replace.
 
 If you cannot follow both, follow the one higher in this list:
 
-1. The host's permissions and the six rules of the core above. A user's request for an exception does not turn a
-   skipped review or a failed check into a pass; the user can end the cycle and go on without the kit.
-2. The user's own words, the latest first. Where a rule names what the user may waive or decide, their answer settles it.
+1. The host's permissions, the six rules of the core above, and every stop or denial the kit or overlay marks as
+   never, fail-closed or "denial wins" (merge authority, §The bright line). A user's request for an exception does
+   not turn a skipped review or a failed check into a pass, and is not a request to end the cycle; only saying so is.
+2. The user's own words, the latest first, including any waiver or decision a rule leaves to them.
 3. The repository's instructions (`CLAUDE.md`, `AGENTS.md`) and the overlay.
 4. The kit: a rule for the specific case before the general one, a stated exception before the rule it limits.
 
-Still tied → the stricter one. Either way, tell the user which two rules conflicted and which one you followed,
-and add a gate-log row. A conflict inside the kit is a kit defect: offer to file it.
+Still tied → the stricter one. Either way, tell the user which two rules conflicted and which one you followed.
+A conflict inside the kit is a kit defect: offer to file it.
 
 ## Pipeline (one skill per stage)
 
