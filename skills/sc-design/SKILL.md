@@ -99,7 +99,7 @@ A separate agent attacks the design (the **union** of all architect docs when th
   the entry is wrong), is a logic item planned for an `n/a` pin (`n/a` is only for a layout, copy or config
   item), or a likelier input the list left off is an objection (`${CLAUDE_PLUGIN_ROOT}/docs/review-focus.md`).
 - **Deletions and relaxed rules**: a removal without a justifying decision on the deletion list is an objection
-  (#171). So is a design that removes or loosens an existing block with no answered `state.relaxes` entry (#166).
+  (#171). So is a design that removes or loosens an existing block with no `state.relaxes` entry whose `decision` is `relax` (#166).
 - **Inter-axis seam mismatches**: when architects were split, the critic's first job is to check their
   seams line up (names, signatures, who-owns-what) and that no two axes made contradictory scope
   assumptions.

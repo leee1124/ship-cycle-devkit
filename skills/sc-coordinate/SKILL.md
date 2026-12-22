@@ -24,8 +24,8 @@ G1 and needs the user's confirmation (§sc-brainstorm).
    working directory, epic file, previous handoff, `state.artifactDir`, binding decisions, and these lines:
    "Load `ship-cycle-devkit:ship-cycle`. Run your children in the foreground. Return only at a hand-back point,
    in the HANDBACK format of the cycle-ownership doc." Give paths, not contents.
-3. **Record it**: put a short random token in the brief, and write that token and the agent id to `state.owner`
-   (once the state file exists). The token is how the orchestrator knows the recorded owner is itself.
+3. **Record it**: put a short random token in the brief. If the state file exists, write the token to `state.owner`
+   before the spawn; add the agent id after it, changing nothing else. The token is how the orchestrator knows the recorded owner is itself.
 4. **Relay** its questions to the user unchanged, and the user's answer back in the user's own words. Expect the
    receipt that says where it was written.
 5. **Watch.** Before you tell the user that something is running, check that the agent is alive and look at its

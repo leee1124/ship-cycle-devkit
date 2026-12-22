@@ -96,8 +96,11 @@ sites show *where* a block is, not whether someone wanted it, and rejected test 
 - Show the evidence found on both sides: the code, tests that assert the rejection, docs, `git log`/`git blame`
   on the line, the message the user sees. Say so when there is none. Do not recommend relaxing it on the
   rejection alone.
-- Record it as a `state.relaxes` entry with the user's own words. "Yes, intended" ends that part of the goal:
-  the data or the caller is what needs fixing.
+- Record it as a `state.relaxes` entry with the user's own words. When the rule is intended, ask what they want,
+  in the same question: **keep** it (`decision: "keep"` — that part of the goal ends; the data or the caller is what
+  needs fixing) or **change the rule** knowingly (`decision: "relax"`). "Raise the upload limit to 20 MB" is a
+  legitimate change of an intended rule. A user who already said so in the request has answered: quote them.
+- Not intended → `decision: "relax"`. Only `"relax"` with the user's words lets the change proceed.
 - **No answer → treat the rule as intended.** This has no async default that lets the relaxation proceed.
 - It runs on every size tier, Tier S included. A relaxation discovered later (design, fix round) asks then.
 

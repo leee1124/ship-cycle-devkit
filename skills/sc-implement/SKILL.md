@@ -167,7 +167,8 @@ compare against a working example, then one hypothesis with evidence and one min
 
 ## Verify (this stage owns build + tests, separate from review)
 Before a suite or a boot smoke starts a context against a datastore outside this run's own throwaway one, run the
-datastore check in §sc-qa — Write targets (#167): starting the app can write.
+datastore check in §sc-qa — Write targets (#167): starting the app can write. Blocked → the suite follows
+`baseline.unrunnableHere` (G5/G6 `checklist`), and G7b is `checklist`, on the pre-merge manual gate.
 - **G5**: build succeeds and the **new tests pass** (Green; a deferred nature or `deferred` id list makes it `checklist`, §A test
   report counts only if this run wrote it) — or, where G4 recorded an execution-based
   verification instead, that verification ran and its output was read. Run the nature's build/test commands

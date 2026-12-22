@@ -43,8 +43,9 @@ is an outcome, never dialed away by Tier S or a route (`${CLAUDE_PLUGIN_ROOT}/do
 
 - **Removed or loosened guards are accounted for (#166, #171).** The orchestrator checks this at triage on every
   route, a skipped sc-design included; the cold lens only reports what it sees removed. A validation, permission,
-  constraint or data check the diff removes or loosens needs a `state.relaxes` entry with `intended: false` and the
-  user's words, or it is a **High** finding. When the design reduced scope, every other removal must be on its
+  constraint or data check the diff removes or loosens needs a `state.relaxes` entry with `decision: "relax"` and
+  the user's words, or it is a **High** finding. A check that moved or was replaced is not removed: cite the line
+  that still enforces it. When the design reduced scope, every other removal must be on its
   deletion list (§sc-design); one that is not, or a missing list, is a Medium.
 
 ## Lenses (each names its anti-patterns)
@@ -322,6 +323,8 @@ The sibling guard check (§ship-cycle Stage 0.9) runs before G8 is judged, on th
   its terminal status; never set G8 while a review you launched is still reading. A `timeout`/`failed`/`auth-failed`/`refused` job
   does not block G8 (the in-session lenses carry it) but **must** be on the pre-merge manual gate with its
   elapsed wait; a `superseded` one goes on neither, because it was replaced rather than skipped.
+- **Every removed or loosened guard is accounted for** (§Every review checks) — the check ran and its result is in
+  the review artifact.
 - **Every finding carries a recorded disposition** — *fixed here* or *filed as `#NN`* (§Triage). A findings
   list with no dispositions does not pass; sc-ship re-asserts this at G12, and an assertion that quantifies
   only over the findings *marked* filed would pass vacuously on an artifact that was never triaged.
