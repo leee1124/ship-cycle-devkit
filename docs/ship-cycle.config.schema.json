@@ -288,6 +288,14 @@
         "required": ["launch", "status", "fetch"]
       }
     },
+    "loopCap": {
+      "type": "object",
+      "description": "Optional. What happens at the loop cap (docs/convergence.md). The cap itself, 3 per gate, is not configurable.",
+      "properties": {
+        "lowOnly": { "type": "string", "enum": ["ask", "fix-verify"], "default": "ask", "description": "Only Low findings left to fix at the cap. ask: the user decides. fix-verify: fix, have another agent check that fix diff, re-run G5-G7, continue; once per cycle, G8 only." }
+      },
+      "additionalProperties": false
+    },
     "budget": {
       "type": "object",
       "description": "Optional budget dial; omitted keys preserve current behaviour.",

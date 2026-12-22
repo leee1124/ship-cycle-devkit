@@ -41,6 +41,12 @@ is an outcome, never dialed away by Tier S or a route (`${CLAUDE_PLUGIN_ROOT}/do
   in a state the canonical never enumerated. A green test on a hand-built fixture that skips these is false
   confidence: require the test to use the **real construction path**, not a favorable synthetic row.
 
+- **Removed or loosened guards are accounted for (#166, #171).** The orchestrator checks this at triage on every
+  route, a skipped sc-design included; the cold lens only reports what it sees removed. A validation, permission,
+  constraint or data check the diff removes or loosens needs a `state.relaxes` entry with `intended: false` and the
+  user's words, or it is a **High** finding. When the design reduced scope, every other removal must be on its
+  deletion list (§sc-design); one that is not, or a missing list, is a Medium.
+
 ## Lenses (each names its anti-patterns)
 - **security**: authz/ownership bypass (IDOR), paywall/entitlement leak, injection (SQLi/XSS), secrets,
   unsafe deserialization, missing input validation. Include **secrets the code never logs itself**: an HTTP
@@ -363,6 +369,7 @@ With `state.budget.reReviewTier: "by-severity"`, Critical/High fixes use the rev
 Medium/Low-only fixes use one tier lower when a delta runs; at the lowest tier, keep that tier.
 `reReviewTier: "same"` or absent keeps the same tier; this dial overrides the same-tier default below.
 Medium+ still open at the loop cap → stop; the budget never weakens this condition.
+Only Low left at the cap, or a defect class seen a second time → `${CLAUDE_PLUGIN_ROOT}/docs/convergence.md`.
 
 A re-review of fixes for findings you already have is **not a second full review**. Re-running every lens
 over the whole branch re-pays the first review's cost to re-read code nobody changed, and it is where most
@@ -401,7 +408,8 @@ of a cycle's review spend goes once the first pass has landed. Scope it to what 
   diff. The delta pass narrows scope; it never dials away a lens the Tier S path forbids dialing away.
 - **External/async reviews (§above):** a relaunched external review of a fix follows the same scope — give
   it the fix diff and the prior findings, not the whole branch — unless an escalation condition applies.
-- A delta pass counts against G8's loop cap like any re-review. Its findings get dispositions (§Triage)
+- A delta pass counts against G8's loop cap like any re-review (one exception: the low-only pass,
+  `state.lowOnlyPass`, §convergence.md). Its findings get dispositions (§Triage)
   exactly like the first pass's.
 
 ## Gate G8 (to advance to `sc-qa`)

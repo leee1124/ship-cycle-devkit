@@ -966,7 +966,19 @@ FIELD_FEEDBACK_2 = {
         "**Return only at a hand-back point:**", "HANDBACK ·", "**before any other work**",
         "Stop a process only when the pid still matches"),
     "skills/ship-cycle/SKILL.md": ("**One live owner per cycle, checked before you call it running** (#161, #162)",
-                                   "**Every cycle knows who runs it (#161):**",),
+                                   "**Every cycle knows who runs it (#161):**", "It also offers `reduce scope`"),
+    "docs/convergence.md": (
+        "When a class appears for the **second** time", "List every site that uses the pattern",
+        "Write one failing test for the class", "| `introduced` |", "- **reduce scope** —",
+        "After **two consecutive rounds with new findings on the same feature**",
+        "With no answer the default stays `stop`", "**Once per cycle:**", "grants exactly one further round", "agent other than the fixer",
+        "Medium or higher at the cap always stops"),
+    "skills/sc-brainstorm/SKILL.md": (
+        "**\"This currently blocks X. Is that an intended rule?\"**", "**No answer → treat the rule as intended.**",
+        "It runs on every size tier, Tier S included"),
+    "skills/sc-design/SKILL.md": (
+        "**Deletion list (#171)**", "Anything not on the list stays", "no answered `state.relaxes` entry (#166)"),
+    "skills/sc-review/SKILL.md": ("**Removed or loosened guards are accounted for (#166, #171).**", "a skipped sc-design included",),
     "commands/resume.md": ("**Settle ownership before writing anything**",),
     "commands/status.md": ("`unknown`, never `alive`",),
 }

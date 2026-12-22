@@ -106,6 +106,10 @@ the mechanics that only matter when something unusual happens to its name or its
               "review": "opus", "review.wave": "sonnet", "qa": "sonnet", "ship": "sonnet" },
   "effort": { "design": "xhigh", "tdd": "medium", "implement": "low",
               "review": "high", "review.wave": "medium", "qa": "medium", "ship": "low" },
+  "lowOnlyPass": { "gate": "G8", "at": "<iso>", "verifiedBy": "<agent id>" },
+  "relaxes": [{ "id": "X1", "blocks": "<what is rejected or forbidden today>", "where": ["<path:line>"],
+                "evidence": "<tests, docs, history found, or none>", "intended": false,
+                "answer": "<the user's words>", "by": "user", "at": "<iso>" }],
   "owner": { "token": "<random, also in the orchestrator's brief>", "agentId": "<host agent id, null for the top-level session>", "session": "<session id or null>",
              "startedAt": "<iso>" },
   "dispatches": [{ "agentId": "<host agent id>", "stage": "sc-review",
@@ -397,6 +401,14 @@ resume and `/status`) record who runs the cycle, which stage agents are out, and
 itself. They are claims to check, not evidence that anything is running: no gate reads them. `checkpoint` is
 `null` between stages. Absent on a cycle started before 0.3.43, which reads as "unknown owner".
 Rules: §`${CLAUDE_PLUGIN_ROOT}/docs/cycle-ownership.md`.
+
+`lowOnlyPass` (written by sc-review before the one low-only fix pass; read before any other) marks that pass as
+used, so a resume cannot take a second. Absent until used. Rules: §convergence.md.
+
+`relaxes` (written by sc-brainstorm at G1, or by the stage that finds the relaxation; read by the sc-design
+critic and sc-review's triage) holds one entry per existing block the change removes or loosens. `intended` is `null` until the user
+answers; only `false` with the user's words lets the relaxation proceed. Absent when nothing is relaxed, and on
+a cycle started before 0.3.44. Rules: §sc-brainstorm — Relaxing an existing block.
 
 `epic` (written by sc-brainstorm at G1; read by every epic stage and resume) is `state.epic: { file, pr }`.
 `state.epic.file` is the epic JSON path; `state.epic.pr` is this cycle's plan id, `P<n>`.

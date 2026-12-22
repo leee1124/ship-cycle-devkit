@@ -46,6 +46,9 @@ Produce a design doc, not an implementation:
   are hunted by every review already), never a restated acceptance criterion (promote it instead); `[]`
   means checked and found none. It is in the design doc the user sees at G2/G3, with no separate approval
   round; after G3 it is append- or annotate-only. Rule: `${CLAUDE_PLUGIN_ROOT}/docs/review-focus.md`.
+- **Deletion list (#171)**: when a redesign reduces scope, list every behaviour, check and file it removes, each
+  with the owner decision that justifies it (a `D<n>`, `E<n>` or criterion id). "No longer used" needs the search
+  that shows it. Anything not on the list stays.
 - **Tradeoffs & alternatives**: at least one alternative considered, with why the chosen one wins.
 - **Constitution fit**: layered separation (Controller/Service/Repository/DTO); depend on interfaces;
   business logic **inside the domain** (no anemic model). See
@@ -95,6 +98,8 @@ A separate agent attacks the design (the **union** of all architect docs when th
   criterion, has an `uncovered` without its citation (open it — a test that already drives the input means
   the entry is wrong), is a logic item planned for an `n/a` pin (`n/a` is only for a layout, copy or config
   item), or a likelier input the list left off is an objection (`${CLAUDE_PLUGIN_ROOT}/docs/review-focus.md`).
+- **Deletions and relaxed rules**: a removal without a justifying decision on the deletion list is an objection
+  (#171). So is a design that removes or loosens an existing block with no answered `state.relaxes` entry (#166).
 - **Inter-axis seam mismatches**: when architects were split, the critic's first job is to check their
   seams line up (names, signatures, who-owns-what) and that no two axes made contradictory scope
   assumptions.
