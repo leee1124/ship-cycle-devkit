@@ -26,7 +26,7 @@ the mechanics that only matter when something unusual happens to its name or its
   "qaEnv": { "emulator": "<AVD/image running>", "build": "<package + version/hash installed>",
              "settings": { "<key>": "<value read before change>" }, "restored": true },
   "loops": { "G8": 1 },
-  "env": { "host": { "adapter": "cli:gh", "status": "ok" } },
+  "env": { "host": { "adapter": "cli:gh", "status": "ok", "mergeMethod": "squash" } },
   "nature": ["backend"], "risk": ["auth"], "size": "L", "branchCreated": true,
   "route": { "confirmedAt": "<iso>", "basis": { "size": "L", "risk": ["auth"],
                                                 "nature": ["backend"] },
@@ -121,6 +121,8 @@ the mechanics that only matter when something unusual happens to its name or its
                    "lens": "external-adversarial", "status": "running", "startedAt": "<iso>",
                    "endedAt": null, "snapshot": "<state.artifactDir>/<artifact>",
                    "treeMoved": null,
+                   "processes": [{ "pid": 4321, "startedAt": "<as the OS reports it>", "cwd": "<worktree>",
+                                   "command": "<command line>", "shared": false }],
                    "resultPath": "<state.artifactDir>/<artifact>" }],
   "waveBarriers": [{ "wave": 0, "tree": "<tree id at the green barrier>",
                      "worktree": "<path the barrier was taken in>", "tier": "L", "superseded": false,
@@ -404,6 +406,11 @@ Rules: §`${CLAUDE_PLUGIN_ROOT}/docs/cycle-ownership.md`.
 
 `lowOnlyPass` (written by sc-review before the one low-only fix pass; read before any other) marks that pass as
 used, so a resume cannot take a second. Absent until used. Rules: §convergence.md.
+
+`reviewJobs[].processes` (written by sc-review at launch and at job end; read by sc-ship at G13) lists the OS
+processes the reviewer started; G13 stops only these (#169). `env.host.mergeMethod` (written by sc-ship before
+the merge; read by later merges of the cycle) is the resolved or user-chosen method (#170). Both are absent on a
+cycle started before 0.3.45: G13 then stops nothing and reports what it finds.
 
 `relaxes` (written by sc-brainstorm at G1, or by the stage that finds the relaxation; read by the sc-design
 critic and sc-review's triage) holds one entry per existing block the change removes or loosens. `intended` is `null` until the user

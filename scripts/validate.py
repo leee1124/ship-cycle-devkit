@@ -967,6 +967,18 @@ FIELD_FEEDBACK_2 = {
         "Stop a process only when the pid still matches"),
     "skills/ship-cycle/SKILL.md": ("**One live owner per cycle, checked before you call it running** (#161, #162)",
                                    "**Every cycle knows who runs it (#161):**", "It also offers `reduce scope`"),
+    "skills/sc-qa/SKILL.md": (
+        "**Schema scripts and app start are data-changing steps too (#167).**", "resolve the effective datastore",
+        "not confirmed → `write-blocked`", "schedulers, queue consumers and startup jobs off", "**Every QA subagent brief repeats the non-writable targets by name**"),
+    "skills/sc-implement/SKILL.md": ("**Never `git stash` in a worktree (#168).**", "Every implementer brief says this"),
+    "prompts/impl-backend.md": ("**Never `git stash`**",),
+    "prompts/impl-web.md": ("**Never `git stash`**",),
+    "prompts/impl-mobile.md": ("**Never `git stash`**",),
+    "skills/sc-ship/SKILL.md": (
+        "**Stop this cycle's reviewer processes before removing the worktree (#169).**",
+        "only when the pid still has the recorded `startedAt` and command", "**report it to the user instead of stopping it**",
+        "**Resolve the merge method before the merge call (#170).**", "the rules on the target branch",
+        "do not try methods until one works", "**Leave anything shared running:**"),
     "docs/convergence.md": (
         "When a class appears for the **second** time", "List every site that uses the pattern",
         "Write one failing test for the class", "| `introduced` |", "- **reduce scope** —",
@@ -978,7 +990,7 @@ FIELD_FEEDBACK_2 = {
         "It runs on every size tier, Tier S included"),
     "skills/sc-design/SKILL.md": (
         "**Deletion list (#171)**", "Anything not on the list stays", "no answered `state.relaxes` entry (#166)"),
-    "skills/sc-review/SKILL.md": ("**Removed or loosened guards are accounted for (#166, #171).**", "a skipped sc-design included",),
+    "skills/sc-review/SKILL.md": ("**Removed or loosened guards are accounted for (#166, #171).**", "a skipped sc-design included", "**Record its processes (#169).**"),
     "commands/resume.md": ("**Settle ownership before writing anything**",),
     "commands/status.md": ("`unknown`, never `alive`",),
 }

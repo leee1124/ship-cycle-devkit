@@ -53,6 +53,8 @@ branches). Do not touch backend/mobile — separate agents own those.
 ## Done criteria
 - `npm run build` (or `tsc`) + lint green, no console errors. E2E (e.g. Playwright) passing where
   applicable.
+- **Never `git stash`**: every worktree of the repo shares one stash list. To set changes aside, write
+  `git diff --binary HEAD` to a patch file in the artifact directory.
 - Report with the block below. **Do NOT commit/PR**. Read the real target
   pages/components first and match conventions.
 

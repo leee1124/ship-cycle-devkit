@@ -21,6 +21,10 @@ own isolation:
   mobile edit in **parallel without collisions**.
 - Independent stacks → parallel. If the front end depends on a back-end API, settle that **contract
   first**, then parallelize.
+- **Never `git stash` in a worktree (#168).** All worktrees of a repository share one stash list, so a `pop` or
+  `apply` can bring in another branch's work. To set changes aside, make a temporary commit on the feature branch
+  (when the brief allows commits) or write `git diff --binary HEAD` to a patch file in `state.artifactDir`; list
+  untracked files, which that diff leaves out. Every implementer brief says this.
 - Never remove a worktree recorded as a `reviewJobs[].snapshot`, and check `state.gitFreeze.active` first
   — an external reviewer may be mid-read on it (§sc-review).
 - After merge, clean up worktrees: run **sc-ship G13 step 1's link sweep first — always, not only when
@@ -191,6 +195,8 @@ compare against a working example, then one hypothesis with evidence and one min
   (§`${CLAUDE_PLUGIN_ROOT}/docs/heavy-work.md`). Never rerun until green to pass a gate.
 
 ## Verify (this stage owns build + tests, separate from review)
+Before a suite or a boot smoke starts a context against a datastore outside this run's own throwaway one, run the
+datastore check in §sc-qa — Write targets (#167): starting the app can write.
 - **G5**: build succeeds and the **new tests pass** (Green; a deferred nature or `deferred` id list makes it `checklist`, §A test
   report counts only if this run wrote it) — or, where G4 recorded an execution-based
   verification instead, that verification ran and its output was read. Run the nature's build/test commands

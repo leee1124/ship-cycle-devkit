@@ -17,6 +17,18 @@ Absent overlay targets → use targets the user names at G1, recorded in `state.
 None named → every target is not writable (fail-closed).
 Permit the step only if every affected target is identified and matches a `writable: true` entry.
 Any matching `writable: false` entry denies the step; denial wins.
+**Schema scripts and app start are data-changing steps too (#167).** DDL, seed and migration scripts, and starting
+the app or a test context against a datastore outside this run's own throwaway one, need the same precheck.
+Before the first start or connection, resolve the effective datastore from the active profile, environment and
+overrides (print host and database name, never credentials). Starting against a target that is not
+`writable: true` is allowed only when the effective config shows that nothing writes on start: automatic schema
+and batch initialisation off (`ddl-auto`, Flyway/Liquibase on start, `sql.init`, batch schema init, or the stack's
+own switch), **and** schedulers, queue consumers and startup jobs off. That is the one exception to the
+writable-target rule above, and it covers the start alone, not the steps after it; not confirmed → `write-blocked`.
+The same check applies wherever a stage starts a context: the PREFLIGHT baseline, G5/G6 suites and G7b.
+A script that "would fail anyway because the tables exist" is still a write.
+**Every QA subagent brief repeats the non-writable targets by name** and says that DDL and app start count;
+"read-only" alone is not a brief. Recommend read-only credentials for them where the project has some.
 Entries matching the same target with conflicting `writable` values → park and ask.
 Name that flow `write-blocked`; degrade it to contract/review-only.
 Carry it to sc-ship's claim map as **review-only** and put the unverified flow on the pre-merge manual gate.

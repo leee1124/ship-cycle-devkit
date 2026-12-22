@@ -187,6 +187,11 @@ return":
    writing first. A `launching` entry `/resume` finds with no id is an **orphan**: try the reviewer's
    `status`/list command, and if it cannot be identified record `failed` with that reason rather than
    leaving it.
+   **Record its processes (#169).** A reviewer's broker can outlive its job and stay bound to the worktree. List the
+   processes whose working directory or command line names this worktree or snapshot before the launch and again
+   once the job runs; put the new ones that belong to the reviewer in the entry's `processes` (`pid`, `startedAt`
+   as the OS reports it, `cwd`, `command`), and refresh the list when the job ends. Also record a broker or daemon
+   that was already running and serves this job, with `shared: true`.
 4. **Poll on the reviewer's cadence; don't stall the pipeline.** The in-session lenses run **in parallel
    with** the external job. The foreign reviewer is an *additional* lens, **never a replacement**: G8 still
    requires the full in-session set, cold lens included.
