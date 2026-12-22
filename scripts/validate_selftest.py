@@ -6321,6 +6321,37 @@ def grow_skill(root: Path) -> None:
     path.write_text(path.read_text(encoding="utf-8") + "padding line\n" * 1000, encoding="utf-8")
 
 
+def total_size(root: Path) -> int:
+    return sum(len(p.read_text(encoding="utf-8").encode("utf-8"))
+               for d in ("skills", "commands", "docs", "prompts") for p in (root / d).rglob("*.md"))
+
+
+def fill_total(root: Path, extra: int) -> None:
+    """Pad one doc until the instruction text is `extra` bytes over the total budget (0 = exactly at it)."""
+    found = re.search(r"^TOTAL_BUDGET = ([\d_]+)$", (REPO / "scripts" / "validate.py").read_text(encoding="utf-8"), re.M)
+    path = root / "docs" / "heavy-work.md"
+    pad = int(found.group(1)) + extra - total_size(root)
+    path.write_text(path.read_text(encoding="utf-8") + "x" * (pad - 1) + "\n", encoding="utf-8")
+
+
+def swap_precedence(root: Path) -> None:
+    path = root / "skills" / "ship-cycle" / "SKILL.md"
+    mutate(path, "2. The user's own words", "2. The repository's instructions, before the user's own words")
+
+
+PASSING_CASES += [("instruction text exactly at the total budget", lambda r: fill_total(r, 0))]
+CASES += [  # total size and rule precedence (#188 #189)
+    ("instruction text one byte over the total budget", lambda r: fill_total(r, 1), "over the total budget of"),
+    ("precedence section removed",
+     lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", "## When two rules conflict", "## Notes"),
+     "no '## When two rules conflict' section"),
+    ("precedence order changed", swap_precedence, "precedence list is not, in order"),
+    ("precedence conflict settled silently",
+     lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", "tell the user which two rules conflicted", "choose"),
+     "precedence section does not state"),
+]
+
+
 CASES += [  # skill parts and size budgets (#165)
     ("SKILL.md over its size budget", grow_skill, "over its budget of"),
     ("skill part deleted", lambda r: (r / "docs" / "external-review.md").unlink(),

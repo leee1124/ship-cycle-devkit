@@ -15,8 +15,7 @@ orchestrator carries only what it needs at resolve time.
   `{"top":"opus","high":"opus","mid":"sonnet","low":"haiku"}`. PREFLIGHT resolves each stage's tier into
   `state.models` and every agent call passes `model = state.models[<stage>]`. Without a tierMap, PREFLIGHT
   still writes `state.models`: it maps each tier onto a model the host offers, uses that mapping for every
-  stage, and G1 shows it for the user to confirm (§Shown at G1) — the choice is the orchestrator's, but
-  never unseen.
+  stage, and G1 shows it for the user to confirm (§Shown at G1).
 - **Bigger levers than tier choice**: prompt caching (cache the repo/diff/design doc), the effort dial, and
   "cheap path first" for implementation — mid tier, verify, escalate only the failing fix. Exception: for
   inherently complex work (novel algorithms, intricate SVG/canvas UI) start at the higher tier, where
@@ -26,8 +25,7 @@ orchestrator carries only what it needs at resolve time.
 
 PREFLIGHT resolves models and effort before the requirements exist, so nobody has confirmed them yet. The
 route plan's table shows them per stage (§sc-brainstorm, §ship-cycle — Route plan) and the one G1 answer
-confirms them with the criteria. A choice copied from an earlier cycle is exactly what this catches: the
-user sees "design → sonnet" on a schema change and asks before the architects run, not after.
+confirms them with the criteria.
 
 **Documented tier per stage** — the base pyramid; a row below it needs a stated reason (on Tier S, the
 Tier S path is that reason for every row it lowers):
@@ -51,13 +49,9 @@ effort stay in `state.models` / `state.effort` — the route row explains them, 
 `state.route.tierMap` is `"overlay"` when overlay `modelRouting.tierMap` resolved the models, and otherwise
 the tier → model object the orchestrator chose and showed, so the confirmation covers it.
 
-A model or effort change after G1 is a route change: re-show the changed rows, update `state.models` /
-`state.effort` and `state.route.routing`, and log a `route` row with the keys it changed as evidence
-(`models.design: sonnet → opus`, `effort.design: high → xhigh`). Raising a row — a higher tier, or the same
-tier at higher effort — is `grew` and only needs telling. Anything else is lowering, the one deliberate
-exception to the route's growth-only rule: `reconfirmed` only on the user's answer; declined, the confirmed
-row stays. `upgrade` mirrors `telemetry.upgrades` for that stage; a basis rise that fires a new upgrade, or
-makes a `belowTier` reason stale, re-shows the row.
+A model or effort change after G1 is a route change (§ship-cycle — Route plan): update `state.models` /
+`state.effort` with the row, and log a `route` row with the changed keys (`models.design: sonnet → opus`). `upgrade` mirrors
+`telemetry.upgrades` for that stage.
 
 ## Fallback model and unavailable agents (#146)
 
