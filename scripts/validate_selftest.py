@@ -11,6 +11,9 @@ Usage:  python3 scripts/validate_selftest.py
 
 from __future__ import annotations
 
+import argparse
+import contextlib
+import io
 import json
 import os
 import re
@@ -18,7 +21,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import traceback
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
+
+import validate
 
 REPO = Path(__file__).resolve().parent.parent
 VALIDATOR = REPO / "scripts" / "validate.py"
@@ -28,6 +35,21 @@ COPY_SKIP = {".git", "__pycache__", ".github"}
 
 
 def run_validator(root: Path) -> tuple[int, str]:
+    """The validator's exit code and output for `root`, in this process: ~1200 interpreter starts add minutes.
+
+    An exception is what it would be on the command line: exit 1 with a traceback. main() runs the real script
+    once as a subprocess, so its command-line entry stays covered.
+    """
+    out = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = validate.main([str(VALIDATOR), str(root)])
+    except Exception:  # noqa: BLE001 - reported to the caller as a failed run
+        return 1, out.getvalue() + traceback.format_exc()
+    return code, out.getvalue()
+
+
+def run_validator_cli(root: Path) -> tuple[int, str]:
     # UTF-8 both ways: messages carry non-ASCII (→, —) and a Windows console defaults to cp1252.
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
     proc = subprocess.run(
@@ -6287,10 +6309,66 @@ PASSING_CASES = [
 ]
 
 
-def main() -> int:
-    failures: list[str] = []
+def run_case(job: tuple[str, int]) -> tuple[bool, str]:
+    """run_case_unguarded, with an exception (a stale fixture, say) reported as that case's failure, not the run's."""
+    try:
+        return run_case_unguarded(job)
+    except Exception:  # noqa: BLE001 - becomes a FAIL line naming the case
+        kind, index = job
+        table = {"hook": HOOK_MUTATIONS, "prompt": PROMPT_HOOK_MUTATIONS, "pass": PASSING_CASES, "fail": CASES}[kind]
+        return False, f"[{table[index][0]}] raised:\n{traceback.format_exc()}"
 
-    code, out = run_validator(REPO)
+
+def run_case_unguarded(job: tuple[str, int]) -> tuple[bool, str]:
+    """One mutation case in its own copy of the repo: (held, line to print). Named by index, so it can be sent to
+    a worker process (the mutations are lambdas, which cannot)."""
+    kind, index = job
+    with tempfile.TemporaryDirectory(prefix="scdk self test ") as tmp:
+        if kind in ("hook", "prompt"):
+            table, script, runner, label = (
+                (HOOK_MUTATIONS, "session-start.cjs", run_hook_test, "hook test") if kind == "hook" else
+                (PROMPT_HOOK_MUTATIONS, "prompt-triage.cjs", run_prompt_hook_test, "prompt hook test"))
+            name, old, new, expected = table[index]
+            hook = Path(tmp) / "hook copy" / script
+            hook.parent.mkdir()
+            shutil.copy2(REPO / "hooks" / script, hook)
+            mutate(hook, old, new)
+            code, out = runner(hook)
+            if code == 0:
+                return False, f"[{name}] {label} passed a broken hook"
+            if expected not in out:
+                return False, f"[{name}] expected {expected!r} in {label} output, got:\n{out}"
+            return True, f"ok   {name}"
+        root = fresh_copy(Path(tmp) / "repo copy")
+        if kind == "pass":
+            name, mutation = PASSING_CASES[index]
+            mutation(root)
+            code, out = run_validator(root)
+            return (True, f"ok   {name}") if code == 0 else \
+                (False, f"[{name}] validator flagged a repo that should pass:\n{out}")
+        name, mutation, expected = CASES[index]
+        mutation(root)
+        code, out = run_validator(root)
+        if code == 0:
+            return False, f"[{name}] validator passed a repo that should fail"
+        if expected not in out:
+            return False, f"[{name}] expected {expected!r} in output, got:\n{out}"
+        return True, f"ok   {name}"
+
+
+def default_jobs() -> int:
+    """Half the CPUs, 1 to 4: hook cases have a time budget, and the machine may be running other work."""
+    return max(1, min(4, (os.cpu_count() or 1) // 2))
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(description="Prove that validate.py and the hook tests catch broken repos.")
+    parser.add_argument("--jobs", type=int, default=default_jobs(), help="worker processes (default: %(default)s)")
+    jobs = min(61, max(1, parser.parse_args(argv[1:]).jobs))  # 61: the ProcessPoolExecutor limit on Windows
+    failures: list[str] = []
+    work: list[tuple[str, int]] = []
+
+    code, out = run_validator_cli(REPO)
     if code != 0:
         failures.append(f"the real repo does not pass its own validator:\n{out}")
 
@@ -6326,19 +6404,7 @@ def main() -> int:
         print(out.strip())
     else:
         print("ok   SessionStart hook behaviour test passes on the real hook")
-        for name, old, new, expected in HOOK_MUTATIONS:
-            with tempfile.TemporaryDirectory(prefix="scdk self test ") as tmp:
-                hook = Path(tmp) / "hook copy" / "session-start.cjs"
-                hook.parent.mkdir()
-                shutil.copy2(REPO / "hooks" / "session-start.cjs", hook)
-                mutate(hook, old, new)
-                code, out = run_hook_test(hook)
-                if code == 0:
-                    failures.append(f"[{name}] hook test passed a broken hook")
-                elif expected not in out:
-                    failures.append(f"[{name}] expected {expected!r} in hook test output, got:\n{out}")
-                else:
-                    print(f"ok   {name}")
+        work += [("hook", n) for n in range(len(HOOK_MUTATIONS))]
 
     # The prompt triage hook (#107): its behaviour test passes on the real script and fails on each broken copy.
     code, out = run_prompt_hook_test(REPO / "hooks" / "prompt-triage.cjs")
@@ -6348,41 +6414,15 @@ def main() -> int:
         print(out.strip())
     else:
         print("ok   prompt triage hook behaviour test passes on the real hook")
-        for name, old, new, expected in PROMPT_HOOK_MUTATIONS:
-            with tempfile.TemporaryDirectory(prefix="scdk self test ") as tmp:
-                hook = Path(tmp) / "hook copy" / "prompt-triage.cjs"
-                hook.parent.mkdir()
-                shutil.copy2(REPO / "hooks" / "prompt-triage.cjs", hook)
-                mutate(hook, old, new)
-                code, out = run_prompt_hook_test(hook)
-                if code == 0:
-                    failures.append(f"[{name}] prompt hook test passed a broken hook")
-                elif expected not in out:
-                    failures.append(f"[{name}] expected {expected!r} in prompt hook test output, got:\n{out}")
-                else:
-                    print(f"ok   {name}")
+        work += [("prompt", n) for n in range(len(PROMPT_HOOK_MUTATIONS))]
 
-    for name, mutation, expected in CASES:
-        with tempfile.TemporaryDirectory(prefix="scdk self test ") as tmp:
-            root = fresh_copy(Path(tmp) / "repo copy")
-            mutation(root)
-            code, out = run_validator(root)
-            if code == 0:
-                failures.append(f"[{name}] validator passed a repo that should fail")
-            elif expected not in out:
-                failures.append(f"[{name}] expected {expected!r} in output, got:\n{out}")
+    work += [("fail", n) for n in range(len(CASES))] + [("pass", n) for n in range(len(PASSING_CASES))]
+    with ProcessPoolExecutor(max_workers=jobs) as pool:  # results come back in the order of `work`
+        for held, line in pool.map(run_case, work, chunksize=8):
+            if held:
+                print(line)
             else:
-                print(f"ok   {name}")
-
-    for name, mutation in PASSING_CASES:
-        with tempfile.TemporaryDirectory(prefix="scdk self test ") as tmp:
-            root = fresh_copy(Path(tmp) / "repo copy")
-            mutation(root)
-            code, out = run_validator(root)
-            if code != 0:
-                failures.append(f"[{name}] validator flagged a repo that should pass:\n{out}")
-            else:
-                print(f"ok   {name}")
+                failures.append(line)
 
     if failures:
         print("\n".join(f"FAIL {f}" for f in failures))
@@ -6395,4 +6435,4 @@ def main() -> int:
 if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to cp1252
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    sys.exit(main())
+    sys.exit(main(sys.argv))

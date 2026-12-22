@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.41 — Faster validator self-test (#172)
+
+- **Why.** The self-test runs about 1,200 mutation cases one after another, each in a new interpreter: over ten
+  minutes on a busy machine, on every PR and twice in CI.
+- **Self-test.** Cases run in `--jobs` worker processes (default: half the CPUs, 1 to 4) and call the validator
+  in-process; the command-line entry is still run once as a subprocess. Same cases, same order of output.
+- **Validator.** File reads and whitespace-collapsed texts are cached within a run.
+
 ## 0.3.40 — Field feedback batch (#145 #146 #147 #149 #150 #151 #152 #153 #154 #157 #159)
 
 - **Why.** Four concurrent sessions reported cycles drifting from confirmed decisions, stale gates, missing
