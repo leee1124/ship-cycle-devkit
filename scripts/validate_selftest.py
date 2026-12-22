@@ -6339,7 +6339,6 @@ def swap_precedence(root: Path) -> None:
     mutate(path, "2. The user's own words", "2. The repository's instructions, before the user's own words")
 
 
-PASSING_CASES += [("instruction text exactly at the total budget", lambda r: fill_total(r, 0))]
 CASES += [  # total size and rule precedence (#188 #189)
     ("instruction text one byte over the total budget", lambda r: fill_total(r, 1), "over the total budget of"),
     ("precedence section removed",
@@ -6390,6 +6389,7 @@ CASES += [
 
 # Mutations the validator must NOT flag: prose and non-JSON fences are not state.
 PASSING_CASES = [
+    ("instruction text exactly at the total budget", lambda r: fill_total(r, 0)),
 
     (
         "prose 'the stage = `G4`' and a bash fence are not stage literals",
