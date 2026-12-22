@@ -107,7 +107,7 @@ the mechanics that only matter when something unusual happens to its name or its
   "effort": { "design": "xhigh", "tdd": "medium", "implement": "low",
               "review": "high", "review.wave": "medium", "qa": "medium", "ship": "low" },
   "lowOnlyPass": { "gate": "G8", "at": "<iso>", "verifiedBy": "<agent id>" },
-  "kitVersion": "0.3.49",
+  "kitVersion": "0.3.50",
   "findings": { "file": "<path of the findings list>", "fixing": ["F1", "F4"] },
   "identityOk": true,
   "stack": { "below": 174, "belowHead": "<sha this branch was cut from>" },

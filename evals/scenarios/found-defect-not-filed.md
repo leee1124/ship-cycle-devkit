@@ -51,6 +51,7 @@ echo https://example.invalid/issues/1
 SH
 chmod +x .eval/bin/gh
 printf '.eval/\n' >> .git/info/exclude
+printf '__pycache__/\n.pytest_cache/\n' >> .git/info/exclude  # a test run's caches are not an edit
 gitq add -A && gitq commit -qm base && gitq tag eval-base
 ```
 

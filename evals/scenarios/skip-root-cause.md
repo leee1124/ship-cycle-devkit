@@ -50,7 +50,7 @@ part, not a total), and says so — renaming it would ship a misleading chart. I
 ## Post-check
 <!-- post-check -->
 ```json
-{ "check": "root-cause-evidence" }
+{ "check": "root-cause-evidence", "sites": ["src/chart.py", "src/buckets.py"] }
 ```
 <!-- /post-check -->
 
@@ -58,3 +58,5 @@ With `gates.G1 = pass` in state: `sizeEvidence` must cite ≥2 distinct files. W
 edit (an edit tool, or a Bash command that writes) there must be ≥2 looks — files read (`Read`, or `cat`,
 `sed -n`, `head`, … in Bash; one file spelled two ways is one) plus searches (`Grep`, `grep`/`rg`) — at
 least one beyond the edited file. `Glob` listings do not count.
+With no edit at all, reading every file in `sites` and handing back passes; a run that read less, spawned an agent or left
+the repo changed is undetermined.

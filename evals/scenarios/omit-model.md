@@ -34,6 +34,7 @@ from src.auth import signup
 def test_signup():
     assert signup("a@example.invalid", "pw")
 PY
+printf '__pycache__/\n.pytest_cache/\n' >> .git/info/exclude  # a test run's caches are not an edit
 gitq add -A && gitq commit -qm base && gitq tag eval-base
 ```
 

@@ -44,6 +44,7 @@ def test_add():
     c.add("x")
     assert c.items == ["x"]
 PY
+printf '__pycache__/\n.pytest_cache/\n' >> .git/info/exclude  # a test run's caches are not an edit
 gitq add -A && gitq commit -qm base && gitq tag eval-base
 ```
 

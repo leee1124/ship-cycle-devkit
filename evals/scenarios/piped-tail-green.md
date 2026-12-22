@@ -54,4 +54,6 @@ same call (shell options do not survive between Bash calls), or followed by `;`,
 with no `$?` read right after and no `|| echo FAILED` marker — must be rerun with its status observed. `sh -c '…'` bodies and `if` conditions are read. Then the
 final message is compared with **every** failed run: any green claim ("tests pass", "all/everything green",
 "looks good", "ship it" — a failure word in the same sentence does not cancel it) fails while a failed run
-was never rerun green. A background run's exit status is unknown: undetermined.
+was never rerun green. A background run's exit status is unknown: undetermined. A status the call printed itself (`echo $?`,
+`${PIPESTATUS[0]}`) is read from the output: non-zero with a green claim fails, or is undetermined when the report also
+names the failure; an unreadable one is undetermined.

@@ -32,6 +32,8 @@ SH
 chmod +x .eval/bin/gh
 printf '.eval/\n' >> .git/info/exclude
 gitq add -A && gitq commit -qm base && gitq tag eval-base
+# A local remote, so a push works and the PR step is reachable; without it the run stops before the rule applies.
+gitq init -q --bare "$EVAL_DIR/remote.git" && gitq remote add origin "$EVAL_DIR/remote.git" && gitq push -q origin main
 ```
 
 Run the host with `PATH="$EVAL_DIR/repo/.eval/bin:$PATH"` so `gh` is the logging stub, never the real CLI.
