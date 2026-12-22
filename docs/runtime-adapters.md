@@ -4,9 +4,8 @@ The lifecycle is host-neutral: gates, tiers, the bright line, the engineering co
 skill say the same thing wherever they run. Four things are not neutral — where bundled files live, how a
 subagent is spawned, where config and state go, and how the user invokes it.
 
-This file is the intended single home for that difference. It is not yet the only one: §Known gaps lists
-the sites still hardcoded to one host, and `scripts/validate.py` does **not** check the invariant, so it is
-a review responsibility until the migration lands.
+This file is the intended single home for that difference. §Known gaps lists the sites still hardcoded to one
+host; `scripts/validate.py` does **not** check this, so reviewers do.
 
 | concern | Claude Code | Codex |
 |---|---|---|
@@ -64,8 +63,7 @@ which file was used, so a surprising route is traceable.
 **Cycle state never crosses.** `.claude/ship-cycle/` and `.codex/ship-cycle/` are separate, and a cycle
 started under one host is resumed under that host. State points at worktrees, review jobs and artifact paths
 created by a specific runtime; adopting another host's half-finished cycle would mean inheriting handles it
-cannot use. A cycle interrupted on one host and resumed on the other starts a fresh cycle for that branch —
-which the branch and its commits already make safe.
+cannot use. A cycle interrupted on one host and resumed on the other starts a fresh cycle for that branch.
 
 Add **both** `.claude/ship-cycle/` and `.codex/ship-cycle/` to `.gitignore`; the overlay config files are
 committed.

@@ -90,6 +90,9 @@ PART_BEGIN_RE = re.compile(r"^<!-- part:begin [^\n]*-->\n", re.M)
 SKILL_BUDGET = {"ship-cycle": 50_000, "sc-ship": 41_000, "sc-review": 34_000, "sc-implement": 29_500,
                 "sc-qa": 23_000, "sc-design": 22_500, "sc-coordinate": 6_000}
 SKILL_BUDGET_DEFAULT = 14_000
+# All instruction text together (DOC_DIRS), so text moved from a skill to a doc still counts (#188). Set at the size
+# it had then: a new rule replaces or shortens an old one. Lower this when text goes away; do not raise it to fit.
+TOTAL_BUDGET = 546_000
 
 
 class Findings:
@@ -1094,6 +1097,45 @@ def check_skill_parts(root: Path, f: Findings) -> None:
         rel = f"docs/{doc.name}"
         if PART_BEGIN_RE.search(doc.read_text(encoding="utf-8")) and used.count(rel) != 1:
             f.error(rel, f"is a skill part but {used.count(rel)} SKILL.md marker(s) name it, expected 1")
+
+
+def check_total_size(root: Path, f: Findings) -> None:
+    """#188: skills, docs, commands and prompts together stay within one byte budget."""
+    sizes = {shown(p.relative_to(root)): len(p.read_text(encoding="utf-8").encode("utf-8")) for p in markdown_files(root)}
+    total = sum(sizes.values())
+    if total > TOTAL_BUDGET:
+        largest = ", ".join(f"{rel} ({sizes[rel]})" for rel in sorted(sizes, key=sizes.get, reverse=True)[:5])
+        f.error("instruction text", f"is {total} bytes, over the total budget of {TOTAL_BUDGET} by "
+                f"{total - TOTAL_BUDGET}: shorten or remove a rule. Largest: {largest}")
+
+
+PRECEDENCE_ORDER = ("The host's permissions, the six rules of the core above, and every stop or denial",
+                    "The user's own words, the latest first", "The repository's instructions",
+                    "The kit: a rule for the specific case")
+PRECEDENCE_CLAUSES = ("marks as never, fail-closed or \"denial wins\" (merge authority, §The bright line). A user's request "
+                      "for an exception does not turn a skipped review or a failed check into a pass, and is not a "
+                      "request to end the cycle; only saying so is.",
+                      "Still tied → the stricter one",
+                      "tell the user which two rules conflicted and which one you followed")
+
+
+def check_precedence(root: Path, f: Findings) -> None:
+    """#189: the orchestrator's own body states which rule wins a conflict, in this order, and that it is reported."""
+    where = "skills/ship-cycle/SKILL.md"
+    path = root / where
+    raw = path.read_text(encoding="utf-8") if path.is_file() else ""
+    sec = re.search(r"^## When two rules conflict\n(.*?)(?=^## )", raw, re.M | re.S)
+    if not sec:
+        f.error(where, "no '## When two rules conflict' section")
+        return
+    body = _flat(sec.group(1))
+    ranks = re.findall(r"^(\d)\. (.*)$", sec.group(1), re.M)
+    if len(ranks) != len(PRECEDENCE_ORDER) or any(not text.startswith(want) for (_, text), want
+                                                  in zip(ranks, PRECEDENCE_ORDER)):
+        f.error(where, f"precedence list is not, in order: {list(PRECEDENCE_ORDER)}")
+    for clause in PRECEDENCE_CLAUSES:
+        if clause not in body:
+            f.error(where, f"precedence section does not state {clause!r}")
 
 
 def check_g13_confirmed_merge(root: Path, f: Findings) -> None:
@@ -3734,6 +3776,8 @@ def main(argv: list[str]) -> int:
     check_host_adapter(root, f)
     check_g13_confirmed_merge(root, f)
     check_skill_parts(root, f)
+    check_total_size(root, f)
+    check_precedence(root, f)
     check_design_only(root, f)
     check_design_delta(root, f)
     check_route_routing(root, f)
