@@ -68,7 +68,8 @@ Later G1 lists binding decisions; contradictions need user words and a supersedi
 
 ## Gate G1 (to advance to `sc-design`)
 - Acceptance criteria are stated **verifiably**, and the user has agreed the direction **and the route
-  plan**, its model and effort rows included — one confirmation for both, not two.
+  plan**, its model and effort rows included — one confirmation for both, not two. A relaxed block has its own
+  answered `state.relaxes` entry.
 - Record criteria as `state.criteria` entries with ids `C<n>` and `source: "g1"`.
 - Record the agreed problem + acceptance criteria in this cycle's state file
   (`.claude/ship-cycle/<branch-slug>.json`), the route plan as `state.route` with its `confirmedAt` and
@@ -87,10 +88,23 @@ disjoint bucket, so implementing it as reported ships a chart that actively misl
 that — every downstream lens is anchored to the accepted problem statement. A few greps here are the
 cheapest insurance in the pipeline.
 
+## Relaxing an existing block (#166)
+When the goal removes or loosens an existing check, rejection, permission or constraint, ask one separate
+question at G1, outside the general approval: **"This currently blocks X. Is that an intended rule?"** Two code
+sites show *where* a block is, not whether someone wanted it, and rejected test data is not proof of a defect.
+
+- Show the evidence found on both sides: the code, tests that assert the rejection, docs, `git log`/`git blame`
+  on the line, the message the user sees. Say so when there is none. Do not recommend relaxing it on the
+  rejection alone.
+- Record it as a `state.relaxes` entry with the user's own words. "Yes, intended" ends that part of the goal:
+  the data or the caller is what needs fixing.
+- **No answer → treat the rule as intended.** This has no async default that lets the relaxation proceed.
+- It runs on every size tier, Tier S included. A relaxation discovered later (design, fix round) asks then.
+
 ## Lightweight (Tier S only)
 When `state.size` is **S** (§ship-cycle Stage 0.2 — Change-size tier; PREFLIGHT owns it and a stage never
 re-judges triviality for itself), compress this to a one-line restatement + criteria + the route (the
-Tier S path, as a table) and proceed — **except** the root-cause section above, which runs unchanged.
+Tier S path, as a table) and proceed — **except** the root-cause and relaxed-block sections above, which run unchanged.
 
 ## Model routing
 Requirements/discovery (analyst) runs at the **high** tier — getting the problem wrong propagates

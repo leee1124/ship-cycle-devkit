@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.44 — Rounds that converge, blocks that were meant, deletions with a reason (#163 #166 #171)
+
+- **Why.** Cycles were extended past the cap while one defect class kept returning in new forms; an intended
+  business rule was "fixed" away across 43 files; a scope-reducing redesign also deleted an unrelated check.
+- **Loop cap (`docs/convergence.md`).** A defect class seen twice gets a sweep and a class-level failing test. The
+  cap question shows each finding's origin (`carried`, `introduced`, `late`) and offers `reduce scope`, first after
+  two rounds with new findings on one feature. Low-only at the cap is defined; overlay `loopCap.lowOnly:
+  "fix-verify"` lets it continue once with an independent check. Medium or higher still stops.
+- **G1.** A goal that removes or loosens a block asks separately whether the block is an intended rule. No answer
+  means intended. Recorded in `state.relaxes`; the critic checks it.
+- **Design.** A scope-reducing redesign carries a deletion list, each item tied to a decision; the critic and
+  sc-review check against it.
+
 ## 0.3.43 — Who runs the cycle, and is it alive (#161 #162)
 
 - **Why.** After a restart, dead orchestrators still read as running and users were told so; one epic item had two

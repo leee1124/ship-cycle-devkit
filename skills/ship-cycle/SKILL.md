@@ -80,7 +80,9 @@ pass before the next stage starts; on failure, loop back per the gate table's "O
 park the cycle and ask the user, who decides the next step, `sc-design` included (a route-skipped
 `sc-design` then grows to `run`, §Route plan). This is the one cap rule; sc-implement's routes follow it
 (§sc-implement — Route the implementer's status). Parking and resuming do not reset it
-(§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking).
+(§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking). A defect class seen twice gets a sweep instead of a
+point fix, and the cap question also offers **reduce scope**; what happens when only Low findings remain is
+there too: `${CLAUDE_PLUGIN_ROOT}/docs/convergence.md` (#163).
 
 Between every stage, artifacts pass through the state-file handoff rule below.
 
@@ -100,6 +102,7 @@ implemented or kept** before the owner answers: the work continues on the origin
 the default closes the entry; the proposed change as the answer reopens sc-design for that decision only
 (the rule above). G8 cannot pass while such an entry is pending. Report it when raised, not afterwards (#150).
 A loop-cap extension request is a pending decision: options `extend one round` / `stop`, default `stop`.
+It also offers `reduce scope`, first after two rounds with new findings on one feature (convergence.md).
 Its question states the round's estimated cost; an unanswered extension never authorizes another round.
 
 Async mockup answers follow visual-check.md step 2, including its exception to prior `ownerPresent: false`.
