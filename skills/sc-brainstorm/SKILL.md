@@ -17,6 +17,8 @@ An epic starts at G1 only when the user confirms a proposed plan with more than 
 sc-brainstorm proposes the PR plan; the user's confirmation is the only trigger.
 Create the epic file and `state.epic` link (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Epic file).
 Later G1 lists binding decisions; contradictions need user words and a superseding `E<n>`.
+**A revert of a merged PR** (#208): list at G1 what `git revert` does not undo — applied migrations, settings and data,
+counterparts deployed from other repositories, closed issues, later work that depends on it — and what happens to each.
 When overlay `vcs.maintainedBranches` is set, ask at G1 which of them need this change too (`${CLAUDE_PLUGIN_ROOT}/docs/pr-sets.md`).
 
 1. **Restate the goal** in your own words; surface what's ambiguous or unstated.

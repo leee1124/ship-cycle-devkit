@@ -126,8 +126,12 @@ HOOK_MUTATIONS = [
     ("hook ignores the opt-out", "if (OFF_VALUES.has(off)) return null;", "", "expected silence"),
     ("hook prints any branch name", "const named = BRANCH_RE.test(branch);", "const named = true;",
      "[tag-character branch is never echoed]"),
-    ("hook ignores the stdin cwd", "try { start = stdinCwd(); }", "try { start = null; }",
+    ("hook ignores the stdin cwd", "try { start = usableCwd(input); }", "try { start = null; }",
      "[cwd taken from stdin JSON]"),
+    ("hook names no version after a compaction", 'input.source === "compact"', "false",
+     "[compact without a cycle names the installed version]"),
+    ("hook names the version on every start", 'input.source === "compact"', "true",
+     "[startup without a cycle stays silent]"),
     ("hook names the last gate when all are recorded",
      'const gateText = gate ? `next gate ${gate}` : "stage gates recorded - advance per the pipeline";',
      'const gateText = `next gate ${gate || "G13"}`;', "[combined n/a gate key: every stage gate recorded]"),
@@ -354,24 +358,6 @@ CASES = [
     ('B4 r1 (docs/model-routing.md directory 1)',
      lambda r: mutate(r / "docs/model-routing.md", 'In the main checkout both must be git-ignored (`git check-ignore -q`); else refuse and use the default.', 'B4_R1_REMOVED'),
      "missing B4 rule"),
-    ('B4 r1 (skills/sc-ship/SKILL.md eligible)',
-     lambda r: mutate(r / "skills/sc-ship/SKILL.md", 'Retarget only to a later plan item whose status is `planned` or `active`; never `dropped` or `merged`.', 'B4_R1_REMOVED'),
-     "missing B4 rule"),
-    ('B4 r1 (skills/sc-ship/SKILL.md drop)',
-     lambda r: mutate(r / "skills/sc-ship/SKILL.md", 'Before dropping a plan item, resolve every carry targeting it: fix, retarget to an eligible item, or file.', 'B4_R1_REMOVED'),
-     "missing B4 rule"),
-    ('B4 r1 (skills/sc-ship/SKILL.md finality)',
-     lambda r: mutate(r / "skills/sc-ship/SKILL.md", 'The final plan item is the last item not `dropped`.', 'B4_R1_REMOVED'),
-     "missing B4 rule"),
-    ('B4 r1 (skills/ship-cycle/SKILL.md eligible)',
-     lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'Retarget only to a later plan item whose status is `planned` or `active`; never `dropped` or `merged`.', 'B4_R1_REMOVED'),
-     "missing B4 rule"),
-    ('B4 r1 (skills/ship-cycle/SKILL.md drop)',
-     lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'Before dropping a plan item, resolve every carry targeting it: fix, retarget to an eligible item, or file.', 'B4_R1_REMOVED'),
-     "missing B4 rule"),
-    ('B4 r1 (skills/ship-cycle/SKILL.md finality)',
-     lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'The final plan item is the last item not `dropped`.', 'B4_R1_REMOVED'),
-     "missing B4 rule"),
     ('B4 r1 (docs/state-file.md eligible)',
      lambda r: mutate(r / 'docs/state-file.md', 'Retarget only to a later plan item whose status is `planned` or `active`; never `dropped` or `merged`.', 'B4_R1_REMOVED'),
      "missing B4 rule"),
@@ -436,7 +422,7 @@ CASES = [
      lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', ' with evidence in this diff', ''),
      "missing B4 rule"),
     ('B4 r1 (skills/ship-cycle/SKILL.md remove with a reason,)',
-     lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'with a reason, or `filed`', 'or `filed`'),
+     lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'with a reason, `filed`', '`filed`'),
      "missing B4 rule"),
     ('B4 r1 (skills/ship-cycle/SKILL.md remove with an issue link)',
      lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', ' with an issue link', ''),
@@ -537,7 +523,7 @@ CASES = [
      lambda r: mutate(r / 'docs/state-file.md', 'Plan status is `planned` | `active` | `merged` | `dropped`; `dependsOn` is an array of plan ids.', "B4_REMOVED"),
      "missing B4 rule"),
     ("B4 r1 (clause 25)",
-     lambda r: mutate(r / 'docs/state-file.md', 'Carry target is `P<n>` | `issue:<n>` | null; status is `open` | `fixed` | `retargeted` | `filed`.', "B4_REMOVED"),
+     lambda r: mutate(r / 'docs/state-file.md', 'Carry target is `P<n>` | `issue:<n>` | null; status is `open` | `fixed` | `retargeted` | `filed` | `obsolete`.', "B4_REMOVED"),
      "missing B4 rule"),
     ("B4 r1 (clause 27)",
      lambda r: mutate(r / 'docs/state-file.md', 'Change their status instead. `current` names the current plan item.', "B4_REMOVED"),
@@ -579,7 +565,7 @@ CASES = [
      lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'Outside an epic use overlay `env.stallMinutes`, default 60.', "B4_REMOVED"),
      "missing B4 rule"),
     ("B4 r1 (clause 40)",
-     lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'Watch the active gate log mtime; idle longer than `stallMinutes` → check markers before waiting again.', "B4_REMOVED"),
+     lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'Idle longer than `stallMinutes` by the gate log mtime → check the markers below; log age alone is not a stall.', "B4_REMOVED"),
      "missing B4 rule"),
     ("B4 r1 (clause 41)",
      lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'Check agent completion notices, `implStatus`, worktree git state and PIDs; report findings to the user.', "B4_REMOVED"),
@@ -6434,8 +6420,9 @@ def run_case_unguarded(job: tuple[str, int]) -> tuple[bool, str]:
                 (HOOK_MUTATIONS, "session-start.cjs", run_hook_test, "hook test") if kind == "hook" else
                 (PROMPT_HOOK_MUTATIONS, "prompt-triage.cjs", run_prompt_hook_test, "prompt hook test"))
             name, old, new, expected = table[index]
-            hook = Path(tmp) / "hook copy" / script
-            hook.parent.mkdir()
+            hook = Path(tmp) / "hook copy" / "hooks" / script
+            hook.parent.mkdir(parents=True)
+            shutil.copytree(REPO / ".claude-plugin", hook.parent.parent / ".claude-plugin")
             shutil.copy2(REPO / "hooks" / script, hook)
             mutate(hook, old, new)
             code, out = runner(hook)

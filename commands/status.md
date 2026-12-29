@@ -39,6 +39,7 @@ Otherwise parse the JSON and print a compact, scannable status report:
   `unknown`, never `alive`, when the host cannot tell. Omit the line when `owner` is absent.
 - From `state.epic.file`: `Epic: <goal> · P<k>/<n> · carries open N · stall <minutes since last log row>`
   or `none`; use the linked plan id and count open carries; report a missing epic file.
+  Show an item with `revertedBy` as `reverted by P<n>`, never as plain merged.
 - **Artifact dir** from `state.artifactDir`: `Artifact dir: <path>` (or `missing`).
 - **Current stage** (`stage`) and its position in the pipeline:
   `sc-brainstorm → sc-design → sc-tdd → sc-implement → sc-review → sc-qa → sc-ship`.

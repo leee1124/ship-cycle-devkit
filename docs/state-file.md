@@ -460,7 +460,7 @@ The G1 writer creates it on confirmation; each PR reads it, and sc-ship updates 
 ```
 
 Plan status is `planned` | `active` | `merged` | `dropped`; `dependsOn` is an array of plan ids.
-Carry target is `P<n>` | `issue:<n>` | null; status is `open` | `fixed` | `retargeted` | `filed`.
+Carry target is `P<n>` | `issue:<n>` | null; status is `open` | `fixed` | `retargeted` | `filed` | `obsolete`.
 Ids (`P<n>`, `E<n>`, `K<n>`) are unique and never reused; plan items and carries are never deleted.
 Change their status instead. `current` names the current plan item.
 Decisions bind later PRs: each later G1 lists them.
@@ -469,6 +469,9 @@ Plan edits (split, add, drop) need user confirmation, an active cycle `route` ro
 Retarget only to a later plan item whose status is `planned` or `active`; never `dropped` or `merged`.
 Before dropping a plan item, resolve every carry targeting it: fix, retarget to an eligible item, or file.
 The final plan item is the last item not `dropped`.
+**Reverting a merged item (#208)** is a new plan item with its own cycle and PR, backed by a `decisions` entry
+in the user's words. The original keeps `merged`; at the revert's G13 it gets `"revertedBy": "P<n>"`.
+A carry whose subject was removed becomes `obsolete`, with that decision's id in `evidence`; nothing else may use it.
 
 `offEqualsBase` (written by sc-qa; read by G9, resume and `/status`) records the OFF-path comparison.
 It is a map keyed by flag: `{ "<flag>": { result, evidence, baseSha, tree } }`.

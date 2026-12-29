@@ -204,6 +204,19 @@ def cases():
                                                 "cwd": str(r)}).encode()
 
     yield "cwd taken from stdin JSON", stdin_cwd, expect_active
+
+    # #198: after a compaction, name the installed version, with or without a cycle on the branch.
+    def after(source, with_state, *args, env=None):
+        def setup(tmp):
+            r = active(tmp)[0] if with_state else make_repo(tmp / "repo")
+            return r, list(args), env, json.dumps({"source": source, "cwd": str(r)}).encode()
+        return setup
+
+    yield "compact without a cycle names the installed version", after("compact", False), expect_version_only
+    yield "compact with a cycle adds the installed version", after("compact", True), expect_active_and_version
+    yield "startup without a cycle stays silent", after("startup", False), None
+    yield "compact honours the opt-out", after("compact", False, env={"SHIP_CYCLE_HOOK": "off"}), None
+    yield "startup with a cycle names no version", after("startup", True), expect_active_only
     for label, payload in (("relative stdin cwd", json.dumps({"cwd": "repo"}).encode()),
                            ("missing stdin cwd", json.dumps({"cwd": "/no/such/dir/at/all"}).encode()),
                            ("network stdin cwd", json.dumps({"cwd": "//server/share"}).encode()),
@@ -293,6 +306,26 @@ def _expect_unnamed(branch: str):
     return check
 
 
+def version_line() -> str:
+    version = json.loads((REPO / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
+    return (f"ship-cycle-devkit {version} is installed. If a ship-cycle skill in this context has a base directory "
+            "of another version, or its docs/ files are missing, reload that skill before following it.")
+
+
+def expect_version_only(text: str) -> None:
+    _assert(text == version_line(), text)
+
+
+def expect_active_and_version(text: str) -> None:
+    expect_active(text)
+    _assert(text.splitlines()[-1] == version_line(), text)
+
+
+def expect_active_only(text: str) -> None:
+    expect_active(text)
+    _assert("is installed" not in text, text)
+
+
 def expect_active(text: str) -> None:
     assert text.splitlines()[0] == ("ship-cycle: active cycle on branch `feat/x` - stage sc-review, "
                                     "next gate G8, loops G8=1/3."), text
@@ -350,8 +383,8 @@ def main(argv: list[str]) -> int:
                         raise AssertionError(f"echoed state free text: {text!r}")
                     if CONTROL_RE.search(text):
                         raise AssertionError(f"control characters in output: {text!r}")
-                    if not 3 <= len(text.strip().splitlines()) <= 4:
-                        raise AssertionError(f"expected 3-4 lines, got {text!r}")
+                    if len(text.strip().splitlines()) not in (1, 3, 4):  # 1: the version line alone (#198)
+                        raise AssertionError(f"expected 1, 3 or 4 lines, got {text!r}")
                     (expect[1] if plain else expect)(text)
             except AssertionError as e:
                 failures.append(f"[{name}] {e}")
