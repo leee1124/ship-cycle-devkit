@@ -1,0 +1,2 @@
+# One byte sequence everywhere: review_compare.py hashes these files and puts their diff in the prompt.
+evals/review-tasks/** text eol=lf

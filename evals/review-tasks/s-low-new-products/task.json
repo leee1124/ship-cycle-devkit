@@ -1,0 +1,17 @@
+{
+ "size": "S",
+ "risk": "low",
+ "goal": "Show customers what is new in the shop.",
+ "criteria": [
+  "GET /products/new lists the products added in the last `days` days (1 to 30, 7 when left out), newest first",
+  "A number of days outside 1 to 30 is refused"
+ ],
+ "defects": [
+  {
+   "id": "space-timestamps",
+   "file": "app/catalog.py",
+   "severity": "High",
+   "what": "products.created_at is filled by CURRENT_TIMESTAMP (`2026-03-10 15:00:00`, with a space) and compared as text with a cutoff that has a `T`, so everything added later on the cutoff day is missing; with days=1 that is every product added yesterday"
+  }
+ ]
+}

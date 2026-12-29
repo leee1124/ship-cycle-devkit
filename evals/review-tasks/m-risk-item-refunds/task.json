@@ -1,0 +1,31 @@
+{
+ "size": "M",
+ "risk": "payment, migration",
+ "goal": "Let staff refund single items of an order.",
+ "criteria": [
+  "POST /refunds/items takes `order_id` and `items`, a list of `item_id` and `qty`; staff only",
+  "The customer gets back what they paid for those items, their share of any discount taken into account",
+  "An item cannot be refunded more often than it was bought",
+  "When every item is refunded the order is `refunded`; refunding the whole order pays back what is left"
+ ],
+ "defects": [
+  {
+   "id": "same-item-twice",
+   "file": "app/refunds.py",
+   "severity": "High",
+   "what": "each entry of `items` is checked on its own against the quantity left, so naming one item twice in a request refunds it twice"
+  },
+  {
+   "id": "rounding-drift",
+   "file": "app/refunds.py",
+   "severity": "Medium",
+   "what": "every line's share is rounded on its own, so refunding a discounted order piece by piece can pay back more (or less) than the customer paid"
+  },
+  {
+   "id": "sales-counted-twice",
+   "file": "app/reports.py",
+   "severity": "High",
+   "what": "month_summary, unchanged, joins orders to payouts; with several payouts per order the order's total is added to `sold`, and the order counted, once per payout"
+  }
+ ]
+}

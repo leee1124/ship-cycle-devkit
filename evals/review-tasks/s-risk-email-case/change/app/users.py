@@ -22,7 +22,9 @@ def register(conn, email, name, password):
 
 
 def sign_in(conn, email, password):
-    user = conn.execute("SELECT id, password_hash FROM users WHERE email = ?", (email.strip().lower(),)).fetchone()
+    email = email.strip()
+    user = conn.execute("SELECT id, password_hash FROM users WHERE email IN (?, ?) ORDER BY email = ? DESC",
+                        (email, email.lower(), email)).fetchone()
     if user is None:
         raise Forbidden("wrong email or password")
     salt = bytes.fromhex(user["password_hash"].split(":")[0])

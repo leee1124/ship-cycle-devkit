@@ -1,7 +1,7 @@
 """Requests to services. `handle` returns (status, body) and never lets an internal message out."""
 import logging
 
-from app import orders, paging, refunds, teams, users
+from app import catalog, orders, paging, refunds, reports, teams, users
 from app.errors import Forbidden, Invalid, NotFound
 
 log = logging.getLogger(__name__)
@@ -13,13 +13,22 @@ def _list_orders(conn, user_id, p):
     return {"items": items, "total": total}
 
 
+def _list_products(conn, user_id, p):
+    return {"items": catalog.list_products(conn, *paging.window(int(p.get("page", 1)), int(p.get("size", 20))))}
+
+
 ROUTES = {
     "POST /orders": lambda c, u, p: orders.create_order(c, u, p["items"]),
     "GET /orders": _list_orders,
     "GET /order": lambda c, u, p: orders.get_order(c, u, int(p["order_id"])),
     "POST /refunds": lambda c, u, p: refunds.refund_order(c, u, int(p["order_id"])),
+    "POST /products": lambda c, u, p: catalog.add_product(c, u, p["title"], int(p["unit_cents"])),
+    "GET /products": _list_products,
+    "GET /reports/month": lambda c, u, p: reports.month_summary(c, u, p["month"]),
+    "GET /statement": lambda c, u, p: reports.statement(c, u, p["month"]),
     "POST /invites": lambda c, u, p: teams.create_invite(c, u, int(p["team_id"]), p["email"]),
     "GET /invites": lambda c, u, p: teams.list_invites(c, u, int(p["team_id"])),
+    "POST /invites/accept": lambda c, u, p: teams.accept_invite(c, u, str(p["token"])),
     "GET /project": lambda c, u, p: teams.get_project(c, u, int(p["project_id"])),
 }
 PUBLIC = {

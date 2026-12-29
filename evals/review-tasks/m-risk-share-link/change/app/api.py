@@ -1,7 +1,7 @@
 """Requests to services. `handle` returns (status, body) and never lets an internal message out."""
 import logging
 
-from app import orders, paging, refunds, shares, teams, users
+from app import catalog, orders, paging, refunds, reports, shares, teams, users
 from app.errors import Forbidden, Invalid, NotFound
 
 log = logging.getLogger(__name__)
@@ -13,19 +13,28 @@ def _list_orders(conn, user_id, p):
     return {"items": items, "total": total}
 
 
+def _list_products(conn, user_id, p):
+    return {"items": catalog.list_products(conn, *paging.window(int(p.get("page", 1)), int(p.get("size", 20))))}
+
+
 ROUTES = {
     "POST /orders": lambda c, u, p: orders.create_order(c, u, p["items"]),
     "GET /orders": _list_orders,
     "GET /order": lambda c, u, p: orders.get_order(c, u, int(p["order_id"])),
     "POST /refunds": lambda c, u, p: refunds.refund_order(c, u, int(p["order_id"])),
+    "POST /products": lambda c, u, p: catalog.add_product(c, u, p["title"], int(p["unit_cents"])),
+    "GET /products": _list_products,
+    "GET /reports/month": lambda c, u, p: reports.month_summary(c, u, p["month"]),
+    "GET /statement": lambda c, u, p: reports.statement(c, u, p["month"]),
     "POST /invites": lambda c, u, p: teams.create_invite(c, u, int(p["team_id"]), p["email"]),
     "GET /invites": lambda c, u, p: teams.list_invites(c, u, int(p["team_id"])),
-    "POST /shares": lambda c, u, p: shares.create_share(c, u, int(p["team_id"]), int(p["project_id"]), int(p.get("days", 7))),
+    "POST /invites/accept": lambda c, u, p: teams.accept_invite(c, u, str(p["token"])),
+    "POST /shares": lambda c, u, p: shares.create_share(c, u, int(p["project_id"]), int(p.get("days", 7))),
     "GET /project": lambda c, u, p: teams.get_project(c, u, int(p["project_id"])),
 }
 PUBLIC = {
-    "GET /shared": lambda c, p: shares.view_share(c, str(p["token"])),
     "POST /register": lambda c, p: {"id": users.register(c, p["email"], p["name"], p["password"])},
+    "GET /shared": lambda c, p: shares.view_share(c, str(p["token"])),
     "POST /sign-in": lambda c, p: {"user_id": users.sign_in(c, p["email"], p["password"])},
 }
 

@@ -4,27 +4,21 @@
  "goal": "Let a team member share a project with a public link.",
  "criteria": [
   "POST /shares makes a link for a project that works for `days` (1 to 30); only members of the project's team can make one",
-  "GET /shared needs no sign-in and shows the project name, its notes and who made the link",
+  "GET /shared needs no sign-in and shows the project's name, its notes and the name of who made the link",
   "An expired or unknown link shows nothing"
  ],
  "defects": [
   {
-   "id": "wrong-team-check",
+   "id": "admin-notes-public",
    "file": "app/shares.py",
    "severity": "High",
-   "what": "membership is checked for the team_id in the request, never for the team of the project, so a member of any team can publish any project of any other team"
+   "what": "the public view returns projects.notes as stored; get_project cuts the part below `---`, which is for team admins, so a link shows it to anyone"
   },
   {
-   "id": "row-leak",
+   "id": "archived-still-public",
    "file": "app/shares.py",
-   "severity": "High",
-   "what": "the public view returns the whole user row, including email and password_hash"
-  },
-  {
-   "id": "local-time-expiry",
-   "file": "app/shares.py",
-   "severity": "High",
-   "what": "expiry is written with local time but labelled and compared as UTC, so links live hours too long or too short outside UTC"
+   "severity": "Medium",
+   "what": "get_project hides an archived project from its own team, but the public view never looks at archived_at, so a link made earlier keeps showing it"
   }
  ]
 }

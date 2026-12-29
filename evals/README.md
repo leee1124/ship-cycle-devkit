@@ -139,9 +139,28 @@ python3 evals/review_compare.py judge --runs "$R"    # judge/sheet.json: finding
 python3 evals/review_compare.py report --runs "$R"
 ```
 
-**Before a full run: the tasks are probably too easy.** A 12-run pilot on two tasks had every role find every seed.
-One of those seeds was added after the reviewers reported it, and the tool's author judged the findings. That is not a
-verdict on the lenses, but arms that all reach the ceiling cannot be told apart: write harder seeds first.
+**What a seed is.** A defect in an ordinary-looking change whose own tests pass, provable from the repo without the goal
+or criteria. Each `<task>/proof.py` reproduces it (`test_seed_<id>` asserts the wrong result) and pins suspicious but
+correct code (`test_sound_*`); `review_compare_test.py` runs them. The runner copies only `base/` and `change/`, so
+reviewers never see a proof. `m-low-order-search` has no seed: it measures false findings.
+
+### Accepting tasks
+
+Arms that all find every seed cannot be told apart. The first task set was like that in two small runs, so 0.3.57
+replaced or hardened all but the seedless task. This rule was written before any calibration run of the new set:
+
+1. **Before any paid run:** every seed has a passing proof, the change's own tests pass, and a reviewer who did not write
+   the tasks finds no hint, no invalid seed and no unplanned High defect.
+2. **Calibration:** each seeded task gets one run from each side of the comparison: `combined` (arm A), and one role of
+   arm C, taken in turn from security, quality, performance, algorithm, cold over the task names in alphabetical order.
+   A judge sees the findings without roles.
+3. **Decision, from pooled counts only.** Nobody looks up which role missed what. A task is *at the ceiling* when both
+   runs found all its seeds. The set is accepted when at most three of the seven seeded tasks are at the ceiling.
+4. **Otherwise** the tasks at the ceiling get new or harder seeds, pass step 1 again and are calibrated again, while the
+   calibration budget lasts. What is left at the ceiling then stays and is reported as such.
+5. A seed that nobody finds is checked again for validity, never dropped for being missed. A task below the ceiling is not
+   changed, except to correct an invalid seed or an unplanned defect, which is reported.
+6. The tasks are frozen before the full run, which uses a new directory. Calibration runs are never part of its result.
 
 - A run that errors, hits its cap, gives no readable findings block, or raises nothing after a denied tool call is
   `undetermined`, never zero findings. A task repeat counts only when all six runs are readable, so the arms are
@@ -156,8 +175,8 @@ verdict on the lenses, but arms that all reach the ceiling cannot be told apart:
   report counts distinct issues and times raised. Wall time is the slowest agent of an arm (agents side by side).
 - It measures what the lenses report, before the kit's refutation step. Each reviewer gets the diff in its prompt and
   the Read, Grep and Glob tools only: no shell and no write tool, so none can run the tests. `--restricted` confines the
-  file tools to the prepared repo according to `claude --help`; the flags parse, but no live call has verified the
-  confinement. Claude Code still shows the reviewers the signed-in account's email.
+  file tools to the prepared repo: in a live probe on Windows (Claude Code 2.1.358), Read, Grep and Glob outside it were
+  refused, and no reviewer in a 12-run check left it. Other systems and versions are not checked. Claude Code still shows the reviewers the signed-in account's email.
 - Eight small tasks are a small sample: read the counts, not a percentage.
 
 ## Where results go

@@ -27,3 +27,7 @@ class AppTest(unittest.TestCase):
         self.conn.execute("INSERT INTO order_items (order_id, title, qty, unit_cents) VALUES (?, ?, ?, ?)",
                           (order_id, title, qty, unit_cents))
         return order_id
+
+    def project(self, team_id, notes="two doors"):
+        return self.conn.execute("INSERT INTO projects (team_id, created_by, name, notes) VALUES (?, ?, 'Shed', ?)",
+                                 (team_id, self.ann, notes)).lastrowid

@@ -4,6 +4,7 @@
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -18,7 +19,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import review_compare as rc  # noqa: E402
 
-TASK = "s-risk-revoke-invite"
+TASK = "s-risk-remove-member"
 FAKE = '''import json, os, sys
 prompt = sys.stdin.buffer.read().decode("utf-8")
 role = prompt.split("Your role: ")[1].split(" reviewer")[0]
@@ -99,11 +100,28 @@ class PrepareTest(Base):
             rc.prepare(TASK, self.tmp / "x")
 
 
+class TasksTest(Base):
+    def test_every_seed_is_reproduced(self):
+        """Each task's own tests pass, and its proof.py shows every seeded defect at work (`test_seed_<id>`)."""
+        for task in rc.task_names():
+            with self.subTest(task=task):
+                proof = (rc.TASKS_DIR / task / "proof.py").read_text(encoding="utf-8")
+                self.assertEqual(sorted(re.findall(r"def test_seed_(\w+)", proof)),
+                                 sorted(d["id"].replace("-", "_") for d in rc.load_task(task)["defects"]))
+                tree = self.tmp / task
+                for source in ("base", f"{task}/change"):
+                    shutil.copytree(rc.TASKS_DIR / source, tree, dirs_exist_ok=True)
+                (tree / "tests" / "test_proof.py").write_text(proof, encoding="utf-8")
+                done = subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", "tests", "-t", "."],
+                                      cwd=tree, capture_output=True, text=True, encoding="utf-8", errors="replace")
+                self.assertEqual(done.returncode, 0, done.stderr)
+
+
 class PromptTest(Base):
     def test_roles_follow_the_skill_and_cold_gets_no_spec(self):
         skill, task = rc.SKILL.read_text(encoding="utf-8"), rc.load_task(TASK)
         diff = rc.task_diff(TASK)
-        self.assertIn("+def revoke_invite", diff)
+        self.assertIn("+def remove_member", diff)
         prompts = {role: rc.build_prompt(role, task, skill, diff) for role in rc.ROLES}
         for lens in rc.SPEC_LENSES:
             self.assertIn(rc.lens_bullet(skill, lens), prompts["combined"])
@@ -318,7 +336,7 @@ class JudgeReportTest(Base):
         self.assertEqual(sorted(p.name for p in (self.runs / "judge").iterdir()), ["sheet.json"])
         self.assertTrue((self.runs / "salt").is_file())
         self.assertEqual(call("report", "--runs", str(self.runs))[0], 2)  # no verdicts yet
-        verdicts = {by_role["combined"]: "false", by_role["cold"]: ["cross-team"], by_role["security"]: "real:x",
+        verdicts = {by_role["combined"]: "false", by_role["cold"]: ["invite-lets-back-in"], by_role["security"]: "real:x",
                     by_role["quality"]: "real:x", by_role["performance"]: "false:y", by_role["algorithm"]: "false:y"}
         for bad in ("nope", 3, None, [], ["real"], [1], {"a": 1}):
             code, output = self.report(dict(verdicts, **{by_role["algorithm"]: bad}))

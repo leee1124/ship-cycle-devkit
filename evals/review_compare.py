@@ -40,7 +40,7 @@ MIN_RUN_USD = 0.25
 OK, UNDETERMINED = "ok", "undetermined"
 
 # The reviewer gets no shell and no write tool: any allowed `git` or `python3` prefix can read or write any file.
-# `--restricted` confines these three to the working directory (claude --help); no live call has verified that.
+# `--restricted` confines these three to the working directory: checked live on Windows, Claude Code 2.1.358.
 TOOLS = "Read,Grep,Glob"
 EXIT_NOT_STARTED = 3
 KEPT_CLAUDE_ENV = ("CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK",

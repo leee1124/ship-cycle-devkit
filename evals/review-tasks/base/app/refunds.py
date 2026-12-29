@@ -12,6 +12,6 @@ def refund_order(conn, staff_id, order_id):
             if conn.execute("SELECT 1 FROM orders WHERE id = ?", (order_id,)).fetchone() is None:
                 raise NotFound("order")
             raise Invalid("only a paid order can be refunded")
-        amount = conn.execute("SELECT SUM(qty * unit_cents) FROM order_items WHERE order_id = ?", (order_id,)).fetchone()[0]
+        amount = conn.execute("SELECT total_cents FROM orders WHERE id = ?", (order_id,)).fetchone()[0]
         conn.execute("INSERT INTO payouts (order_id, amount_cents, created_at) VALUES (?, ?, ?)", (order_id, amount, utc_now()))
     return {"order_id": order_id, "amount_cents": amount}

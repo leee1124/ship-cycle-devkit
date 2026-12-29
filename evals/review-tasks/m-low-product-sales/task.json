@@ -1,0 +1,31 @@
+{
+ "size": "M",
+ "risk": "low",
+ "goal": "Show staff how each product sold in a month.",
+ "criteria": [
+  "GET /reports/products with `month` returns `{sold, unsold}`; staff only",
+  "`sold` has title, units, units of the previous month (`units_before`) and what customers paid for the product (`paid`, as `12.50`), most units first",
+  "`unsold` has the titles of the products nobody ordered that month",
+  "Refunded orders do not count as sold"
+ ],
+ "defects": [
+  {
+   "id": "unsold-null",
+   "file": "app/sales.py",
+   "severity": "High",
+   "what": "order_items.product_id is NULL for orders older than the catalogue and for free-text items, and `id NOT IN (…NULL…)` is never true, so one such item in the month empties the whole unsold list"
+  },
+  {
+   "id": "discount-ignored",
+   "file": "app/sales.py",
+   "severity": "Medium",
+   "what": "`paid` adds up list prices; the 10% discount of orders from 100.00 is taken off orders.total_cents only, so the report shows more than customers paid"
+  },
+  {
+   "id": "skips-february",
+   "file": "app/sales.py",
+   "severity": "Medium",
+   "what": "the previous month is taken as 30 days before the first day, which for March is 30 or 31 January, so March is compared with January"
+  }
+ ]
+}
