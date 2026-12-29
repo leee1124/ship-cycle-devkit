@@ -31,7 +31,7 @@ class Fake(BaseHTTPRequestHandler):
         if status == 0:  # drop the connection after the request arrived
             self.close_connection = True
             return
-        out = json.dumps(data).encode()
+        out = b'{"number": 3, "ht' if data == "cut" else json.dumps(data).encode()
         self.send_response(status)
         self.send_header("Content-Length", str(len(out)))
         self.end_headers()
@@ -43,14 +43,15 @@ class Fake(BaseHTTPRequestHandler):
         pass
 
 
-def call(tmp: Path, port: int, *args: str, adapter: str = "rest", stdin: str = "") -> subprocess.CompletedProcess:
+def call(tmp: Path, port: int, *args: str, adapter: str = "rest", stdin: str = "",
+         agreed: list | None = None) -> subprocess.CompletedProcess:
     state = tmp / "state.json"
-    state.write_text(json.dumps({"env": {"host": {"adapter": adapter}}}), encoding="utf-8")
+    state.write_text(json.dumps({"env": {"host": {"adapter": adapter, "repos": agreed or []}}}), encoding="utf-8")
     stub = tmp / "bin"
     stub.mkdir(exist_ok=True)
     git = stub / "git"
     git.write_text("#!/bin/sh\n[ \"$1\" = remote ] && { printf 'origin\\thttps://u@github.com/O/r.git (fetch)\\n"
-                   "up\\tgit@github.com:up/stream.git (fetch)\\nghe\\thttps://ghe.example/x/y.git (fetch)\\n'; exit; }\n"
+                   "up\\tgit@github.com:up/stream.git (fetch)\\nalt\\tssh://git@ssh.github.com:443/k/l.git (fetch)\\nghe\\thttps://ghe.example/x/y.git (fetch)\\n'; exit; }\n"
                    f"cat >/dev/null\necho username=u\necho password={TOKEN}\n", encoding="utf-8")
     git.chmod(0o755)
     env = {**os.environ, "PATH": f"{stub}{os.pathsep}{os.environ['PATH']}",
@@ -127,6 +128,28 @@ def test_a_dropped_write_is_unknown_not_refused(tmp, port):
         p = call(tmp, port, "issue-create", "--title", "t", "--body-file", str(body))
         assert p.returncode == 4 and "before you retry" in p.stderr, (status, p.returncode, p.stderr)
     assert len(Fake.calls) == 2, "a write was retried"
+
+
+def test_an_accepted_write_with_an_unreadable_answer_is_unknown(tmp, port):
+    body = tmp / "b.md"
+    body.write_text("x", encoding="utf-8")
+    Fake.routes[("POST", "/repos/o/r/issues")] = (201, "cut")
+    p = call(tmp, port, "issue-create", "--title", "t", "--body-file", str(body))
+    assert p.returncode == 4 and "before you retry" in p.stderr, (p.returncode, p.stdout, p.stderr)
+
+
+def test_an_empty_body_file_is_refused(tmp, port):
+    body = tmp / "b.md"
+    body.write_text(" \n", encoding="utf-8")
+    p = call(tmp, port, "pr-update", "--number", "9", "--body-file", str(body))
+    assert p.returncode == 2 and "empty" in p.stderr and not Fake.calls, p.stderr
+
+
+def test_a_repo_the_user_agreed_to_needs_no_remote(tmp, port):
+    Fake.routes[("GET", "/repos/x/y/pulls/9")] = (200, pr())
+    assert call(tmp, port, "pr-read", "--number", "9", "--repo", "x/y", agreed=["X/y"]).returncode == 0
+    Fake.routes[("GET", "/repos/k/l/pulls/9")] = (200, pr())
+    assert call(tmp, port, "pr-read", "--number", "9", "--repo", "k/l").returncode == 0, "ssh.github.com remote"
 
 
 def test_body_is_read_and_updated(tmp, port):
