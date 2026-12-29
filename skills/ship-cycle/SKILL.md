@@ -239,7 +239,7 @@ The narrow async variant exception in visual-check.md step 2 also applies here.
 
 Every stage reads `state.artifactDir` and stores its artifacts there; resume reads the same path.
 Keep design docs and critic rounds there across host reboots and scratch cleanup.
-Set gates and stages with `${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs`, never by two separate edits (#196).
+Set gates and stages with `${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs`, not by two separate edits (#196; what it leaves to you: §state-file.md — Who appends).
 
 Each stage **writes its output to a file** (design doc, test results, review findings) under the run's
 artifact dir; the next stage **reads that file**. The orchestrator passes only **pointers (paths)**, tracked

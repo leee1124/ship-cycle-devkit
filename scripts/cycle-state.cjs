@@ -3,7 +3,8 @@
 // the epic hand-off after a merge (#202). Shapes and rules: docs/state-file.md. Dependency-free.
 //
 //   node cycle-state.cjs gate   --state F --gate G6 --result pass --tree <id> [--evidence T]
-//   node cycle-state.cjs gate   --state F --gate G8 --result fail [--no-loop] [--evidence T]    (counts the loop)
+//   node cycle-state.cjs gate   --state F --gate G8 --result fail --tree <id> [--loop count|keep|none]
+//        a fail counts the loop on G1-G9 and is bare on G10-G13; `keep` shows the stored count without adding to it
 //   node cycle-state.cjs clear  --state F --gate G8 --evidence T
 //   node cycle-state.cjs stage  --state F --to sc-review [--result enter|resume] [--evidence T]
 //   node cycle-state.cjs route  --state F --result confirmed|grew|reconfirmed --evidence T
@@ -24,8 +25,9 @@ const STAGES = ["sc-brainstorm", "sc-design", "sc-tdd", "sc-implement", "sc-revi
 const RESULTS = ["pass", "fail", "degrade", "checklist", "skip"];
 const LOOP_CAP = 3;
 const CELL_MAX = 200;
+const LOCK_WAIT_MS = Number(process.env.SHIP_CYCLE_LOCK_WAIT_MS) || 10000;
 const OPTIONS = {
-  gate: ["gate", "result", "tree", "evidence", "no-loop"], clear: ["gate", "evidence"],
+  gate: ["gate", "result", "tree", "evidence", "loop"], clear: ["gate", "evidence"],
   stage: ["to", "result", "evidence"], route: ["result", "evidence"], check: [],
   "epic-handoff": ["log", "pr", "notes"],
 };
@@ -41,8 +43,7 @@ function parse(argv) {
   for (let i = 0; i < rest.length; i++) {
     const name = rest[i].replace(/^--/, "");
     if (!rest[i].startsWith("--") || !["state", ...OPTIONS[command]].includes(name)) refuse(`unknown option ${rest[i]}`);
-    if (name === "no-loop") options[name] = true;
-    else if (i + 1 >= rest.length) refuse(`${rest[i]} needs a value`);
+    if (i + 1 >= rest.length) refuse(`${rest[i]} needs a value`);
     else options[name] = rest[++i];
   }
   if (!options.state) refuse("--state is required");
@@ -62,6 +63,35 @@ function writeJson(file, data) {
   const temp = `${file}.${process.pid}.tmp`; // same folder, so the rename replaces the file in one step
   fs.writeFileSync(temp, `${JSON.stringify(data, null, 2)}\n`);
   fs.renameSync(temp, file);
+}
+
+// Runs `work` while holding `<file>.lock`, so two calls cannot overwrite each other. A lock left by a crash is
+// reported, never stolen.
+function locked(file, work) {
+  const lock = `${file}.lock`;
+  const pause = new Int32Array(new SharedArrayBuffer(4));
+  for (const end = Date.now() + LOCK_WAIT_MS; ;) {
+    try {
+      fs.writeFileSync(lock, String(process.pid), { flag: "wx" });
+      break;
+    } catch (e) {
+      const busy = e.code === "EEXIST" || e.code === "EPERM"; // EPERM: Windows, while another call deletes it
+      if (!busy) refuse(`cannot create ${lock}: ${e.message}`);
+      if (Date.now() >= end) refuse(`${lock} is held by another call; if no such process runs, delete that lock file`);
+      Atomics.wait(pause, 0, 0, 20);
+    }
+  }
+  try { return work(); } finally { fs.rmSync(lock, { force: true }); }
+}
+
+// An older file may hold the design gate under the one key "G2/G3".
+function splitDesignKey(state) {
+  for (const key of ["gates", "gateTrees", "loops"]) {
+    const map = state[key];
+    if (!map || !has(map, "G2/G3")) continue;
+    for (const id of key === "loops" ? ["G3"] : ["G2", "G3"]) if (!has(map, id)) map[id] = map["G2/G3"];
+    delete map["G2/G3"];
+  }
 }
 
 function openLog(stateFile, state) {
@@ -105,21 +135,26 @@ function setGate(state, options) {
   if (/^n\/a\b/.test(result || "") ? !/^n\/a: \S/.test(result) : !RESULTS.includes(result)) {
     refuse(`result ${result} is not one of ${RESULTS.join(", ")} or "n/a: <reason>"`);
   }
-  const judged = ["pass", "checklist", "degrade"].includes(result) && ids.some((id) => TREE_GATES.has(id));
-  if (judged && !tree) refuse(`${options.gate} ${result} needs --tree, the tree it was judged on`);
+  const onTree = ids.some((id) => TREE_GATES.has(id));
+  if (onTree && !tree && result !== "skip") {
+    if (!result.startsWith("n/a")) refuse(`${options.gate} ${result} needs --tree, the tree it was judged on`);
+    process.stderr.write("cycle-state: no --tree: fine for a config n/a; one that depends on the diff is cleared on resume\n");
+  }
+  const loop = options.loop || (GATES.indexOf(ids[0]) < GATES.indexOf("G10") ? "count" : "none");
+  if (!["count", "keep", "none"].includes(loop)) refuse(`--loop ${loop} is not count, keep or none`);
   for (const key of ["gates", "gateTrees", "loops"]) state[key] = state[key] || {};
   for (const id of ids) {
     state.gates[id] = result;
-    if (judged) state.gateTrees[id] = tree;
+    if (onTree && tree) state.gateTrees[id] = tree;
     else delete state.gateTrees[id];
   }
   let shown = result;
-  if (result === "fail" && !options["no-loop"]) {
+  if (result === "fail" && loop !== "none") {
     const id = ids[ids.length - 1];
-    state.loops[id] = (state.loops[id] || 0) + 1;
+    state.loops[id] = (state.loops[id] || 0) + (loop === "count" ? 1 : 0);
     shown = `fail (loop ${state.loops[id]}/${LOOP_CAP})`;
   }
-  return [options.gate, shown, [options.evidence, judged && `tree ${tree}`].filter(Boolean).join(" · ")];
+  return [options.gate, shown, [options.evidence, onTree && tree && `tree ${tree}`].filter(Boolean).join(" · ")];
 }
 
 function clearGate(state, options) {
@@ -161,8 +196,7 @@ function loggedGates(text) {
 
 function check(state, log) {
   const logged = loggedGates(log.text);
-  const recorded = { ...(state.gates || {}) };
-  if (has(recorded, "G2/G3")) recorded.G2 = recorded.G3 = recorded["G2/G3"];
+  const recorded = state.gates || {};
   const wrong = [];
   for (const id of GATES) {
     const inState = has(recorded, id) ? cell(recorded[id]) : "-";
@@ -173,8 +207,13 @@ function check(state, log) {
 }
 
 function epicHandoff(state, options) {
-  for (const name of ["log", "pr", "notes"]) if (!has(options, name)) refuse(`epic-handoff needs --${name}`);
   if (!state.epic || !state.epic.file) refuse("this cycle has no state.epic.file");
+  if (!fs.existsSync(state.epic.file)) refuse(`the epic file ${state.epic.file} is missing`);
+  return locked(state.epic.file, () => applyHandoff(state, options));
+}
+
+function applyHandoff(state, options) {
+  for (const name of ["log", "pr", "notes"]) if (!has(options, name)) refuse(`epic-handoff needs --${name}`);
   if (options.notes.split("\n").length > 10) refuse("--notes is limited to 10 lines");
   const epic = readJson(state.epic.file);
   const item = (epic.plan || []).find((p) => p.id === state.epic.pr);
@@ -199,9 +238,16 @@ function epicHandoff(state, options) {
 function main(argv) {
   const { command, options } = parse(argv);
   const file = path.resolve(options.state);
+  if (command === "epic-handoff") return epicHandoff(readJson(file), options);
+  if (command === "check") return run(command, options, file);
+  readJson(file); // a missing file is reported as such, not as a failed lock
+  return locked(file, () => run(command, options, file));
+}
+
+function run(command, options, file) {
   const state = readJson(file);
-  if (command === "epic-handoff") return epicHandoff(state, options);
   const log = openLog(file, state);
+  splitDesignKey(state);
   if (command === "check") return check(state, log);
   const change = { gate: setGate, clear: clearGate, stage: setStage, route: routeRow }[command];
   return save(file, state, log, ...change(state, options));

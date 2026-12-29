@@ -44,9 +44,11 @@ daemon, adb server) cannot keep the slot. The job runs exactly once and its own 
 
 - **Bounded run (#201)** (`HEAVY_MAX`, seconds; overlay `env.heavyMaxMinutes`, default 90 minutes, `0` = none): a job
   that hangs while alive would hold the slot for ever. Past the limit the wrapper ends the job it started, and only
-  that one, frees the slot and exits 96. The step is **not run**, never a pass or a test failure. Give a known long
+  that one with its children, frees the slot and exits 96. The step is **not run**, never a pass or a test failure. Give a known long
   suite a longer limit on its own call.
-- **Who holds it**: `<slot>.info` keeps start time, limit, PID and command name (never the arguments). A wait that times
+- **Stopping it**: end the job by the PID in `<slot>.info`, or stop the wrapper with TERM, which ends the job too. A
+  wrapper that was killed outright leaves the slot held until the job is gone.
+- **Who holds it**: `<slot>.info` keeps start time, limit, the job's PID and command name (never the arguments). A wait that times
   out prints it: `slot 1 held by gradlew (pid 4242) for 90 min, limit 30 min`. Report that line to the user.
 - **Bounded wait** (`HEAVY_WAIT`, default 540 s): keep it **below the agent's tool timeout** (Claude Code
   Bash: 120 s default, 600 s max in the foreground; Codex has its own) or run the wrapper in the background

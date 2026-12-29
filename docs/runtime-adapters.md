@@ -180,3 +180,4 @@ the kit prints the PR/issue body for the user to open by hand. `rest` (token fro
 an opt-in the user consents to at G1;
 `${CLAUDE_PLUGIN_ROOT}/scripts/code-host.cjs` implements it for GitHub.com and runs only when the state records that adapter. Its
 `pr-merge` needs the reviewed head's full sha, so a head that moved is refused, and it reads the merge back.
+Exit 4 means a write was sent and its outcome is unknown: read the PR or the issue list before you retry.

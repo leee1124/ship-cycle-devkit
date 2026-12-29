@@ -821,7 +821,9 @@ the two leaves the log one row short, never ahead of the state. The one exceptio
 **Do both with one call (#196)**: `node "${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs" gate --state <state file> --gate G6
 --result pass --tree <tree id> --evidence "<pointer>"`. It also has `clear`, `stage`, `route` and `check`; it counts the
 loop of a `fail`, escapes the cells and refuses a bad value without writing anything. The script's header lists the
-options. Fields it does not cover (parking, `telemetry`, `dispatches`) are still edited by hand. No `node` → write both by hand as above.
+options. `fail` counts a loop on G1–G9 and is bare on G10–G13; `--loop keep` writes the stored count again (a manual-gate
+item at the cap). By hand as above: parking, `manual-gate`, `cross-artifact`, `deferred:` and checklist rows, and
+everything when there is no `node`. If `CLAUDE_PLUGIN_ROOT` is unset in your shell, write the plugin's path out.
 
 **Never rewrite, reorder or delete a past line** — a cleared gate is a new `cleared` row, a retry is a new
 row, a corrected mistake is a new row that says so. The log is the only place a cleared or retried pass is

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -36,13 +37,7 @@ def test_hung_job_is_ended_and_slot_freed(lock):
     assert p.returncode == 96 and "not run" in p.stderr, (p.returncode, p.stderr)
     assert time.monotonic() - start < 10
     time.sleep(0.2)
-    pid = int(child.read_text())
-    try:
-        os.kill(pid, 0)
-        alive = Path(f"/proc/{pid}/stat").read_text().split()[2] != "Z"
-    except (ProcessLookupError, FileNotFoundError):
-        alive = False
-    assert not alive, "the job's child is still running"
+    assert not alive(int(child.read_text())), "the job's child is still running"
     assert run(lock, "true", HEAVY_WAIT="0").returncode == 0, "slot still held"
 
 
@@ -58,8 +53,67 @@ def test_waiter_names_the_holder(lock):
         assert p.returncode == 99, p.returncode
         assert "held by sleep" in p.stderr and "limit 30 min" in p.stderr, p.stderr
     finally:
-        os.killpg(held.pid, 15)  # our own session: the wrapper and its sleep
+        held.terminate()
         held.wait()
+
+
+def alive(pid: int) -> bool:
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+    except FileNotFoundError:
+        return False
+
+
+def started(lock: Path, **env: str) -> tuple[subprocess.Popen, int]:
+    """A wrapper whose job has written its PID, and that PID."""
+    child = lock.parent / "job"
+    held = subprocess.Popen(["bash", str(SCRIPT), "bash", "-c", f"echo $$ > '{child}'; exec sleep 25"],
+                            env={**os.environ, "LOCK": str(lock), **env})
+    for _ in range(100):
+        if child.exists() and child.read_text().strip():
+            return held, int(child.read_text())
+        time.sleep(0.05)
+    raise AssertionError("the job did not start")
+
+
+def test_ending_the_wrapper_ends_the_job(lock):
+    for sig in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
+        held, job = started(lock)
+        held.send_signal(sig)
+        assert held.wait(10) == 128 + sig, held.returncode
+        assert not alive(job), f"{sig}: the job outlived the wrapper"
+        assert run(lock, "true", HEAVY_WAIT="0").returncode == 0
+        (lock.parent / "job").unlink()
+
+
+def test_a_killed_wrapper_keeps_the_slot_while_the_job_runs(lock):
+    held, job = started(lock)
+    held.kill()
+    held.wait()
+    try:
+        assert alive(job) and run(lock, "true", HEAVY_WAIT="0").returncode == 99, "slot freed under a running job"
+    finally:
+        os.kill(int(Path(f"{lock}.1.info").read_text().split()[2]), signal.SIGTERM)  # the PID the doc tells us to use
+    for _ in range(60):
+        if not alive(job):
+            break
+        time.sleep(0.05)
+    assert not alive(job), "the recorded PID does not end the job"
+    assert run(lock, "true", HEAVY_WAIT="1").returncode == 0
+
+
+def test_a_child_that_ignores_term_is_ended_too(lock):
+    child = lock.parent / "child"
+    p = run(lock, "bash", "-c", f"(trap '' TERM; echo $BASHPID > '{child}'; sleep 25 & wait; sleep 25) & sleep 25",
+            HEAVY_MAX="1", HEAVY_GRACE="1")
+    assert p.returncode == 96, p.returncode
+    assert not alive(int(child.read_text())), "a TERM-ignoring child survived"
+
+
+def test_stdin_reaches_the_job_and_the_lock_fd_does_not(lock):
+    p = subprocess.run(["bash", str(SCRIPT), "bash", "-c", "cat; ls -l /proc/$$/fd | grep -c lock"], input="in\n",
+                       env={**os.environ, "LOCK": str(lock)}, capture_output=True, text=True, timeout=20)
+    assert p.stdout == "in\n0\n", p.stdout
 
 
 def test_info_is_removed_and_nesting_runs(lock):
@@ -74,6 +128,7 @@ def test_limit_off(lock):
 
 def test_bad_limit_is_refused(lock):
     assert run(lock, "true", HEAVY_MAX="30m").returncode == 98
+    assert run(lock, "true", HEAVY_WAIT="9m").returncode == 98
 
 
 def main() -> int:

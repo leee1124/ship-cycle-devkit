@@ -28,13 +28,16 @@ class Fake(BaseHTTPRequestHandler):
         status, data = Fake.routes.get((self.command, self.path), (404, {"message": "Not Found"}))
         if isinstance(data, list) and data and data[0] == "seq":
             data = data.pop(1) if len(data) > 2 else data[1]
+        if status == 0:  # drop the connection after the request arrived
+            self.close_connection = True
+            return
         out = json.dumps(data).encode()
         self.send_response(status)
         self.send_header("Content-Length", str(len(out)))
         self.end_headers()
         self.wfile.write(out)
 
-    do_GET = do_POST = do_PUT = _serve
+    do_GET = do_POST = do_PUT = do_PATCH = _serve
 
     def log_message(self, *_: object) -> None:
         pass
@@ -46,7 +49,9 @@ def call(tmp: Path, port: int, *args: str, adapter: str = "rest", stdin: str = "
     stub = tmp / "bin"
     stub.mkdir(exist_ok=True)
     git = stub / "git"
-    git.write_text(f"#!/bin/sh\ncat >/dev/null\necho username=u\necho password={TOKEN}\n", encoding="utf-8")
+    git.write_text("#!/bin/sh\n[ \"$1\" = remote ] && { printf 'origin\\thttps://u@github.com/O/r.git (fetch)\\n"
+                   "up\\tgit@github.com:up/stream.git (fetch)\\nghe\\thttps://ghe.example/x/y.git (fetch)\\n'; exit; }\n"
+                   f"cat >/dev/null\necho username=u\necho password={TOKEN}\n", encoding="utf-8")
     git.chmod(0o755)
     env = {**os.environ, "PATH": f"{stub}{os.pathsep}{os.environ['PATH']}",
            "SHIP_CYCLE_TEST_API": f"http://127.0.0.1:{port}", "SHIP_CYCLE_POLL_MS": "10"}
@@ -105,6 +110,42 @@ def test_merge_without_confirmation_fails(tmp, port):
     Fake.routes[("GET", "/repos/o/r/pulls/9")] = (200, pr())
     p = call(tmp, port, "pr-merge", "--number", "9", "--head-sha", SHA, "--method", "squash")
     assert p.returncode == 1 and "not confirmed" in p.stderr, (p.returncode, p.stderr)
+
+
+def test_a_merge_survives_a_failed_read_back(tmp, port):
+    Fake.routes[("PUT", "/repos/o/r/pulls/9/merge")] = (200, {"merged": True})
+    Fake.routes[("GET", "/repos/o/r/pulls/9")] = (502, {"message": "Bad Gateway"})
+    p = call(tmp, port, "pr-merge", "--number", "9", "--head-sha", SHA, "--method", "squash")
+    assert p.returncode == 4 and "unknown" in p.stderr, (p.returncode, p.stderr)
+
+
+def test_a_dropped_write_is_unknown_not_refused(tmp, port):
+    body = tmp / "b.md"
+    body.write_text("x", encoding="utf-8")
+    for status in (0, 502):
+        Fake.routes[("POST", "/repos/o/r/issues")] = (status, {})
+        p = call(tmp, port, "issue-create", "--title", "t", "--body-file", str(body))
+        assert p.returncode == 4 and "before you retry" in p.stderr, (status, p.returncode, p.stderr)
+    assert len(Fake.calls) == 2, "a write was retried"
+
+
+def test_body_is_read_and_updated(tmp, port):
+    Fake.routes[("GET", "/repos/o/r/pulls/9")] = (200, pr(body="Closes #1"))
+    Fake.routes[("PATCH", "/repos/o/r/pulls/9")] = (200, pr(body="new", base={"ref": "dev"}))
+    assert json.loads(call(tmp, port, "pr-read", "--number", "9").stdout)["body"] == "Closes #1"
+    body = tmp / "b.md"
+    body.write_text("new", encoding="utf-8")
+    p = call(tmp, port, "pr-update", "--number", "9", "--body-file", str(body), "--base", "dev")
+    assert p.returncode == 0 and Fake.calls[-1][2] == {"body": "new", "base": "dev"}, (p.stderr, Fake.calls[-1])
+    assert call(tmp, port, "pr-update", "--number", "9").returncode == 2
+
+
+def test_only_a_remote_of_this_checkout(tmp, port):
+    for repo in ("o/other", "x/y"):
+        p = call(tmp, port, "pr-read", "--number", "9", "--repo", repo)
+        assert p.returncode == 2 and "remote" in p.stderr and not Fake.calls, (repo, p.stderr)
+    Fake.routes[("GET", "/repos/up/stream/pulls/9")] = (200, pr())
+    assert call(tmp, port, "pr-read", "--number", "9", "--repo", "up/stream").returncode == 0
 
 
 def test_issues(tmp, port):
