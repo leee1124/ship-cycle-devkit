@@ -124,7 +124,7 @@ and runs the scripts in Claude mode. Codex skips a plugin's hooks until the user
 tool call that breaks one of four rules, and only while a non-terminal cycle exists in this checkout or a linked
 worktree: a commit on a protected or maintained branch; an agent spawned without `model` on the cycle's branch; a git
 command that moves the branch or tree while `gitFreeze` is active (`git worktree` add, remove, move and prune: any
-cycle's freeze); `git stash` in a linked worktree. The denial names the
+cycle's freeze, but a snapshot freeze allows its own `add --detach`); `git stash` in a linked worktree. The denial names the
 rule and the way forward. Judgment rules (scope, triage, test-first) stay prose.
 
 It is a guardrail, not a boundary: it reads the command text, so a script, an alias or `bash -c` passes, and whatever it

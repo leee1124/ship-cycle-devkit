@@ -1,7 +1,6 @@
 # When fix rounds do not converge
 
-The loop cap (3 per gate, §ship-cycle — Pipeline) says when to stop. When they are not getting closer, "one more
-round" is the wrong offer (#163). This applies
+The loop cap (3 per gate, §ship-cycle — Pipeline) says when to stop (#163). This applies
 to the design critic (G3) and to review (G8), external reviewers included.
 
 ## Same defect class twice → sweep, not another point fix

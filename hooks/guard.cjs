@@ -5,7 +5,7 @@
 //   1. `git commit` on a protected or maintained branch (core rule 4);
 //   2. an agent spawned without an explicit `model` while this branch's cycle runs (core rule 6; forks exempt);
 //   3. a git command that moves the branch or the worktree while the cycle's `gitFreeze` is active (`git worktree`
-//      add/remove/move/prune: any cycle's freeze);
+//      add/remove/move/prune: any cycle's freeze, except a `releaseOn: "snapshot"` freeze's own `add --detach`);
 //   4. `git stash` in a linked worktree (all worktrees share one stash).
 //
 // A guardrail, not a boundary: it reads the command text, so an alias, a script or `bash -c` gets past it. Anything it
@@ -21,14 +21,20 @@ const TERMINAL = new Set(["complete", "failed", "cancelled"]);
 const DEFAULT_PROTECTED = ["main", "master", "dev"];
 const FROZEN = new Set(["commit", "merge", "rebase", "reset", "checkout", "switch", "cherry-pick", "revert", "pull", "am",
   "stash", "restore", "clean", "push", "apply", "rm", "mv", "update-ref"]);
-const BRANCH_MOVE_RE = /^(-[A-Za-z]*[fmMC][A-Za-z]*|--force|--move)$/;
 const WORKTREE_WRITES = new Set(["add", "remove", "move", "prune"]);
 const STASH_SAFE = new Set(["list", "show", "create"]); // none of them touches the stash list or the tree
-const CREATE_FLAGS = { switch: ["-c", "-C", "--create", "--force-create", "--orphan"], checkout: ["-b", "-B", "--orphan"] };
+// The options that create the branch moved to; the name may be attached (`-bfoo`, `--orphan=foo`).
+const CREATE_FLAGS = { switch: /^(?:-[A-Za-z]*?[cC]|--(?:force-)?create(?:=|$)|--orphan(?:=|$))([\s\S]*)$/,
+  checkout: /^(?:-[A-Za-z]*?[bB]|--orphan(?:=|$))([\s\S]*)$/ };
+const DRY_RUN_VERBS = new Set(["clean", "push", "rm", "mv", "prune"]); // where `-n` means --dry-run
+const SHORT_FLAGS_RE = /^-[A-Za-z]+$/; // a cluster like `-fd`; which letters it holds is checked apart
+const APPLY_READS = new Set(["--check", "--stat", "--numstat", "--summary"]);
 const KEYWORDS = new Set(["{", "!", "then", "do", "else", "time", "if", "elif", "while", "until"]);
 // Commands that run another command: the options of each that take a separate value.
 const WRAPPERS = new Map([["env", ["-u", "--unset"]], ["timeout", ["-k", "--kill-after", "-s", "--signal"]],
   ["command", []], ["exec", ["-a"]], ["nohup", []], ["nice", ["-n", "--adjustment"]]]);
+// Going to the top of the current checkout does not leave it.
+const TOPLEVEL_CD_RE = /\bcd[ \t]+("?)\$\(git rev-parse --show-toplevel\)\1(?=[ \t]*(?:$|[;&|\n)]))/g;
 const SPAWN_TOOLS = new Set(["Task", "Agent"]);
 const BRANCH_RE = /^[A-Za-z0-9._/-]{1,80}$/;
 const MAX_STDIN = 4 * 1024 * 1024;
@@ -109,16 +115,22 @@ function protectedBranches(checkout) {
 }
 
 // Splits shell text into simple commands (arrays of words), with "(" and ")" between them where a subshell or `$(`
-// opens and closes. Quotes, comments and here-documents are honoured; expansions are kept as plain text. With
-// `nested`, reading stops at the `)` closing the substitution that starts at `from`. Returns { commands, end }.
+// opens and closes. Quotes, comments, here-documents and redirections (dropped with their target) are honoured;
+// expansions are kept as plain text. With `nested`, reading stops at the `)` closing the substitution that starts at `from`. Returns { commands, end }.
 function scan(text, from = 0, nested = false) {
   const commands = [];
   const hereDocs = [];
   let words = [];
   let word = null;
   let depth = 0;
-  const endWord = () => { if (word !== null) words.push(word); word = null; };
-  const endCommand = () => { endWord(); if (words.length) commands.push(words); words = []; };
+  let target = false; // the next word is a redirection's target
+  // Inside `(( ))`, `<` and `>` are operators: the depth at which it opened, else null.
+  let arithmetic = nested && text[from] === "(" ? 0 : null;
+  const endWord = () => {
+    if (word !== null) { if (!target) words.push(word); target = false; }
+    word = null;
+  };
+  const endCommand = () => { endWord(); target = false; if (words.length) commands.push(words); words = []; };
   let i = from;
   for (; i < text.length; i++) {
     const c = text[i];
@@ -131,17 +143,26 @@ function scan(text, from = 0, nested = false) {
       i = end;
     } else if (c === "#" && word === null) {
       while (i + 1 < text.length && text[i + 1] !== "\n") i++;
-    } else if (c === "<" && text[i + 1] === "<" && text[i + 2] !== "<") {
-      const m = /^<<(-?)[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|\\?([^\s;&|<>()]+))/.exec(text.slice(i, i + 200));
-      endWord();
-      if (m) { hereDocs.push({ tabs: m[1] === "-", end: m[2] ?? m[3] ?? m[4] }); i += m[0].length - 1; } else i++;
+    } else if (arithmetic === null && (c === "<" || c === ">" || (c === "&" && text[i + 1] === ">"))) {
+      if (/^\d+$/.test(word || "")) word = null; // the descriptor in `2>`
+      if (c === "<" && text[i + 1] === "<" && text[i + 2] !== "<") {
+        const m = /^<<(-?)[ \t]*(?:'([^'\n]*)'|"([^"\n]*)"|\\?([^\s;&|<>()]+))/.exec(text.slice(i, i + 200));
+        endWord();
+        if (m) { hereDocs.push({ tabs: m[1] === "-", end: m[2] ?? m[3] ?? m[4] }); i += m[0].length - 1; } else i++;
+      } else {
+        endWord();
+        i += /^(<<<|&>>|&>|>>|>\||>&|<&|<>|>|<)/.exec(text.slice(i, i + 3))[0].length - 1;
+        target = text[i + 1] !== "("; // `>(cmd)` is a process substitution
+      }
     } else if (c === "\n") {
       endCommand();
       while (hereDocs.length) i = skipHereDoc(text, i, hereDocs.shift());
     } else if (c === "(" || c === ")") {
       endCommand();
       if (c === ")" && nested && depth === 0) break;
+      if (c === "(" && text[i + 1] === "(" && arithmetic === null) arithmetic = depth;
       depth += c === "(" ? 1 : -1;
+      if (arithmetic !== null && c === ")" && depth <= arithmetic) arithmetic = null;
       commands.push(c);
     } else if (";&|".includes(c)) endCommand();
     else if (c === " " || c === "\t" || c === "\r") endWord();
@@ -211,23 +232,29 @@ function directoryAfter(words, dir) {
   return directory(dir, words.slice(1).find((w) => w === "-" || !w.startsWith("-")));
 }
 
-// { verb, args, dir } for a git command, or null.
-function gitCall(words, cwd) {
+// { verb, args, dir } for a git command, or null. `elsewhere`: the command names its own git directory.
+function gitCall(words, cwd, elsewhere) {
   if (!/^(?:.*[\\/])?git(?:\.exe)?$/.test(words[0] || "")) return null;
-  let dir = cwd;
+  let dir = elsewhere ? null : cwd;
   let i = 1;
   for (; i < words.length && words[i].startsWith("-"); i++) {
     if (words[i] === "-C") dir = directory(dir, words[++i]);
-    else if (["-c", "--git-dir", "--work-tree", "--namespace"].includes(words[i])) i++;
+    else if (/^--git-dir(=|$)/.test(words[i])) { dir = null; if (words[i] === "--git-dir") i++; }
+    else if (["-c", "--work-tree", "--namespace"].includes(words[i])) i++;
   }
   return { verb: words[i], args: words.slice(i + 1), dir };
 }
 
-// Help and dry runs change nothing. `-n` is a dry run for `clean` only: on `commit` it is --no-verify.
+const hasFlag = (args, letters, ...long) =>
+  args.some((a) => long.includes(a) || (SHORT_FLAGS_RE.test(a) && [...letters].some((l) => a.includes(l))));
+
+// Help, dry runs and `apply`'s reports change nothing. On `commit`, `-n` is --no-verify, not a dry run.
 function isHarmless({ verb, args }) {
   const end = args.indexOf("--");
-  return (end < 0 ? args : args.slice(0, end)).some((a) => a === "--help" || a === "-h" || a === "--dry-run"
-    || (verb === "clean" && /^-[A-Za-z]*n/.test(a)));
+  const options = end < 0 ? args : args.slice(0, end);
+  const dryRun = DRY_RUN_VERBS.has(verb === "worktree" ? args[0] : verb) && hasFlag(options, "n");
+  const report = verb === "apply" && !options.includes("--apply") && options.some((a) => APPLY_READS.has(a));
+  return dryRun || report || options.some((a) => a === "--help" || a === "-h" || a === "--dry-run");
 }
 
 function isBranch(checkout, name) {
@@ -239,24 +266,41 @@ function isBranch(checkout, name) {
   return packed.split(/\r?\n/).some((line) => line.endsWith(` refs/heads/${name}`));
 }
 
-// The branch a `switch` or `checkout` leaves the checkout on: a name, null (unknown) or undefined (unchanged).
-function branchAfter({ verb, args, dir }, checkout) {
+// The branch a call leaves the checkout on: a name, null (unknown) or undefined (unchanged).
+function branchAfter({ verb, args, dir }, checkout, branch) {
+  const names = args.filter((a) => !a.startsWith("-") && a !== "");
+  if (verb === "branch") {
+    if (!hasFlag(args, "mM", "--move")) return undefined;
+    if (names.length === 1) return names[0];
+    return names[0] === branch ? names[1] : undefined;
+  }
   if (!Object.prototype.hasOwnProperty.call(CREATE_FLAGS, verb)) return undefined;
-  const create = args.findIndex((a) => CREATE_FLAGS[verb].includes(a));
-  if (create >= 0) return args[create + 1] || null;
+  for (let i = 0; i < args.length; i++) {
+    const create = CREATE_FLAGS[verb].exec(args[i]);
+    if (create) return create[1] || args[i + 1] || null;
+  }
   if (args.some((a) => a === "-" || a === "-d" || a === "--detach")) return null;
-  const names = args.filter((a) => !a.startsWith("-"));
   if (verb === "switch") return names[0] || null;
-  if (args.includes("--") || names.length !== 1) return undefined; // paths are restored, the branch stays
+  const paths = args.indexOf("--"); // a trailing `--` only says that the name before it is a branch
+  if ((paths >= 0 && paths < args.length - 1) || names.length !== 1) return undefined; // paths are restored
   if (isBranch(checkout, names[0])) return names[0];
   return fs.existsSync(path.resolve(dir, names[0])) ? undefined : null;
 }
 
 const isFrozen = (state) => Boolean(state && state.gitFreeze && state.gitFreeze.active === true);
 
+// docs/external-review.md: under its own `releaseOn: "snapshot"` freeze a cycle pins the head in a detached worktree.
+function isSnapshotCapture(args, frozen, branch) {
+  return args[0] === "add" && args.some((a) => a === "--detach" || a === "-d")
+    && frozen.every((s) => s.branch === branch && s.gitFreeze.releaseOn === "snapshot");
+}
+
 function freezeDenies({ verb, args }, cycles, branch) {
-  if (verb === "worktree") return WORKTREE_WRITES.has(args[0]) && cycles.some(isFrozen);
-  const moves = FROZEN.has(verb) || (verb === "branch" && args.some((a) => BRANCH_MOVE_RE.test(a)));
+  if (verb === "worktree") {
+    const frozen = cycles.filter(isFrozen);
+    return WORKTREE_WRITES.has(args[0]) && frozen.length > 0 && !isSnapshotCapture(args, frozen, branch);
+  }
+  const moves = FROZEN.has(verb) || (verb === "branch" && hasFlag(args, "fmMC", "--force", "--move"));
   if (!moves || (verb === "stash" && STASH_SAFE.has(args[0]))) return false;
   return isFrozen(cycles.find((s) => s.branch === branch));
 }
@@ -288,24 +332,26 @@ function judgeCall(call, branches) {
   if (!checkout) return null;
   const branch = branches.has(checkout.gitDir) ? branches.get(checkout.gitDir) : checkout.branch;
   const reason = judgeGit(call, checkout, branch);
-  const next = branchAfter(call, checkout);
+  const next = branchAfter(call, checkout, branch);
   if (next !== undefined) branches.set(checkout.gitDir, next);
   return reason;
 }
 
 function judgeBash(command, cwd) {
   if (!command.includes("git")) return null;
+  const text = command.replace(TOPLEVEL_CD_RE, "cd .");
   let dir = cwd;
   const outer = []; // the directory to restore when each subshell closes
   const branches = new Map();
-  for (const item of scan(command).commands) {
+  for (const item of scan(text).commands) {
     if (item === "(") outer.push(dir);
     else if (item === ")") dir = outer.length ? outer.pop() : dir;
     else {
       const words = withoutPrefixes(item);
       const changed = directoryAfter(words, dir);
       if (changed !== undefined) { dir = changed; continue; }
-      const call = gitCall(words, dir);
+      const prefix = item.slice(0, item.length - words.length);
+      const call = gitCall(words, dir, prefix.some((w) => w.startsWith("GIT_DIR=")));
       const reason = call && judgeCall(call, branches);
       if (reason) return reason;
     }

@@ -90,7 +90,7 @@ def test_a_directory_it_cannot_read_is_let_through(tmp):
     r = Repo(tmp, branch="main")
     wt = r.worktree("feat/y")
     for command in (f"WT='{wt}'; cd \"$WT\" && git commit -m x", 'git -C "$WT" commit -m x', "cd ~/zzz && git commit -m x",
-                    "cd `pwd`/x && git commit -m x", "cd $(git rev-parse --show-toplevel) && git commit -m x",
+                    "cd `pwd`/x && git commit -m x", "cd $(git rev-parse --show-cdup) && git commit -m x",
                     "git worktree add new/b -b feat/b && cd new/b && git commit -m x", f"pushd '{wt}' && git commit -m x",
                     "cd - && git commit -m x", "cd && git commit -m x"):
         assert bash(r.top, command) is None, command
@@ -122,7 +122,7 @@ def test_the_branch_is_followed_through_a_command(tmp):
 def test_message_text_is_not_a_command(tmp):
     r = Repo(tmp)
     wt = r.worktree("feat/y", stage="sc-implement")
-    message = "git commit -m \"$(cat <<'EOF'\nsay \"no\" (now\ngit stash\nit's fine\nEOF\n)\""
+    message = "git commit -m \"$(cat <<'EOF'\nfix 5\" (now\ngit stash\nEOF\n)\""
     assert bash(wt, message) is None
     assert "stash" in (bash(wt, message + " && git stash") or "")
     assert bash(wt, "cat <<-EOF\n\tx\n\tEOF\ngit stash"), "a <<- body ends at a tab-indented delimiter"
@@ -136,6 +136,95 @@ def test_harmless_forms_are_let_through(tmp):
     Repo.head(r.top / ".git", "feat/x")
     for command in ("git clean -n", "git clean -nfd", "git switch -h", "git push --dry-run", "git worktree prune --dry-run"):
         assert bash(r.top, command) is None, command
+
+
+def protected_repo(tmp):
+    r = Repo(tmp, branch="main")
+    r.worktree("feat/y")
+    refs = r.top / ".git" / "refs" / "heads"
+    (refs / "feat").mkdir(parents=True)
+    for name in ("main", "topic", "feat/x"):
+        (refs / name).write_text("0" * 40, encoding="utf-8")
+    return r
+
+
+def check(cwd, denied=(), allowed=()):
+    wrong = [("allowed", c) for c in denied if not bash(cwd, c)] + [("denied", c) for c in allowed if bash(cwd, c)]
+    assert not wrong, wrong
+
+
+def test_redirections_are_not_arguments(tmp):
+    r = protected_repo(tmp)
+    check(r.top, allowed=[f"git checkout topic {redirect} && git commit -m x" for redirect in (
+        "2>/dev/null", "2>&1", ">/dev/null", "> /dev/null 2>&1", ">>log", ">| log", "< /dev/null", "&>/dev/null", "&>> log", "<&0",
+        ">&2", "2> 'a b'")])
+    check(r.top, allowed=("git switch 2>&1 topic && git commit -m x", "git >log checkout topic && git commit -m x"),
+          denied=("git commit -am x > /dev/null 2>&1", "git 2>&1 commit -m x", "diff <(ls) >(cat); git commit -m x",
+                  "cat <<EOF > f\ngit stash\nEOF\ngit commit -m x"))
+    Repo.head(r.top / ".git", "feat/x")
+    check(r.top, denied=[f"git {verb} main {redirect} && git commit -m x" for verb in ("checkout", "switch")
+                         for redirect in ("2>/dev/null", "2>&1", ">/dev/null 2>&1")])
+
+
+def test_here_strings_and_shifts_are_not_here_documents(tmp):
+    r = protected_repo(tmp)
+    check(r.top, denied=('cat <<< "x"\ngit commit -m x', "cat <<<x\ngit commit -m x", "x=$((1<<2))\ngit commit -m x",
+                         "((x = 1 << n))\ngit commit -m x", 'echo "$((1<<a))"\ngit commit -m x'),
+          allowed=("cat <<EOF\ngit commit -m x\nEOF", "x=$((1<<2)); cat <<EOF\ngit commit -m x\nEOF"))
+
+
+def test_more_ways_to_move_the_branch(tmp):
+    r = protected_repo(tmp)
+    check(r.top, allowed=[f"{move} && git commit -m x" for move in (
+        "git checkout -bfoo", "git checkout -qb foo", "git switch -qc foo", "git switch -cfoo", "git checkout --orphan=foo",
+        "git switch --create=foo", "git switch --orphan foo", "git switch -C foo", "git checkout feat/x --", "git branch -m new",
+        "git branch -M new", "git branch --move main new")])
+    check(r.top, denied=("git branch -m topic new && git commit -m x", "git checkout topic -- && git checkout main -- && git commit -m x"))
+    Repo.head(r.top / ".git", "feat/x")
+    check(r.top, denied=("git switch -C main && git commit -m x", "git switch --orphan main && git commit -m x",
+                         "git branch -m main && git commit -m x", "git checkout main -- && git commit -m x"))
+
+
+def test_another_git_dir_is_unknown(tmp):
+    r = protected_repo(tmp)
+    other = r.top / ".git" / "worktrees" / "wt"
+    check(r.top, allowed=(f"git --git-dir='{other}' commit -m x", "git --git-dir ../o/.git commit -m x",
+                          f"GIT_DIR='{other}' git commit -m x", f"env GIT_DIR='{other}' git commit -m x"),
+          denied=("git --git-dir x status && git commit -m x",))
+
+
+def test_dry_runs_and_read_only_apply(tmp):
+    r = Repo(tmp, frozen=True)
+    check(r.top, allowed=("git push -n", "git rm -n f", "git mv -n a b", "git worktree prune -n", "git apply --check p",
+                          "git apply --stat p", "git apply --numstat p", "git apply --summary p"),
+          denied=("git apply --check --apply p", "git apply --stat --apply p", "git commit -n -m x", "git worktree add -n p"))
+
+
+def test_a_snapshot_freeze_allows_its_detached_worktree(tmp):
+    r = Repo(tmp, frozen=True)
+    add = "git worktree add --detach ../snap abc123"
+    assert bash(r.top, add), "no releaseOn: denied"
+    state = r.top / ".claude" / "ship-cycle" / "feat-x.json"
+    data = json.loads(state.read_text(encoding="utf-8"))
+    data["gitFreeze"]["releaseOn"] = "snapshot"
+    state.write_text(json.dumps(data), encoding="utf-8")
+    check(r.top, allowed=(add, "git worktree add -d ../snap HEAD"),
+          denied=("git worktree add ../snap", "git worktree add -b n ../snap", "git worktree remove ../snap", "git checkout -b y"))
+    Repo.state(r.top, "feat/other", "sc-review", frozen=True)
+    check(r.top, denied=(add,))
+
+
+def test_toplevel_of_the_current_checkout(tmp):
+    r = protected_repo(tmp)
+    check(r.top, denied=('cd "$(git rev-parse --show-toplevel)" && git commit -m x', "cd $(git rev-parse --show-toplevel); git commit -m x"),
+          allowed=('cd "$(git rev-parse --show-toplevel)/.." && git commit -m x', "cd $(git rev-parse --show-toplevel)/x && git commit -m x"))
+
+
+def test_prefixes_keywords_and_popd(tmp):
+    r = protected_repo(tmp)
+    check(r.top, denied=[f"{prefix} git commit -m x" for prefix in (
+        "exec", "exec -a n", "nohup", "nice", "nice -n 5", "env -u A", "env -i A=1", "if false; then :; elif", "while", "until")],
+          allowed=("popd && git commit -m x", "popd; git commit -m x"))
 
 
 def test_default_protected_branches(tmp):
