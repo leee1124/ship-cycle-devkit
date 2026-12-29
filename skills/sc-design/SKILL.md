@@ -28,8 +28,7 @@ Produce a design doc, not an implementation:
 - **Verify contracts, never assume them** (hard rule): for any API/DTO/entity the change integrates with,
   read the **actual** endpoint/entity/serialized response and record the real field names/types — do not
   guess from a plausible-looking shape. Assumed contracts silently propagate to the implementer and
-  surface as runtime crashes (a real dogfood run passed `{exerciseName,weight}` when the endpoint
-  returned a JPA entity `{exerciseId,estimated1rm}` → the widget crashed). If the backend returns a raw
+  surface as runtime crashes. If the backend returns a raw
   entity, flag it (constitution #6) and design the frontend against the *actual* serialization.
   This is the per-feature guard; for a **first cross-surface integration or a large/ahead-of-backend
   surface**, run the macro sweep (`sc-audit`) first — a whole surface can drift on assumed contracts and
@@ -63,8 +62,7 @@ full-stack change, run **N architects in parallel, partitioned by axis** — e.g
 slice** and each required to **state the seam contract** it exposes to the others (function names,
 input/output types). Then **one** critic reviews the **union** of their docs (it must, so it catches
 *inter-axis* contradictions — mismatched seam signatures, one axis's "no schema change" colliding with
-another's "persist a new field"). This is the design-stage analogue of `sc-implement`'s partitioning:
-same "exclusive slices + explicit seams" discipline, applied to the read-only design. Keep it to one
+another's "persist a new field"). Keep it to one
 architect for a single-axis change — splitting there is pure overhead.
 
 ### Bake-off — N candidates competing on the same problem (optional, the user decides)

@@ -48,8 +48,7 @@ from an argued one. Label every claim with one of:
   argued it correct**; `ci-deferred` means **nothing in this run observed it at all**. Do not collapse
   them. "Covered in CI" is a true statement and is **not** a `test` label here: this cycle did not observe
   it pass, and G11's labels record what *this run* proved.
-  If **every** criterion lands on `review-only` for this reason, say that in one line rather than letting a
-  claim map of quarantines read like a verified change.
+  If **every** criterion lands on `review-only` for this reason, say that in one line.
 
 **Appearance claims of a UI nature** (`${CLAUDE_PLUGIN_ROOT}/docs/visual-check.md` — Visual evidence) map
 to `state.visualCheck[<nature>]`, not to screenshots: `owner-confirmed` → **`live (owner-confirmed)`**,
@@ -156,10 +155,8 @@ profile, staleness and restore rules still apply.
   `git merge-tree --write-tree <base> HEAD` (git ≥2.38; a `CONFLICT` line = conflicts) — or the host's
   merge-preview API. On conflict: `git merge <base>` into the branch, resolve, re-verify, then push. After
   pushing, confirm the host reports the PR **mergeable / clean** (poll its `mergeable` state — it computes
-  asynchronously, so treat `null` as "retry", not "clean"). This is cheap insurance against a branch cut
-  before a sibling PR merged, or one that appends to the same files (e.g. i18n/message bundles, lockfiles)
-  — those conflict on content even when the logic is disjoint, and surface only at merge time otherwise. A
-  concurrently-merged sibling can dirty an already-open PR, so **re-check open PRs on request**.
+  asynchronously, so treat `null` as "retry", not "clean"). It catches a branch cut before
+  a sibling PR merged, or one that appends to the same files (message bundles, lockfiles).
 - **When shipping continuously (not waiting for merges), also probe sibling *open* PRs, not just the base.**
   The merge-tree check above compares against the base branch only — but two still-open PRs can collide with
   *each other* even though each merges cleanly into base. The classic case: append-only files where every PR
@@ -277,9 +274,7 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   `(#NN)` in the title, or a prose heading like `#NN —`) does **not** auto-close on merge — the host only
   honors the `Closes`/`Fixes`/`Resolves` keyword, and a per-issue keyword is required (`Closes #90, closes
   #91` — not `Closes #90, #91`). If a fully-done issue's token is missing or keyword-less, **patch the body**
-  before merge (or, if already merged, `comment + close` the issue). This is the same failure class the cold
-  lens guards against: the narrative body reads complete while the machine-readable token silently leaked,
-  leaving a finished issue open and polluting the backlog.
+  before merge (or, if already merged, `comment + close` the issue).
 - **Assert every finding carries a disposition, and that filed ones were filed (§core 5).** Quantify over **every
   finding in the review artifact, not only the ones marked filed**: *fixed here* (visible in this diff), *filed as
   `#NN`* (the issue **exists** and the PR body carries its `Refs #NN`), *reported privately* (security; the PR shows only
@@ -381,11 +376,8 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   Critical/High (`refutedCarried`) shown as such, routedTo, unresolved count, superseded),
   one line per failure in `state.debug` (gate, failure, hypotheses tested and rejected, the last result),
   and the open `notVerified` items (no `coveredBy`) from G11.
-  **Record `unavailable` for anything the host does not expose — never estimate a number.** Ordering is
-  the whole point, and the branch/state deletes below are not the only hazard: the cycle's state file
-  lives in the cycle's working directory, **which is the worktree itself when PREFLIGHT created one**
-  (§ship-cycle State), so the worktree removal below destroys `telemetry` exactly as the explicit delete
-  does. A readout emitted after either one reports nothing.
+  **Record `unavailable` for anything the host does not expose — never estimate a number.** The
+  worktree removal below destroys `telemetry` with the state file, so a readout emitted after it reports nothing.
 - **Archive the gate log before the worktree removal**, by the procedure in
   §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log (Lifetime); G13's final row goes to the archive,
   not to state.

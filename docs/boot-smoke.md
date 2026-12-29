@@ -7,9 +7,8 @@ Part of the `sc-implement` skill, kept here so that the skill stays short. Read 
   and sliced ITs skip full wiring, so a framework-wiring defect — a new type caught by an **unchanged**
   bean/mapper/component scan, a bean-scope clash, a missing-property `@Conditional` — passes every other
   gate yet the app won't boot. If the nature declares `bootCheck`, it **has a loadable context** → **run it
-  on every non-inert change to that nature's production sources** and require it to pass. This is an
-  **outcome floor, not ceremony**: the only thing dialed is whether the nature has a context at all (a
-  UI-leaf nature declares none → never boots).
+  on every non-inert change to that nature's production sources** and require it to pass.
+  A UI-leaf nature has no context, declares none and never boots.
   - **Inert = safe to skip, defined narrowly**: literal code comments / Javadoc (**not** annotations —
     `@Component`/`@Scope`/`@Conditional`/`@MapperScan` edits are wiring changes → always boot), tests, and
     non-runtime assets (images, README, fixtures). **NON-inert by default (always boot)**: production
@@ -23,8 +22,7 @@ Part of the `sc-implement` skill, kept here so that the skill stays short. Read 
     changes pay **zero** extra cost (G5 already runs it). It must force **eager** bean creation — a
     lazy-init context (`spring.main.lazy-initialization=true`) can load green and still fail on first use,
     false-passing the eager `BindingException` this gate exists to catch. It proves the **DI graph is
-    constructible**, not the web layer / filters / health endpoint — those stay sc-qa's HTTP bring-up (so
-    G7b and G9 are not redundant). A genuinely expensive full-server/health boot belongs in **sc-qa (G9)**,
+    constructible**, not the web layer / filters / health endpoint — those stay sc-qa's HTTP bring-up. A genuinely expensive full-server/health boot belongs in **sc-qa (G9)**,
     not as an always-on G7b floor.
   - **No vacuous green** (§core 2): a `bootCheck` selector that matches **zero** tests exits `0` — treat
     that as **misconfig → FAIL**, not pass. Assert a non-zero context-load test actually ran (read the
