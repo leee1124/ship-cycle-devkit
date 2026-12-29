@@ -94,6 +94,9 @@ def main() -> int:
         "low risk; risk=migration": ("unknown", "named"), "low risk refactor, risk: auth": ("unknown", "named"),
         "no schema change, low risk; risk flags: auth": ("unknown", "named"),
         "low-risk path only \\| risk=security": ("unknown", "named"), "low risk; risk: none": ("unknown", "none"),
+        "risk: none; risk lenses not spawned": ("unknown", "none"), "risk: none. Lowers the risk of regressions": ("unknown", "none"),
+        "no risk flags; risk lens skipped": ("unknown", "none"), "risk none (docs only); risk upgrades: none": ("unknown", "none"),
+        "low risk, main risk is flakiness": ("unknown", "none"), "risk: n/a; risk review skipped": ("unknown", "none"),
     }.items():
         log = HEAD + f"| 2026-01-01T09:00:00Z | PREFLIGHT | — | enter | {evidence} |\n"
         held.append(check(f"size and risk of {evidence!r}", (g.trait(log, "size"), g.trait(log, "risk")), want))

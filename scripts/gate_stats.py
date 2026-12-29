@@ -51,7 +51,7 @@ NONE_RE = re.compile(rf"\b0\s*(?:C/H(?:/M)?|{SERIOUS_WORD}(?:\s*/\s*{SERIOUS_WOR
 SIZE_RE = re.compile(r"\b(?:size|tier)\b(?:[\s:=]|\btier\b)*([SML](?:\s*(?:→|->)\s*[SML])*)\b", re.I)
 # "no risk", "risk=auth", "risk flags: none"; "risk-matched" and "risk-based routing" name no risk.
 RISK_RE = re.compile(r"\b(?:no|low)[\s-]+risks?\b(?!-)|"
-                     r"\brisks?\b(?!-)(?:\s+(?:flags?|review)\b)?[\s:=]*(not\s+flagged\b|[^\s,;|]+)", re.I)
+                     r"\brisks?\b(?!-)(?:\s+(?:flags?|review)\b)?(?P<sep>[\s:=]*)(?P<value>not\s+flagged\b|[^\s,;|]+)", re.I)
 MARKUP_RE = re.compile(r"\*+|`|[()]|(?<![A-Za-z])[\"']|[\"'](?![A-Za-z])")
 NO_RISK = {"none", "no", "low", "—", "-", "[]", "n/a", "null", "not flagged"}
 GROUPS = {"size": ("S", "M", "L", "unknown"), "risk": ("named", "none", "unknown")}
@@ -220,8 +220,10 @@ def read_trait(row: str, by: str) -> str | None:
     if by == "size":
         found = SIZE_RE.search(row)
         return found.group(1)[-1].upper() if found else None
-    said = [risk_said(found.group(1)) for found in RISK_RE.finditer(row)]
-    # a risk named anywhere in the row beats an earlier "low risk"
+    found = list(RISK_RE.finditer(row))
+    # "risk: x" and "risk=x" state the value; "the risk of x" is prose and counts only as the first mention
+    stated = [f for f in found if set(f["sep"] or "") & set(":=")]
+    said = [risk_said(f["value"]) for f in stated or found[:1]]
     return ("named" if "named" in said else "none") if said else None
 
 
