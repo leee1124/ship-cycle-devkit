@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.55 — Measuring whole components (#205)
+
+- **Review setups compared.** `evals/review_compare.py` runs one combined reviewer, the combined one plus the cold lens,
+  and the full lens set on eight seeded-defect tasks, with a role-blind judging sheet. Live runs are manual.
+- **Gate statistics by group.** `gate_stats.py --by size|risk`.
+
 ## 0.3.54 — Small leftovers, a guard hook, Codex hooks (#197 #203 #206)
 
 - **Small leftovers (#197).** Critic objections have a severity. When only Medium and Low ones remain at G3, one

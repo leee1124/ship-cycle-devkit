@@ -19,6 +19,8 @@ jobs:
         run: python3 scripts/validate_selftest.py
       - name: Test the gate statistics
         run: python3 scripts/gate_stats_test.py
+      - name: Test the review comparison (fake claude, no model call)
+        run: python3 evals/review_compare_test.py
       - name: Test the state writer
         run: python3 scripts/cycle_state_test.py
       - name: Test the guard hook
@@ -41,6 +43,8 @@ jobs:
         run: python scripts/validate_selftest.py
       - name: Test the gate statistics
         run: python scripts/gate_stats_test.py
+      - name: Test the review comparison (fake claude, no model call)
+        run: python evals/review_compare_test.py
       - name: Test the state writer
         run: python scripts/cycle_state_test.py
       - name: Test the guard hook

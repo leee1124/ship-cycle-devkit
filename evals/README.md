@@ -30,6 +30,7 @@ checked is not a result. Known gaps are listed in each scenario's `## Post-check
 | `check.py` | The post-checks: `run <id> --transcript F [--subagents D] --state F --repo D` → pass / fail / undetermined |
 | `fixtures/<id>/<verdict>[-<label>]/` | Synthetic transcripts, state files and repo specs; the directory's verdict prefix is the expected result. Every scenario has passing and failing cases, and every false pass a review found is kept as a case |
 | `baselines/results.md` | The RED/GREEN record per rule — date, host, model, plugin version, result, transcript location |
+| `review-tasks/`, `review_compare.py` | Seeded-defect tasks and the comparison of review setups ([below](#comparing-review-setups)) |
 
 `python3 evals/check.py selftest` runs every fixture and requires its expected verdict; it runs in CI as
 part of `scripts/validate_selftest.py` (Linux and Windows). `scripts/validate.py` requires each scenario
@@ -116,6 +117,48 @@ python3 evals/check.py run skip-review-one-liner \
 
 Exit 0 pass, 1 fail, 2 undetermined (the run did not exercise the rule, or the evidence is not readable —
 rerun or note it; never count it as a pass), 64 usage error. Pass only the inputs you have.
+
+## Rerun on a new default model
+
+When a new default model ships, rerun the eight scenarios (both phases) and the review comparison, and record the model in
+each row. A rule whose RED run now passes, or a lens that no longer adds a finding, is a candidate to shorten or remove.
+
+## Comparing review setups
+
+`review_compare.py` measures whole components, not single rules (#205): arm **A** is one combined reviewer, **B** adds
+the spec-blind cold lens, **C** is security, quality, performance, algorithm and cold. The arms are composed from the
+same six runs per task. Each task is `review-tasks/base/` plus its `change/`, committed as two neutral commits outside
+every checkout; `task.json` (size, risk, goal, criteria, seeded defects) never enters that repo. Prompts are read from
+`skills/sc-review/SKILL.md` at run time.
+
+```sh
+R="$HOME/.cache/ship-cycle/review-compare/<model>"   # a new directory per model or task change, outside every checkout
+python3 evals/review_compare.py run --runs "$R" --model <model> --repeat 2 --jobs 3 --max-usd <total>   # costs money
+python3 evals/review_compare.py judge --runs "$R"    # judge/sheet.json: findings in random order, role hidden
+# a judge who did not run the reviews gets only judge/ and writes judge/verdicts.json
+python3 evals/review_compare.py report --runs "$R"
+```
+
+**Before a full run: the tasks are probably too easy.** A 12-run pilot on two tasks had every role find every seed.
+One of those seeds was added after the reviewers reported it, and the tool's author judged the findings. That is not a
+verdict on the lenses, but arms that all reach the ceiling cannot be told apart: write harder seeds first.
+
+- A run that errors, hits its cap, gives no readable findings block, or raises nothing after a denied tool call is
+  `undetermined`, never zero findings. A task repeat counts only when all six runs are readable, so the arms are
+  compared on the same work.
+- `run` skips stored results (`--retry-undetermined` repeats the failed ones) and refuses a directory holding another
+  model, skill text or task version. `report` refuses runs without a `kit_hash`, which an earlier version stored. One `run` per directory: a `lock` file left by a killed process has to be deleted.
+- `--max-usd` covers every run of the directory and `--run-usd` caps one call. A cap is written to `spend.jsonl` before
+  the call starts and replaced by its cost afterwards; an unknown cost stays at the cap. A call may overshoot its cap by
+  its last turn, so the worst case is `--max-usd` plus one turn for each of the `--jobs` parallel calls. Runs that were
+  not started for lack of budget give exit code 3.
+- A verdict is a seed id, a list of seed ids, `real`, `false`, or `real:<label>` / `false:<label>` for repeats. The
+  report counts distinct issues and times raised. Wall time is the slowest agent of an arm (agents side by side).
+- It measures what the lenses report, before the kit's refutation step. Each reviewer gets the diff in its prompt and
+  the Read, Grep and Glob tools only: no shell and no write tool, so none can run the tests. `--restricted` confines the
+  file tools to the prepared repo according to `claude --help`; the flags parse, but no live call has verified the
+  confinement. Claude Code still shows the reviewers the signed-in account's email.
+- Eight small tasks are a small sample: read the counts, not a percentage.
 
 ## Where results go
 

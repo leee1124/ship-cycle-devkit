@@ -34,6 +34,7 @@ Composable skills — a thin orchestrator that chains one short skill per stage 
 | Structural self-check | `scripts/validate.py` + `scripts/validate_selftest.py` | Cross-references, state producers/consumers, gate coverage, manifest and version parity — run in CI on both OSes |
 | Gate statistics | `scripts/gate_stats.py` + `evals/gate-cost.md` | Per-gate passes, failures and time from archived gate logs, and the keep/merge decision drawn from them |
 | Behaviour evals | `evals/` | Pressure scenarios per load-bearing rule + deterministic post-checks on transcript/state/git; checkers tested on fixtures in CI, live RED/GREEN runs manual (never a required check) |
+| Review comparison | `evals/review_compare.py` | Seeded-defect tasks: defects found, false findings, tokens and time per review setup; live runs manual |
 | Impl prompt templates | `prompts/impl-{backend,web,mobile}.md` | Stack-specific implementation prompts (adapt to your stack) |
 | Overlay config + schema | `docs/ship-cycle.config.{example,schema}.json` | The per-project config and its JSON Schema |
 | Observability commands | `commands/` | User-invokable `/status` · `/resume` · `/ship` slash commands (read-only by default) |

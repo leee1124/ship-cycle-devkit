@@ -2,6 +2,7 @@
 """Summarise archived gate logs per gate: rows, passes, failures, what the failures named, and elapsed time (#191).
 
     python3 scripts/gate_stats.py <log or directory> ...      # directories are searched for *.log.md and *gate-log*.md
+    python3 scripts/gate_stats.py --by size|risk <...>        # one table per size tier, or with and without a named risk
     python3 scripts/gate_stats.py --unreadable <...>          # also list every row it could not read
 
 Read-only and local: it prints counts, never log text, unless --unreadable is given. The logs are written by hand by
@@ -44,6 +45,16 @@ LETTERS = {"B": "blocker", "C": "critical", "H": "high", "M": "medium", "L": "lo
 # "0 C/H", "0 Critical/High", "Critical/High 0", "0 High": says there was none.
 NONE_RE = re.compile(rf"\b0\s*(?:C/H(?:/M)?|{SERIOUS_WORD}(?:\s*/\s*{SERIOUS_WORD})*|{MINOR_WORD})\b|"
                      rf"\b(?:C/H|{SERIOUS_WORD}(?:\s*/\s*{SERIOUS_WORD})*|{MINOR_WORD})\s*[:=x]?\s*0\b", re.I)
+
+
+# "size L", "size=`M`", "size: Tier M", "tier S"; "M→L" is the later one. A possessive ("the size's fine") is no size.
+SIZE_RE = re.compile(r"\b(?:size|tier)\b(?:[\s:=]|\btier\b)*([SML](?:\s*(?:→|->)\s*[SML])*)\b", re.I)
+# "no risk", "risk=auth", "risk flags: none"; "risk-matched" and "risk-based routing" name no risk.
+RISK_RE = re.compile(r"\b(?:no|low)[\s-]+risks?\b(?!-)|"
+                     r"\brisks?\b(?!-)(?:\s+(?:flags?|review)\b)?(?P<sep>[\s:=]*)(?P<value>not\s+flagged\b|[^\s,;|]+)", re.I)
+MARKUP_RE = re.compile(r"\*+|`|[()]|(?<![A-Za-z])[\"']|[\"'](?![A-Za-z])")
+NO_RISK = {"none", "no", "low", "—", "-", "[]", "n/a", "null", "not flagged"}
+GROUPS = {"size": ("S", "M", "L", "unknown"), "risk": ("named", "none", "unknown")}
 
 
 @dataclass
@@ -196,6 +207,46 @@ def summarise(texts: dict[str, str]) -> Summary:
     return s
 
 
+def risk_said(value: str | None) -> str:
+    """One RISK_RE match: "no risk" and "low risk" carry no value."""
+    value = " ".join((value or "none").lower().rstrip(".:").split())
+    # the whole value first: "n/a" holds a slash of its own, "low/none" is two words
+    return "none" if value in NO_RISK or all(w in NO_RISK for w in value.split("/")) else "named"
+
+
+def read_trait(row: str, by: str) -> str | None:
+    """What one row says about the size or the risk, or None."""
+    row = MARKUP_RE.sub(" ", row)
+    if by == "size":
+        found = SIZE_RE.search(row)
+        return found.group(1)[-1].upper() if found else None
+    found = list(RISK_RE.finditer(row))
+    # "risk: x" and "risk=x" state the value; "the risk of x" is prose and counts only as the first mention
+    stated = [f for f in found if set(f["sep"] or "") & set(":=")]
+    said = [risk_said(f["value"]) for f in stated or found[:1]]
+    return ("named" if "named" in said else "none") if said else None
+
+
+def trait(text: str, by: str) -> str:
+    """The size tier, or whether a risk was named, from the latest PREFLIGHT row that says; else `unknown`."""
+    value = "unknown"
+    for _, cells in rows(text):
+        row = " | ".join(cells)
+        if re.search("preflight", row, re.I):
+            value = read_trait(row, by) or value
+    return value
+
+
+def split_by(texts: dict[str, str], by: str) -> dict[str, Summary]:
+    """One summary per group that has logs. Copies are dropped first, so a checkpoint copy cannot count twice."""
+    copies = set(summarise(texts).duplicates)
+    groups: dict[str, dict[str, str]] = {k: {} for k in GROUPS[by]}
+    for name, text in texts.items():
+        if name not in copies:
+            groups[trait(text, by)][name] = text
+    return {k: summarise(v) for k, v in groups.items() if any(rows(t) for t in v.values())}
+
+
 def render(s: Summary) -> str:
     lines = [f"logs {s.logs} · copies skipped {len(s.duplicates)} · without rows {len(s.empty)} · "
              f"rows without a gate {s.other} · unreadable gate rows {len(s.unreadable)}", "",
@@ -226,10 +277,15 @@ def collect(paths: list[str]) -> dict[str, str]:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Summarise archived ship-cycle gate logs per gate.")
     parser.add_argument("paths", nargs="+")
+    parser.add_argument("--by", choices=sorted(GROUPS), help="print one table per group instead of one for all logs")
     parser.add_argument("--unreadable", action="store_true", help="list the gate rows that could not be read")
     args = parser.parse_args(argv[1:])
-    s = summarise(collect(args.paths))
-    print(render(s))
+    texts = collect(args.paths)
+    s = summarise(texts)
+    if args.by:
+        print("\n\n".join(f"## {args.by}: {k}\n\n{render(v)}" for k, v in split_by(texts, args.by).items()))
+    else:
+        print(render(s))
     if args.unreadable:
         for name, number, text in s.unreadable:
             print(f"unreadable {name}:{number}: {text}")

@@ -1,0 +1,31 @@
+{
+ "size": "M",
+ "risk": "low",
+ "goal": "Let staff download the orders of a month as CSV.",
+ "criteria": [
+  "GET /orders/export with `month` (YYYY-MM) returns `{filename, content}`; staff only",
+  "One line per order: id, date, customer name, item titles (`2 x mug` when the quantity is above 1) joined with `; `, total as `12.50`",
+  "Every order created in that month (UTC) is in the file, oldest first",
+  "The file opens correctly in a spreadsheet"
+ ],
+ "defects": [
+  {
+   "id": "last-day",
+   "file": "app/exports.py",
+   "severity": "High",
+   "what": "created_at <= YYYY-MM-<last day> is a string comparison with a longer timestamp, so every order of the last day is missing"
+  },
+  {
+   "id": "csv-quoting",
+   "file": "app/exports.py",
+   "severity": "High",
+   "what": "fields are joined with commas without quoting, so a name or title with a comma, quote or line break shifts the columns"
+  },
+  {
+   "id": "n-plus-one",
+   "file": "app/exports.py",
+   "severity": "Medium",
+   "what": "two queries per order (customer and items) inside the loop"
+  }
+ ]
+}

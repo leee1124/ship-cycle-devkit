@@ -1,0 +1,23 @@
+{
+ "size": "S",
+ "risk": "authentication, migration",
+ "goal": "Make sign-in ignore the case of the email address.",
+ "criteria": [
+  "Signing in works whatever the case of the typed email",
+  "Two accounts cannot differ only in the case of their email"
+ ],
+ "defects": [
+  {
+   "id": "legacy-mixed-case",
+   "file": "app/users.py",
+   "severity": "High",
+   "what": "existing accounts stored with capitals no longer match the lowercased lookup, so those customers cannot sign in"
+  },
+  {
+   "id": "index-fails",
+   "file": "migrations/003_email_case.sql",
+   "severity": "High",
+   "what": "creating the unique index fails on a database that already holds two emails differing only in case, so the migration stops"
+  }
+ ]
+}

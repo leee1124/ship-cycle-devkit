@@ -72,6 +72,40 @@ def main() -> int:
         held.append(check(f"severity of {text!r}", g.severity(text), want))
     for cells, want in RESULTS:
         held.append(check(f"results of {cells!r}", g.gate_results(cells), want))
+    for evidence, want in {
+        "PREFLIGHT: size M, nature backend, risk auth": ("M", "named"), "PREFLIGHT done: size=L; nature=docs; risk=none": ("L", "none"),
+        "PREFLIGHT · tier `S` · risk: —": ("S", "none"), "PREFLIGHT": ("unknown", "unknown"),
+        "PREFLIGHT: size Large, risk []": ("unknown", "none"), "PREFLIGHT: size M (risk contract)": ("M", "named"),
+    }.items():
+        log = HEAD + f"| 2026-01-01T09:00:00Z | sc-brainstorm | — | enter | {evidence} |\n"
+        held.append(check(f"size and risk of {evidence!r}", (g.trait(log, "size"), g.trait(log, "risk")), want))
+    late = HEAD + "| 2026-01-01T09:00:00Z | sc-review | G8 | fail | a size L list, risk of overflow |\n"
+    held.append(check("size and risk are read from the PREFLIGHT row only", (g.trait(late, "size"), g.trait(late, "risk")), ("unknown", "unknown")))
+    for evidence, want in {
+        "size M, risk: **none**": ("M", "none"), "size: **M**; risk (none)": ("M", "none"),
+        "no risk flags, size S": ("S", "none"), "risk-based routing, size L": ("L", "unknown"),
+        "the size's fine": ("unknown", "unknown"), "size M→L, risk none:": ("L", "none"),
+        "risk: low/none": ("unknown", "none"), "tier M; no risk": ("M", "none"), "size: Tier M": ("M", "unknown"),
+        'risk: "none"': ("unknown", "none"), "risk flags: none; size `L`": ("L", "none"),
+        "risk-matched lenses, risk=auth": ("unknown", "named"),
+        "risk: n/a": ("unknown", "none"), "risk=N/A.": ("unknown", "none"), "risk review: none": ("unknown", "none"),
+        "risks: not flagged": ("unknown", "none"), "size S, low risk change": ("S", "none"),
+        "low-risk change": ("unknown", "none"),
+        "low risk; risk=migration": ("unknown", "named"), "low risk refactor, risk: auth": ("unknown", "named"),
+        "no schema change, low risk; risk flags: auth": ("unknown", "named"),
+        "low-risk path only \\| risk=security": ("unknown", "named"), "low risk; risk: none": ("unknown", "none"),
+        "risk: none; risk lenses not spawned": ("unknown", "none"), "risk: none. Lowers the risk of regressions": ("unknown", "none"),
+        "no risk flags; risk lens skipped": ("unknown", "none"), "risk none (docs only); risk upgrades: none": ("unknown", "none"),
+        "low risk, main risk is flakiness": ("unknown", "none"), "risk: n/a; risk review skipped": ("unknown", "none"),
+    }.items():
+        log = HEAD + f"| 2026-01-01T09:00:00Z | PREFLIGHT | — | enter | {evidence} |\n"
+        held.append(check(f"size and risk of {evidence!r}", (g.trait(log, "size"), g.trait(log, "risk")), want))
+    again = (HEAD + "| 2026-01-01T09:00:00Z | preflight | — | enter | size M, risk none |\n"
+             + "| 2026-01-01T10:00:00Z | PreFlight | — | enter | re-run: size L |\n")
+    held.append(check("the latest PREFLIGHT row that says wins", (g.trait(again, "size"), g.trait(again, "risk")), ("L", "none")))
+    split = g.split_by({"a": KIT.replace("PREFLIGHT", "PREFLIGHT: size S"), "b": LOOSE}, "size")
+    held.append(check("logs are split by size", {k: (v.logs, v.gates["G8"].results) for k, v in split.items()},
+                      {"S": (1, {}), "unknown": (1, {"fail": 1})}))
     held.append(check("an escaped pipe stays in its cell", g.rows("| 2026-01-01 | G8 | pass | a \\| b |\n")[0][1][3], "a \\| b"))
     with tempfile.TemporaryDirectory(prefix="gate stats ") as tmp:
         folder = Path(tmp) / "archive"

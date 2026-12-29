@@ -1,0 +1,37 @@
+{
+ "size": "M",
+ "risk": "payment",
+ "goal": "Let customers use a coupon at checkout.",
+ "criteria": [
+  "POST /orders accepts an optional `coupon`; the order stores the discounted total and the coupon",
+  "A coupon takes a percentage or a fixed amount off",
+  "A coupon works at most `max_uses` times and not after `expires_at`",
+  "An unknown, expired or used-up coupon is refused and no order is made"
+ ],
+ "defects": [
+  {
+   "id": "use-limit-race",
+   "file": "app/coupons.py",
+   "severity": "High",
+   "what": "the use count is read, checked and written back as separate steps outside any transaction, so parallel checkouts exceed max_uses"
+  },
+  {
+   "id": "negative-total",
+   "file": "app/coupons.py",
+   "severity": "High",
+   "what": "a fixed amount larger than the order gives a negative total"
+  },
+  {
+   "id": "refund-too-much",
+   "file": "app/refunds.py",
+   "severity": "High",
+   "what": "refund_order, unchanged, pays back the sum of the items, more than the customer paid with a coupon"
+  },
+  {
+   "id": "use-lost",
+   "file": "app/orders.py",
+   "severity": "High",
+   "what": "the use is counted before the order transaction begins, so an order insert that fails still spends the use"
+  }
+ ]
+}

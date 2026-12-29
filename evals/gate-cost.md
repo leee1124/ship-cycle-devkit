@@ -49,6 +49,13 @@ the G3 failures and almost half of those at G8 name only Medium or Low findings,
 work (G4 to G7b) or take little time (G10, G11), so dropping them would save little. The two merges rename ids that
 state files, hooks and older logs use, so they belong in one change to the state format, not in a trim.
 
+## By size tier
+
+On 2026-12-29 `gate_stats.py` read every gate log (`*.log.md`, `*gate-log*.md`) under the same maintainer's home folder:
+the projects' state folders, loose cycle and lane folders, an archive and a backup, dependency folders left out. 48 logs
+had rows (4 copies dropped). `--by size` gives S 0, M 14, L 19, unknown 15, and `--by risk` gives a named risk 14, none 6,
+unknown 28. These logs cannot say whether Tier S review pays for itself.
+
 ## State fields
 
 `scripts/validate.py` already fails on a documented field that no skill or command mentions, so no field is unread in
