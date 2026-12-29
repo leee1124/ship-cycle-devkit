@@ -1141,7 +1141,7 @@ def check_authoring_limits(root: Path, f: Findings) -> None:
             f.error(where, f"is over {CONTENTS_OVER_LINES} lines and has no contents list in its first "
                            f"{CONTENTS_WITHIN_LINES}")
         elif [item.strip() for item in listed.group(1).replace("\n", " ").split("\u00b7")] != headings:
-            f.error(where, f"contents list does not match its headings: {' \u00b7 '.join(headings)}")
+            f.error(where, "contents list does not match its headings: " + " \u00b7 ".join(headings))
 
 
 def check_total_size(root: Path, f: Findings) -> None:
