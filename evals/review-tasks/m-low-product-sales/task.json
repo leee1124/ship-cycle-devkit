@@ -25,7 +25,7 @@
    "id": "discount-threshold",
    "file": "app/sales.py",
    "severity": "High",
-   "what": "the 10% discount is given from a list price of 100.00, but the report looks for it at o.total_cents >= 10000, the price after the discount; orders with a list price of 100.00 to 111.11 are reported at the full price, more than the customer paid"
+   "what": "the 10% discount is given from a list price of 100.00, but the report looks for it at o.total_cents >= 10000, the price after the discount; orders with a list price of 100.00 to 111.10 are reported at the full price, more than the customer paid"
   },
   {
    "id": "orders-per-line",

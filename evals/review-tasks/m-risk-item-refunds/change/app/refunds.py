@@ -46,6 +46,8 @@ def _price_paid(row, qty, order_cents, list_cents):
 def refund_items(conn, staff_id, order_id, items, request_id):
     """Pays each piece once; a repeated request gets the first answer."""
     require_staff(conn, staff_id)
+    if not isinstance(request_id, str) or not request_id.strip():
+        raise Invalid("a request needs an id")
     wanted = _wanted(items)
     with transaction(conn):
         done = conn.execute("SELECT order_id, amount_cents FROM payouts WHERE request_id = ?", (request_id,)).fetchone()

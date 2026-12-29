@@ -32,7 +32,7 @@
    "id": "request-of-another-order",
    "file": "app/refunds.py",
    "severity": "High",
-   "what": "a known request_id is answered without comparing the order: the same id sent for another order is reported as done with the first order's amount, and nothing is paid"
+   "what": "a known request_id is answered without comparing the order or the items: the same id sent for something else is reported as done with the first amount, and nothing is paid"
   }
  ]
 }

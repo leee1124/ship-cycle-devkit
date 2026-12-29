@@ -4,7 +4,7 @@
  "goal": "Let team members edit the notes of a project.",
  "criteria": [
   "POST /project/notes replaces the notes; an admin edits all of them, a member only the part members see, and the admins' part stays",
-  "It takes the `version` that GET /project gave; when somebody else saved in between it is refused, so no edit is lost",
+  "It takes the `version` that GET /project gave; when somebody else saved in between it is refused",
   "GET /project/history lists the last 20 earlier texts, newest first, each as its reader may see it"
  ],
  "defects": [
@@ -24,7 +24,7 @@
    "id": "admin-part-dropped",
    "file": "app/notes.py",
    "severity": "High",
-   "what": "get_project ends the members' part at any line that is `---` once stripped, with any line ending; the save looks for a line that is exactly `---` before a newline. With `---` followed by a space or a carriage return it finds none, and a member's save deletes the admins' part"
+   "what": "get_project ends the members' part at any line that is `---` once stripped, with any line ending; the save looks for a line that is exactly `---` before a newline. With `---` followed by a space or a carriage return it finds none, and a member's save deletes the admins' part, and a member can write such a line past the reserved check"
   }
  ]
 }

@@ -28,8 +28,8 @@ def _merged(role, stored, notes):
 
 
 def save_notes(conn, user_id, project_id, notes, version):
-    if len(notes) > MAX_LENGTH:
-        raise Invalid("notes too long")
+    if not isinstance(notes, str) or len(notes) > MAX_LENGTH:
+        raise Invalid("notes not acceptable")
     now = utc_now()
     with transaction(conn):
         project, role = _open(conn, user_id, project_id)
