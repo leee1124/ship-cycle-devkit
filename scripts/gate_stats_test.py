@@ -72,6 +72,18 @@ def main() -> int:
         held.append(check(f"severity of {text!r}", g.severity(text), want))
     for cells, want in RESULTS:
         held.append(check(f"results of {cells!r}", g.gate_results(cells), want))
+    for evidence, want in {
+        "PREFLIGHT: size M, nature backend, risk auth": ("M", "named"), "PREFLIGHT done: size=L; nature=docs; risk=none": ("L", "none"),
+        "PREFLIGHT · tier `S` · risk: —": ("S", "none"), "PREFLIGHT": ("unknown", "unknown"),
+        "PREFLIGHT: size Large, risk []": ("unknown", "none"), "PREFLIGHT: size M (risk contract)": ("M", "named"),
+    }.items():
+        log = HEAD + f"| 2026-01-01T09:00:00Z | sc-brainstorm | — | enter | {evidence} |\n"
+        held.append(check(f"size and risk of {evidence!r}", (g.trait(log, "size"), g.trait(log, "risk")), want))
+    late = HEAD + "| 2026-01-01T09:00:00Z | sc-review | G8 | fail | a size L list, risk of overflow |\n"
+    held.append(check("size and risk are read from the PREFLIGHT row only", (g.trait(late, "size"), g.trait(late, "risk")), ("unknown", "unknown")))
+    split = g.split_by({"a": KIT.replace("PREFLIGHT", "PREFLIGHT: size S"), "b": LOOSE}, "size")
+    held.append(check("logs are split by size", {k: (v.logs, v.gates["G8"].results) for k, v in split.items()},
+                      {"S": (1, {}), "unknown": (1, {"fail": 1})}))
     held.append(check("an escaped pipe stays in its cell", g.rows("| 2026-01-01 | G8 | pass | a \\| b |\n")[0][1][3], "a \\| b"))
     with tempfile.TemporaryDirectory(prefix="gate stats ") as tmp:
         folder = Path(tmp) / "archive"

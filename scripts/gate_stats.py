@@ -2,6 +2,7 @@
 """Summarise archived gate logs per gate: rows, passes, failures, what the failures named, and elapsed time (#191).
 
     python3 scripts/gate_stats.py <log or directory> ...      # directories are searched for *.log.md and *gate-log*.md
+    python3 scripts/gate_stats.py --by size|risk <...>        # one table per size tier, or with and without a named risk
     python3 scripts/gate_stats.py --unreadable <...>          # also list every row it could not read
 
 Read-only and local: it prints counts, never log text, unless --unreadable is given. The logs are written by hand by
@@ -44,6 +45,12 @@ LETTERS = {"B": "blocker", "C": "critical", "H": "high", "M": "medium", "L": "lo
 # "0 C/H", "0 Critical/High", "Critical/High 0", "0 High": says there was none.
 NONE_RE = re.compile(rf"\b0\s*(?:C/H(?:/M)?|{SERIOUS_WORD}(?:\s*/\s*{SERIOUS_WORD})*|{MINOR_WORD})\b|"
                      rf"\b(?:C/H|{SERIOUS_WORD}(?:\s*/\s*{SERIOUS_WORD})*|{MINOR_WORD})\s*[:=x]?\s*0\b", re.I)
+
+
+SIZE_RE = re.compile(r"\b(?:size|tier)\b[\s:=`\"']*([SML])\b", re.I)
+RISK_RE = re.compile(r"\brisks?\b[\s:=`\"']*([^\s,;|)`]+)", re.I)
+NO_RISK = {"none", "no", "low", "—", "-", "[]", "n/a", "null"}
+GROUPS = {"size": ("S", "M", "L", "unknown"), "risk": ("named", "none", "unknown")}
 
 
 @dataclass
@@ -196,6 +203,27 @@ def summarise(texts: dict[str, str]) -> Summary:
     return s
 
 
+def trait(text: str, by: str) -> str:
+    """The size tier, or whether a risk was named, from the PREFLIGHT row; `unknown` when that row does not say."""
+    for _, cells in rows(text):
+        row = " | ".join(cells)
+        found = (SIZE_RE if by == "size" else RISK_RE).search(row) if "PREFLIGHT" in row else None
+        if found:
+            value = found.group(1)
+            return value.upper() if by == "size" else "none" if value.lower().rstrip(".") in NO_RISK else "named"
+    return "unknown"
+
+
+def split_by(texts: dict[str, str], by: str) -> dict[str, Summary]:
+    """One summary per group that has logs. Copies are dropped first, so a checkpoint copy cannot count twice."""
+    copies = set(summarise(texts).duplicates)
+    groups: dict[str, dict[str, str]] = {k: {} for k in GROUPS[by]}
+    for name, text in texts.items():
+        if name not in copies:
+            groups[trait(text, by)][name] = text
+    return {k: summarise(v) for k, v in groups.items() if any(rows(t) for t in v.values())}
+
+
 def render(s: Summary) -> str:
     lines = [f"logs {s.logs} · copies skipped {len(s.duplicates)} · without rows {len(s.empty)} · "
              f"rows without a gate {s.other} · unreadable gate rows {len(s.unreadable)}", "",
@@ -226,10 +254,15 @@ def collect(paths: list[str]) -> dict[str, str]:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Summarise archived ship-cycle gate logs per gate.")
     parser.add_argument("paths", nargs="+")
+    parser.add_argument("--by", choices=sorted(GROUPS), help="print one table per group instead of one for all logs")
     parser.add_argument("--unreadable", action="store_true", help="list the gate rows that could not be read")
     args = parser.parse_args(argv[1:])
-    s = summarise(collect(args.paths))
-    print(render(s))
+    texts = collect(args.paths)
+    s = summarise(texts)
+    if args.by:
+        print("\n\n".join(f"## {args.by}: {k}\n\n{render(v)}" for k, v in split_by(texts, args.by).items()))
+    else:
+        print(render(s))
     if args.unreadable:
         for name, number, text in s.unreadable:
             print(f"unreadable {name}:{number}: {text}")
