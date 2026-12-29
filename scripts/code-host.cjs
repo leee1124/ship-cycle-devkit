@@ -5,26 +5,30 @@
 //
 //   node code-host.cjs pr-create    --state F --repo o/r --title T --head B --base B --body-file P
 //   node code-host.cjs pr-read      --state F --repo o/r --number N      (waits until the host knows `mergeable`)
+//   node code-host.cjs pr-update    --state F --repo o/r --number N [--body-file P] [--base B]      (body, retarget)
 //   node code-host.cjs pr-merge     --state F --repo o/r --number N --head-sha <40 hex> --method squash|merge|rebase
 //                                   [--title T]      (a moved head is refused by the host; the merge is read back)
 //   node code-host.cjs issue-create --state F --repo o/r --title T --body-file P
 //   node code-host.cjs issue-list   --state F --repo o/r
 //
-// Prints JSON. Exit: 0 done | 1 the host refused, or the merge is not confirmed | 2 refused here, nothing was sent.
+// `--repo` must be a github.com remote of the current checkout.
+// Prints JSON. Exit: 0 done | 1 the host refused, or the merge is not confirmed | 2 refused here, nothing was sent
+//                    | 4 outcome unknown: a write was sent and no clear answer came back. Read before you retry.
 "use strict";
 
 const fs = require("fs");
 const { spawnSync } = require("child_process");
 
 const COMMANDS = {
-  "pr-create": ["title", "head", "base", "body-file"], "pr-read": ["number"],
+  "pr-create": ["title", "head", "base", "body-file"], "pr-read": ["number"], "pr-update": ["number"],
   "pr-merge": ["number", "head-sha", "method"], "issue-create": ["title", "body-file"], "issue-list": [],
 };
-const OPTIONAL = { "pr-merge": ["title"] };
+const OPTIONAL = { "pr-merge": ["title"], "pr-update": ["body-file", "base"] };
 const POLLS = 20;
 const POLL_MS = Number(process.env.SHIP_CYCLE_POLL_MS) || 3000;
 
 class Refused extends Error {}
+class Unknown extends Error {}
 const refuse = (message) => { throw new Refused(message); };
 
 function parse(argv) {
@@ -47,6 +51,7 @@ function parse(argv) {
   if (options.number && !/^[1-9]\d*$/.test(options.number)) refuse("--number must be a number");
   if (options["head-sha"] && !/^[0-9a-f]{40}$/.test(options["head-sha"])) refuse("--head-sha must be the full 40-digit id");
   if (options.method && !["squash", "merge", "rebase"].includes(options.method)) refuse(`unknown method ${options.method}`);
+  if (command === "pr-update" && !options["body-file"] && !options.base) refuse("pr-update needs --body-file or --base");
   return { command, options };
 }
 
@@ -64,6 +69,15 @@ function apiBase() {
   return override;
 }
 
+const REMOTE_RE = /\s(?:https:\/\/(?:[^@\s/]+@)?github\.com\/|(?:ssh:\/\/)?git@github\.com[:/])([^\s/]+\/[^\s/]+?)(?:\.git)?\/?\s/g;
+
+// A typo or a GitHub Enterprise checkout must not write to a repository of the same name on github.com.
+function requireRemote(repo) {
+  const git = spawnSync("git", ["remote", "-v"], { encoding: "utf8", timeout: 15000 });
+  const remotes = [...(git.stdout || "").matchAll(REMOTE_RE)].map((m) => m[1].toLowerCase());
+  if (!remotes.includes(repo.toLowerCase())) refuse(`${repo} is not a github.com remote of this checkout`);
+}
+
 function readToken() {
   const git = spawnSync("git", ["credential", "fill"], { input: "protocol=https\nhost=github.com\n\n",
     encoding: "utf8", env: { ...process.env, GIT_TERMINAL_PROMPT: "0" }, timeout: 15000 });
@@ -73,12 +87,15 @@ function readToken() {
 
 function client(base, token, repo) {
   return async (method, route, body) => {
+    const write = method !== "GET";
+    const unknown = (why) => new Unknown(`${method} ${route}: ${why}. Outcome unknown: read it back before you retry`);
     const response = await fetch(`${base}/repos/${repo}${route}`, {
       method, redirect: "error", signal: AbortSignal.timeout(30000), body: body && JSON.stringify(body),
       headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "ship-cycle-devkit" },
-    });
+    }).catch((e) => { throw write ? unknown((e.cause && e.cause.code) || e.message) : e; });
     const data = await response.json().catch(() => ({}));
     if (response.ok) return data;
+    if (write && response.status >= 500) throw unknown(response.status);
     const details = (data.errors || []).map((e) => e.message).filter(Boolean).join("; ");
     throw new Error(`${method} ${route}: ${response.status} ${data.message || ""}${details ? ` (${details})` : ""}`);
   };
@@ -86,13 +103,15 @@ function client(base, token, repo) {
 
 const shownPr = (p) => ({ number: p.number, url: p.html_url, state: p.state, merged: Boolean(p.merged),
   mergeable: p.mergeable, mergeableState: p.mergeable_state, mergeSha: p.merged ? p.merge_commit_sha : null,
-  head: p.head.sha, base: p.base.ref });
+  head: p.head.sha, base: p.base.ref, body: p.body });
 const shownIssue = (i) => ({ number: i.number, title: i.title, state: i.state, url: i.html_url });
 
 async function readPr(api, number, ready) {
   for (let left = POLLS; ; left--) {
-    const pull = await api("GET", `/pulls/${number}`);
-    if (left <= 1 || ready(pull)) return pull;
+    let failure = null;
+    const pull = await api("GET", `/pulls/${number}`).catch((e) => { failure = e; });
+    if (failure && (left <= 1 || /: 4\d\d /.test(failure.message))) throw failure; // a 5xx or dropped read may pass
+    if (pull && (left <= 1 || ready(pull))) return pull;
     await new Promise((resolve) => { setTimeout(resolve, POLL_MS); });
   }
 }
@@ -101,7 +120,9 @@ async function mergePr(api, options) {
   const body = { sha: options["head-sha"], merge_method: options.method };
   if (options.title) body.commit_title = options.title;
   await api("PUT", `/pulls/${options.number}/merge`, body);
-  const pull = await readPr(api, options.number, (p) => p.merged);
+  const pull = await readPr(api, options.number, (p) => p.merged).catch((e) => {
+    throw new Unknown(`the merge was accepted but #${options.number} could not be read back (${e.message}): state unknown`);
+  });
   if (!pull.merged || !pull.merge_commit_sha) throw new Error(`merge of #${options.number} is not confirmed: no teardown`);
   return shownPr(pull);
 }
@@ -120,11 +141,16 @@ async function main(argv) {
   requireConsent(options.state);
   const body = options["body-file"] && fs.readFileSync(options["body-file"], "utf8");
   const base = apiBase();
+  requireRemote(options.repo);
   const api = client(base, readToken(), options.repo);
   const { title, head, number } = options;
   switch (command) {
     case "pr-create": return shownPr(await api("POST", "/pulls", { title, head, base: options.base, body }));
     case "pr-read": return shownPr(await readPr(api, number, (p) => p.merged || p.state !== "open" || p.mergeable !== null));
+    case "pr-update": {
+      const change = { ...(body !== undefined && { body }), ...(options.base && { base: options.base }) };
+      return shownPr(await api("PATCH", `/pulls/${number}`, change));
+    }
     case "pr-merge": return mergePr(api, options);
     case "issue-create": return shownIssue(await api("POST", "/issues", { title, body }));
     default: return listIssues(api);
@@ -136,6 +162,6 @@ main(process.argv.slice(2)).then(
   (e) => {
     const cause = e.cause && e.cause.code ? ` (${e.cause.code})` : "";
     process.stderr.write(`code-host: ${e instanceof Refused ? "refused, nothing sent: " : ""}${e.message}${cause}\n`);
-    process.exitCode = e instanceof Refused || e.code === "ENOENT" ? 2 : 1;
+    process.exitCode = e instanceof Refused || e.code === "ENOENT" ? 2 : e instanceof Unknown ? 4 : 1;
   },
 );

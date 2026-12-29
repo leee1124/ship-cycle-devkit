@@ -6,9 +6,10 @@
   call, counts loops, and refuses a bad value without writing. `check` lists where the two disagree; `/status` and
   `/resume` use it.
 - **Time limit for heavy jobs (#201).** The wrapper is now a file, `scripts/heavy-run.sh`. A job that runs past
-  `env.heavyMaxMinutes` (default 90) is ended, the slot is freed and the step counts as not run. A session that waits is
+  `env.heavyMaxMinutes` (default 90) is ended, the slot is freed and the step counts as not run. Stopping the
+  wrapper stops the job; a wrapper that was killed keeps the slot held until the job is gone. A session that waits is
   told who holds the slot.
-- **REST adapter (#202).** `scripts/code-host.cjs` opens, reads and merges PRs and files issues on GitHub.com without a
+- **REST adapter (#202).** `scripts/code-host.cjs` opens, reads, updates and merges PRs and files issues on GitHub.com without a
   host CLI, only after the user agreed to `rest` at G1. A merge names the reviewed head, so a stale one fails.
   `cycle-state.cjs epic-handoff` applies the hand-off to the epic file.
 

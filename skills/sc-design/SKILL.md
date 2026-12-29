@@ -250,9 +250,6 @@ cost the wrong amount, it decides the winner.
 
 **Record the gate** with `${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs` (state and log row in one call).
 **Telemetry**: when you set `gates.G2`/`G3` in state, append this stage's row to
-`state.telemetry.stages['design']` — the resolved tier, model and effort, plus whatever usage the host
-actually exposed (tokens/cost/wall-clock) and `null` for what it didn't. When a bake-off ran, the row also
-carries `candidates` (the count) and `stances`, so an N× design stage reads as N× in the cost readout
-instead of as one ordinary row. **Never estimate a figure.** The
-run's cost readout is assembled from these rows at G13 (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Cost readout); a stage that writes no
-row is simply absent from it, so the readout under-reports rather than lying.
+`state.telemetry.stages['design']`: the resolved tier, model and effort, plus the usage the host exposed and `null` for the
+rest. **Never estimate a figure** (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Cost readout). After a bake-off the row also carries
+`candidates` (the count) and `stances`.

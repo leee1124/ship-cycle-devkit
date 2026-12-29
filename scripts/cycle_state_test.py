@@ -29,7 +29,8 @@ class Cycle:
 
     def run(self, *args: str) -> subprocess.CompletedProcess:
         return subprocess.run(["node", str(SCRIPT), args[0], "--state", str(self.state_path), *args[1:]],
-                              capture_output=True, text=True, encoding="utf-8", timeout=20)
+                              capture_output=True, text=True, encoding="utf-8", timeout=20,
+                              env={**os.environ, "SHIP_CYCLE_LOCK_WAIT_MS": "3000"})
 
     def ok(self, *args: str) -> str:
         p = self.run(*args)
@@ -65,11 +66,52 @@ def test_pass_writes_both(root):
 
 def test_fail_counts_the_loop(root):
     c = Cycle(root, loops={"G6": 1}, gateTrees={"G6": "old"})
-    c.ok("gate", "--gate", "G6", "--result", "fail", "--evidence", "2 failures")
-    assert c.state["loops"]["G6"] == 2 and "G6" not in c.state["gateTrees"], c.state
-    assert c.last == "sc-implement | G6 | fail (loop 2/3) | 2 failures |", c.last
-    c.ok("gate", "--gate", "G6", "--result", "fail", "--no-loop", "--evidence", "x")
-    assert c.state["loops"]["G6"] == 2, "--no-loop counted"
+    c.ok("gate", "--gate", "G6", "--result", "fail", "--tree", "t2", "--evidence", "2 failures")
+    assert c.state["loops"]["G6"] == 2 and c.state["gateTrees"]["G6"] == "t2", c.state
+    assert c.last == "sc-implement | G6 | fail (loop 2/3) | 2 failures · tree t2 |", c.last
+    c.ok("gate", "--gate", "G6", "--result", "fail", "--tree", "t2", "--loop", "keep", "--evidence", "x")
+    assert c.state["loops"]["G6"] == 2 and "fail (loop 2/3)" in c.last, c.last
+
+
+def test_late_gates_fail_bare(root):
+    c = Cycle(root, stage="sc-ship", loops={"G12": 3})
+    c.ok("gate", "--gate", "G11", "--result", "fail", "--evidence", "x")
+    assert c.state["loops"] == {"G12": 3} and "| G11 | fail | x |" in c.last, c.last
+    c.ok("gate", "--gate", "G12", "--result", "fail", "--loop", "keep")
+    assert "fail (loop 3/3)" in c.last and c.state["loops"]["G12"] == 3, c.last
+
+
+def test_not_applicable_keeps_its_tree(root):
+    c = Cycle(root, gateTrees={"G9": "old"})
+    c.ok("gate", "--gate", "G9", "--result", "n/a: Tier S — no UI", "--tree", "t3")
+    assert c.state["gateTrees"]["G9"] == "t3"
+    c.ok("gate", "--gate", "G9", "--result", "n/a: no config")
+    assert "G9" not in c.state["gateTrees"], "a tree of an earlier result was kept"
+
+
+def test_combined_design_key_is_split_first(root):
+    c = Cycle(root, stage="sc-design", gates={"G1": "pass", "G2/G3": "pass"}, loops={"G2/G3": 2})
+    c.ok("gate", "--gate", "G2/G3", "--result", "fail", "--evidence", "2 open")
+    assert c.state["gates"] == {"G1": "pass", "G2": "fail", "G3": "fail"}, c.state
+    assert c.state["loops"]["G3"] == 3 and "G2/G3" not in c.state["loops"] and "loop 3/3" in c.last, c.state
+
+
+def test_parallel_calls_lose_nothing(root):
+    c = Cycle(root)
+    gates = ["G5", "G6", "G7", "G7b", "G8", "G9"]
+    runs = [subprocess.Popen(["node", str(SCRIPT), "gate", "--state", str(c.state_path), "--gate", g, "--result", "pass",
+                              "--tree", "t"], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE) for g in gates]
+    assert [r.wait(20) for r in runs] == [0] * 6, [r.stderr.read() for r in runs]
+    assert set(gates) <= set(c.state["gates"]), c.state["gates"]
+    assert not list(c.dir.glob("*.lock")) and "match" in c.ok("check")
+
+
+def test_a_left_over_lock_is_reported_not_stolen(root):
+    c = Cycle(root)
+    lock = c.dir / "feat-x.json.lock"
+    lock.write_text("1", encoding="utf-8")
+    c.refused("gate", "--gate", "G1", "--result", "pass", says="lock")
+    assert lock.exists()
 
 
 def test_design_pair(root):
@@ -92,6 +134,7 @@ def test_refusals(root):
     c.refused("gate", "--gate", "G6", "--result", "green", says="green")
     c.refused("gate", "--gate", "G6", "--result", "n/a", says="reason")
     c.refused("gate", "--gate", "G6", "--result", "pass", says="--tree")
+    c.refused("gate", "--gate", "G6", "--result", "fail", says="--tree")
     c.refused("gate", "--gate", "G6", "--result", "pass", "--tree", "t", "--evidnce", "x", says="--evidnce")
     c.refused("stage", "--to", "sc-deploy", says="sc-deploy")
     c.state_path.write_text("{broken", encoding="utf-8")
