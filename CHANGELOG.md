@@ -12,8 +12,9 @@
   fix-verify pass closes them without another round. G1 asks once what happens to small findings at the cap. A Low
   finding that is not worth doing can be `declined` with a reason, never for security, data integrity or accessibility.
 - **Guard hook (#203).** Opt-in with `SHIP_CYCLE_GUARD=on`: denies four mechanical rule breaks while a cycle runs.
+  It lets through what it cannot read; it does not check PowerShell, and sees spawns only from the session's branch.
 - **Codex (#206).** The hooks already ran on Codex, in Claude mode, and could report the wrong cycle. The Codex manifest
-  now names its own hooks file. Without a `tierMap`, G1 on Codex proposes the parent's model and effort.
+  now names its own hooks file; its hooks read `.claude/` state when there is no `.codex/` file. Without a `tierMap`, G1 on Codex proposes the parent's model and effort.
 
 ## 0.3.53 — Scripts for the steps agents did by hand (#196 #201 #202)
 

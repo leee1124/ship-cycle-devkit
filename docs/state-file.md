@@ -411,7 +411,7 @@ itself. They are claims to check, not evidence that anything is running: no gate
 `null` between stages. Absent on a cycle started before 0.3.43, which reads as "unknown owner".
 Rules: §`${CLAUDE_PLUGIN_ROOT}/docs/cycle-ownership.md`.
 
-`leftovers` (written at G1; read at the cap of G3 and G8) is the user's answer about small leftovers. `fixVerify`
+`leftovers` (written at G1; read at the G8 cap) is the user's answer about small leftovers. `fixVerify`
 (written by sc-design or sc-review before the pass; read before any other) marks a gate's one pass as used, so a resume
 cannot take a second; before 0.3.54 it was `lowOnlyPass`, G8 only. Rules: §convergence.md.
 
@@ -786,7 +786,7 @@ header; every transition after that appends **one row**:
   cover, and the PR body carries the reason.
 - **evidence** — a short pointer, never the evidence itself: a path, a test id, a tree id prefix, a job id,
   a CI link; `—` when there is none. A G2/G3 row written after a finished critic round names the round and
-  its mode: `critic round <n> · delta|full · <k> open` (§sc-design — Repeated critic rounds).
+  its mode: `critic round <n> · delta|full|verify · <k> open` (§sc-design — Repeated critic rounds).
 
 <!-- gate-log-cell-escaping -->
 **Cell escaping — one rule, applied exactly once, by whoever writes a cell from raw text:** first each

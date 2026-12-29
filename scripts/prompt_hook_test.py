@@ -168,6 +168,13 @@ def cases(hook: Path) -> list[str]:
         state.write_text(json.dumps({"branch": "feature/x", "stage": "sc-review"}))
         code, out, _ = run(hook, "on", stdin=body)
         check("silent while a cycle is active on the branch", code == 0 and out == "", f"got {out!r}")
+        code, out, _ = run(hook, "on", "--host", "codex", stdin=body)
+        check("codex falls back to the .claude/ state file", code == 0 and out == "", f"got {out!r}")
+        own = repo / ".codex" / "ship-cycle" / "feature-x.json"
+        own.parent.mkdir(parents=True)
+        own.write_text(json.dumps({"branch": "feature/x", "stage": "complete"}))
+        code, out, _ = run(hook, "on", "--host", "codex", stdin=body)
+        check("codex prefers its own state file", code == 0 and "triage:" in out, f"got {out!r}")
         state.write_text(json.dumps({"branch": "feature/x", "stage": "complete"}))
         code, out, _ = run(hook, "on", stdin=body)
         check("triaged after the cycle is complete", code == 0 and "triage:" in out, f"got {out!r}")

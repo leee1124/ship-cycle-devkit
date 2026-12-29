@@ -3,10 +3,7 @@
 Part of the `sc-implement` skill, kept here so that the skill stays short. Read it when the nature declares `bootCheck`, or has a loadable application context and does not.
 
 <!-- part:begin (validate.py reads the text below in place of the marker in the skill) -->
-- **G7b — boot/context-load smoke (nature declares `bootCheck`)**: unit tests hand-assemble collaborators
-  and sliced ITs skip full wiring, so a framework-wiring defect — a new type caught by an **unchanged**
-  bean/mapper/component scan, a bean-scope clash, a missing-property `@Conditional` — passes every other
-  gate yet the app won't boot. If the nature declares `bootCheck`, it **has a loadable context** → **run it
+- **G7b — boot/context-load smoke (nature declares `bootCheck`)**: unit and sliced tests skip full wiring. If the nature declares `bootCheck`, it **has a loadable context** → **run it
   on every non-inert change to that nature's production sources** and require it to pass.
   A UI-leaf nature has no context, declares none and never boots.
   - **Inert = safe to skip, defined narrowly**: literal code comments / Javadoc (**not** annotations —

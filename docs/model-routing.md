@@ -15,7 +15,8 @@ orchestrator carries only what it needs at resolve time.
   `{"top":"opus","high":"opus","mid":"sonnet","low":"haiku"}`. PREFLIGHT resolves each stage's tier into
   `state.models` and every agent call passes `model = state.models[<stage>]`. Without a tierMap, PREFLIGHT
   still writes `state.models`: it maps each tier onto a model the host offers, uses that mapping for every
-  stage, and G1 shows it for the user to confirm (§Shown at G1).
+  stage, and G1 shows it for the user to confirm (§Shown at G1); on Codex, the parent's own model and effort
+  (`${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md`).
 - **Bigger levers than tier choice**: prompt caching (cache the repo/diff/design doc), the effort dial, and
   "cheap path first" for implementation — mid tier, verify, escalate only the failing fix. Exception: for
   inherently complex work (novel algorithms, intricate SVG/canvas UI) start at the higher tier, where

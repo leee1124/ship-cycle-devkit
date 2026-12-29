@@ -293,6 +293,16 @@ def cases():
 
     yield "codex host reads .codex/ and prints plain text", codex, ("plain", expect_codex)
 
+    def codex_shared(tmp):
+        r = make_repo(tmp / "repo")
+        write_state(r, "feat-x", ACTIVE)
+        return r, ["--host", "codex"], None
+
+    def expect_codex_shared(raw):
+        assert "State: .claude/ship-cycle/feat-x.json" in raw, raw
+
+    yield "codex host falls back to .claude/ without a .codex/ state file", codex_shared, ("plain", expect_codex_shared)
+
     def codex_compact(tmp):
         r, args, _ = codex(tmp)
         return _with_dir(tmp / "elsewhere"), args, None, json.dumps({"source": "compact", "cwd": str(r)}).encode()

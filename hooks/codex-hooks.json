@@ -1,5 +1,5 @@
 {
-  "description": "ship-cycle on Codex: the same two hooks as hooks.json with --host codex, so they read .codex/ship-cycle. Codex runs them only after the user trusts them.",
+  "description": "ship-cycle on Codex: the same two hooks as hooks.json with --host codex, so they read .codex/ship-cycle, else .claude/ship-cycle. Codex runs them only after the user trusts them.",
   "hooks": {
     "SessionStart": [
       {

@@ -63,7 +63,7 @@ config and the other does, **read the other's config** — overlay config is pro
 host-neutral, and duplicating it is exactly the "duplicate business-specific overlays" the kit avoids. Log
 which file was used, so a surprising route is traceable.
 
-**Cycle state never crosses.** `.claude/ship-cycle/` and `.codex/ship-cycle/` are separate, and a cycle
+**Cycle state never crosses** *(intent — §Known gaps)*. `.claude/ship-cycle/` and `.codex/ship-cycle/` are separate, and a cycle
 started under one host is resumed under that host. State points at worktrees, review jobs and artifact paths
 created by a specific runtime; adopting another host's half-finished cycle would mean inheriting handles it
 cannot use. A cycle interrupted on one host and resumed on the other starts a fresh cycle for that branch.
@@ -109,11 +109,12 @@ switch is read by the script, so it **cannot** silence the spawn error when `nod
 there, `"disableAllHooks": true` in settings (every hook, this one included) or disabling the plugin is
 the way out.
 
-**Registration.** `hooks/hooks.json` sits at the plugin root and the manifest does not name it; the validator refuses a
-`hooks` key in the manifest, so there is one registration path.
+**Registration.** `hooks/hooks.json` sits at the plugin root and the Claude manifest does not name it; the validator refuses
+a `hooks` key there, so there is one registration path.
 
 **Codex (#206, tested on Codex CLI 0.179.0).** Its manifest names `hooks/codex-hooks.json`: the same session and prompt
-hooks with `--host codex`, so they read `.codex/ship-cycle/`. Without that entry Codex falls back to `hooks/hooks.json`
+hooks with `--host codex`, so they read `.codex/ship-cycle/<slug>.json`, or the `.claude/` one when that file does not
+exist (the skills still write there on Codex). Without that entry Codex falls back to `hooks/hooks.json`
 and runs the scripts in Claude mode. Codex skips a plugin's hooks until the user has trusted them. It sends the same
 `cwd` and `source` fields on stdin, and the plain text reaches the model as a developer message.
 
@@ -122,11 +123,13 @@ and runs the scripts in Claude mode. Codex skips a plugin's hooks until the user
 **What it does (#203).** With `SHIP_CYCLE_GUARD=on` (environment or a settings `env` block), `hooks/guard.cjs` denies a
 tool call that breaks one of four rules, and only while a non-terminal cycle exists in this checkout or a linked
 worktree: a commit on a protected or maintained branch; an agent spawned without `model` on the cycle's branch; a git
-command that moves the branch or tree while `gitFreeze` is active; `git stash` in a linked worktree. The denial names the
+command that moves the branch or tree while `gitFreeze` is active (`git worktree` add, remove, move and prune: any
+cycle's freeze, but a snapshot freeze allows its own `add --detach`); `git stash` in a linked worktree. The denial names the
 rule and the way forward. Judgment rules (scope, triage, test-first) stay prose.
 
 It is a guardrail, not a boundary: it reads the command text, so a script, an alias or `bash -c` passes, and whatever it
-cannot read it lets through. It may also stop a call that was fine; then turn it off for that session or adjust
+cannot read it lets through. The spawn rule sees only the cycle of the branch the session itself is on, and the
+PowerShell tool is not checked. It may also stop a call that was fine; then turn it off for that session or adjust
 `vcs.protectedBranches`. It is registered for every plugin user, so node starts on each Bash or agent call (10–30 ms)
 even when it is off. Claude Code only: Codex's tool-call hooks were not tested.
 
@@ -142,7 +145,8 @@ yet execute all of it:
 - **Config and state resolve to `.claude/` in the skills.** PREFLIGHT Stage 0.3 reads the plugin's
   `projectConfig` setting, which only the Claude manifest declares, and about a dozen sites across the
   skills, the commands and the state-shape doc name `.claude/ship-cycle/` directly. The `.codex/` rows in
-  the table and the precedence rule above are **design intent, not yet implemented** — and that rule
+  the table and the precedence rule above are **design intent, not yet implemented** (only the Codex hooks read
+  `.codex/` state, with the `.claude/` fallback) — and that rule
   currently disagrees with Stage 0.3, which says an absent config falls back to built-in heuristics rather
   than to the other host's file. Stage 0.3 is what executes today.
 - **The three commands** are not offered on Codex: a 0.179.0 session listed the plugin's skills and no command.
