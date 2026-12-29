@@ -10,6 +10,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from concurrent import futures
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
@@ -168,6 +169,58 @@ class RunTest(Base):
         waiter.join(5)
         self.assertEqual(got[0].cap, 0.6)
 
+    def test_no_call_starts_after_an_interrupt(self):
+        started, released, calls = threading.Event(), threading.Event(), []
+
+        def slow(*args):
+            calls.append(1)
+            started.set()
+            released.wait(1)
+            return {"state": "undetermined", "cost_usd": 0.1}
+
+        def interrupted(future, timeout=None):
+            started.wait(5)
+            raise KeyboardInterrupt
+
+        with mock.patch.object(rc, "execute", slow), mock.patch.object(futures.Future, "result", interrupted):
+            with self.assertRaises(KeyboardInterrupt):
+                self.run_tool("--run-usd", "1", max_usd="1.6")  # one call runs, two threads wait in reserve
+        self.assertEqual(len(calls), 1)
+
+    def test_a_half_written_ledger_line_is_named(self):
+        self.runs.mkdir()
+        (self.runs / "spend.jsonl").write_text('{"id": "a", "usd": 1}\n{"id": "b", "us', encoding="utf-8")
+        code, output = self.run_tool()
+        self.assertEqual(code, 2, output)
+        self.assertIn("spend.jsonl line 2", output)
+
+    def test_a_failed_settle_still_frees_the_slot_and_stops(self):
+        budget = rc.Budget(self.tmp / "l.jsonl", 9, 1)
+        held = budget.reserve("a")
+        with mock.patch.object(budget, "_write", side_effect=OSError("full")), self.assertRaises(OSError):
+            budget.settle(held, "a", 0.1)
+        self.assertEqual(budget.running, 0)
+        self.assertIsNone(budget.reserve("b"))
+
+    def test_one_skill_version_and_one_task_version_across_roles(self):
+        tasks, skill = self.tmp / "tasks", self.tmp / "SKILL.md"
+        shutil.copytree(rc.TASKS_DIR, tasks)
+        def role(name):
+            return call("--tasks-dir", str(tasks), "run", "--runs", str(self.runs), "--claude", str(self.fake),
+                        "--tasks", TASK, "--roles", name, "--model", "m", "--max-usd", "50")
+        self.assertEqual(role("cold")[0], 0)
+        text = rc.SKILL.read_text(encoding="utf-8")
+        skill.write_text(text.replace("- **security**:", "- **security**: (edited)"), encoding="utf-8")
+        with mock.patch.object(rc, "SKILL", skill):
+            self.assertEqual(role("algorithm")[0], 2)
+        (tasks / TASK / "change" / "app" / "extra.py").write_text("x = 1\n", encoding="utf-8")
+        self.assertEqual(role("algorithm")[0], 2)
+        stored = self.record("cold")
+        for field in ("kit_hash", "task_hash"):
+            with self.assertRaises(rc.Problem):
+                rc.one_version([stored, dict(stored, role="security", prompt_hash="p", **{field: "other"})])
+        self.assertEqual(rc.one_version([stored, dict(stored, role="security", prompt_hash="p")]), "m")
+
     def test_spend_stops_at_the_limit_with_a_failing_exit(self):
         code, output = self.run_tool("--run-usd", "0.5", max_usd="1.1")
         self.assertEqual(code, 3)
@@ -263,6 +316,14 @@ class JudgeReportTest(Base):
         code, text = self.report({})
         self.assertEqual(code, 0, text)
         self.assertIn("undetermined runs: 2 (USD 0.50 known, 1 of unknown cost)", text)
+
+    def test_an_answer_without_a_cost_is_not_free(self):
+        no_cost = ALL_OK.replace("print(json.dumps(out))", 'if role == "cold":\n    out["total_cost_usd"] = None\nprint(json.dumps(out))')
+        sheet, _ = self.judged(no_cost)
+        code, text = self.report({f["id"]: "false" for f in sheet["findings"]})
+        self.assertEqual(code, 0, text)
+        self.assertIn("| 0.50 (+1 unknown) |", text)
+        self.assertIn("answered runs of unknown cost: 1", text)
 
     def test_denials_are_counted(self):
         with mock.patch.dict(os.environ, {"FAKE_DENIED": "cold"}):

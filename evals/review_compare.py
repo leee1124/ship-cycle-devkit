@@ -267,23 +267,34 @@ class Budget:
     def __init__(self, ledger: Path, limit: float, per_run: float):
         self.ledger, self.limit, self.per_run = ledger, limit, per_run
         self.running = 0
+        self.stopped = False
         self.changed = threading.Condition()
 
     def spent(self) -> float:
         if not self.ledger.is_file():
             return 0.0
-        lines = self.ledger.read_text(encoding="utf-8").splitlines()
-        return sum({entry["id"]: entry["usd"] for entry in map(json.loads, lines)}.values())
+        costs = {}
+        for number, line in enumerate(self.ledger.read_text(encoding="utf-8").splitlines(), 1):
+            try:
+                entry = json.loads(line)
+                costs[entry["id"]] = float(entry["usd"])
+            except (ValueError, KeyError, TypeError):
+                raise Problem(f"{self.ledger} line {number} is not a whole ledger entry; repair or delete that line "
+                              "(a deleted reservation is no longer counted)")
+        return sum(costs.values())
 
     def _write(self, key: str, name: str, usd: float, state: str) -> None:
         with self.ledger.open("a", encoding="utf-8") as out:
             out.write(json.dumps({"id": key, "run": name, "usd": usd, "state": state}) + "\n")
 
     def reserve(self, name: str) -> Reservation | None:
-        """Waits while running calls may still free enough for a full cap; None when the budget is reached."""
+        """Waits while running calls may still free enough for a full cap; None when the budget is reached or the
+        run was stopped."""
         with self.changed:
-            while self.running and self.limit - self.spent() < self.per_run:
+            while not self.stopped and self.running and self.limit - self.spent() < self.per_run:
                 self.changed.wait()
+            if self.stopped:
+                return None
             cap = min(self.per_run, self.limit - self.spent())
             if cap < MIN_RUN_USD:
                 return None
@@ -295,8 +306,19 @@ class Budget:
     def settle(self, held: Reservation, name: str, cost: float | None) -> None:
         """An unknown cost counts as the whole cap."""
         with self.changed:
-            self._write(held.id, name, held.cap if cost is None else cost, "settled")
-            self.running -= 1
+            try:
+                self._write(held.id, name, held.cap if cost is None else cost, "settled")
+            except BaseException:
+                self.stopped = True
+                raise
+            finally:
+                self.running -= 1
+                self.changed.notify_all()
+
+    def stop(self) -> None:
+        """No further call starts."""
+        with self.changed:
+            self.stopped = True
             self.changed.notify_all()
 
 
@@ -337,17 +359,28 @@ def pending(runs: Path, tasks: list, roles: list, repeat: int, retry: bool) -> l
 
 
 def run_one(unit: tuple, args, budget: Budget, inputs: dict) -> tuple:
-    """(line to print, whether the call was started)."""
+    """(line to print, whether the call was started). A failure stops the calls not yet started."""
+    try:
+        return call_one(unit, args, budget, inputs)
+    except BaseException:
+        budget.stop()
+        raise
+
+
+def call_one(unit: tuple, args, budget: Budget, inputs: dict) -> tuple:
     task, role, repeat = unit
     name = run_name(*unit)
     held = budget.reserve(name)
     if held is None:
         return f"{name}: not started, --max-usd reached", False
-    prompt, prompt_hash, hashed_task = inputs[task, role]
+    prompt, prompt_hash, hashed_task, kit = inputs[task, role]
     record = {"task": task, "role": role, "repeat": repeat, "model": args.model, "cap_usd": held.cap,
-              "prompt_hash": prompt_hash, "task_hash": hashed_task}
+              "prompt_hash": prompt_hash, "task_hash": hashed_task, "kit_hash": kit}
     try:
         record.update(execute(args.claude, prompt, args.model, held.cap, task, args.tasks_dir, args.timeout))
+    except BaseException:
+        budget.stop()  # before settling frees the slot for a waiting call
+        raise
     finally:
         budget.settle(held, name, record.get("cost_usd"))
     write_json(args.runs / f"{name}.json", record)
@@ -356,23 +389,32 @@ def run_one(unit: tuple, args, budget: Budget, inputs: dict) -> tuple:
     return f"{name}: {record['state']} {record.get('reason', '')} {shown}", True
 
 
+def kit_hash(skill: str) -> str:
+    """Over the prompt template and the skill sections, as every role gets them with no task filled in."""
+    blank = {"goal": "", "criteria": []}
+    return digest(*(build_prompt(role, blank, skill, "") for role in ROLES))
+
+
 def prompts_for(tasks: list, roles: list, tasks_dir: Path) -> dict:
-    """(task, role) -> (prompt, its hash, the task's hash)."""
+    """(task, role) -> (prompt, its hash, the task's hash, the kit's hash)."""
     skill = SKILL.read_text(encoding="utf-8")
+    kit = kit_hash(skill)
     out = {}
     for task in tasks:
         meta, diff, hashed = load_task(task, tasks_dir), task_diff(task, tasks_dir), task_hash(task, tasks_dir)
         for role in roles:
             prompt = build_prompt(role, meta, skill, diff)
-            out[task, role] = (prompt, digest(prompt), hashed)
+            out[task, role] = (prompt, digest(prompt), hashed, kit)
     return out
 
 
 def refuse_mixing(records: list, model: str, inputs: dict) -> None:
-    """Stored results must come from the model, prompt and task this call would use."""
+    """Stored results must come from the model, the skill text and the task version this call would use."""
+    kits = {kit for _, _, _, kit in inputs.values()}
+    versions = {task: hashed for (task, _), (_, _, hashed, _) in inputs.items()}
     for r in records:
-        planned = inputs.get((r["task"], r["role"]))
-        if r.get("model") != model or (planned and (r.get("prompt_hash"), r.get("task_hash")) != planned[1:]):
+        if (r.get("model") != model or r.get("kit_hash") not in kits
+                or r.get("task_hash") != versions.get(r["task"], r.get("task_hash"))):
             raise Problem(f"{run_name(r['task'], r['role'], r['repeat'])} was stored with another model, prompt or "
                           "task version; use a new --runs directory")
 
@@ -392,9 +434,13 @@ def cmd_run(args) -> int:
         todo = pending(runs, args.tasks, args.roles, args.repeat, args.retry_undetermined)
         skipped = 0
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-            for line, started in pool.map(lambda unit: run_one(unit, args, budget, inputs), todo):
-                skipped += not started
-                print(line, flush=True)
+            try:
+                for line, started in pool.map(lambda unit: run_one(unit, args, budget, inputs), todo):
+                    skipped += not started
+                    print(line, flush=True)
+            except BaseException:  # Ctrl-C included: the pool's exit waits, so stop the waiting threads first
+                budget.stop()
+                raise
     print(f"spent in this runs directory: ${budget.spent():.2f} (a call of unknown cost counts as its cap)")
     if skipped:
         print(f"{skipped} runs not started; raise --max-usd to run them")
@@ -501,6 +547,7 @@ def score_unit(task: dict, agents: list, verdicts: dict, salt: str) -> dict:
             "false": false, "false_raised": false_raised, "real": real, "real_raised": real_raised,
             "tokens": {k: sum(r["tokens"][k] for r in agents) for k in TOKEN_KEYS},
             "cost": sum(r["cost_usd"] or 0 for r in agents),
+            "unknown_cost": sum(r["cost_usd"] is None for r in agents),
             "wall": max(r["duration_s"] for r in agents),
             "agent_s": sum(r["duration_s"] for r in agents)}
 
@@ -509,7 +556,8 @@ def total(scores: list) -> dict:
     seeds = [s for score in scores for s in score["seeds"]]
     by_severity = {sev: (sum(found for s, found in seeds if s == sev), sum(s == sev for s, _ in seeds))
                    for sev in SEVERITIES if any(s == sev for s, _ in seeds)}
-    out = {k: sum(s[k] for s in scores) for k in ("false", "false_raised", "real", "real_raised", "cost", "wall", "agent_s")}
+    out = {k: sum(s[k] for s in scores) for k in ("false", "false_raised", "real", "real_raised", "cost", "unknown_cost", "wall",
+                                             "agent_s")}
     return dict(out, n=len(scores), found=sum(f for _, f in seeds), seeds=len(seeds), severity=by_severity,
                 tokens={k: sum(s["tokens"][k] for s in scores) for k in TOKEN_KEYS})
 
@@ -529,9 +577,10 @@ def groups(tasks: dict) -> list:
 def row(arm: str, t: dict) -> str:
     severity = ", ".join(f"{s} {f}/{n}" for s, (f, n) in t["severity"].items()) or "no seeds"
     tok, n = t["tokens"], t["n"]
+    cost = f"{t['cost']:.2f}" + (f" (+{t['unknown_cost']} unknown)" if t["unknown_cost"] else "")
     return (f"| {arm} | {t['found']}/{t['seeds']} ({severity}) | {t['false']}/{t['false_raised']} (n={n}) "
             f"| {t['real']}/{t['real_raised']} (n={n}) "
-            f"| {tok['in']} / {tok['out']} / {tok['cache']} | {t['cost']:.2f} | {t['wall'] / 60:.1f} "
+            f"| {tok['in']} / {tok['out']} / {tok['cache']} | {cost} | {t['wall'] / 60:.1f} "
             f"| {t['agent_s'] / 60:.1f} |")
 
 
@@ -540,7 +589,9 @@ def one_version(records: list) -> str:
     models = sorted({str(r.get("model")) for r in records})
     versions: dict = {}
     for r in records:
-        versions.setdefault((r["task"], r["role"]), set()).add((r.get("prompt_hash"), r.get("task_hash")))
+        versions.setdefault("skill", set()).add(r.get("kit_hash"))
+        versions.setdefault(r["task"], set()).add(r.get("task_hash"))
+        versions.setdefault((r["task"], r["role"]), set()).add(r.get("prompt_hash"))
     if len(models) > 1 or any(len(v) > 1 for v in versions.values()):
         raise Problem(f"these runs mix models, prompts or task versions (models: {', '.join(models)}); "
                       "report one runs directory per version")
@@ -552,8 +603,10 @@ def trouble(records: list) -> str:
     failed = [r for r in records if r["state"] != OK]
     known = sum(r.get("cost_usd") or 0 for r in failed)
     unknown = sum(r.get("cost_usd") is None for r in failed)
+    answered = sum(r["state"] == OK and r.get("cost_usd") is None for r in records)
     denied = [r["denials"] for r in records if r.get("denials")]
     return (f"undetermined runs: {len(failed)} (USD {known:.2f} known, {unknown} of unknown cost), "
+            f"answered runs of unknown cost: {answered}, "
             f"permission denials: {sum(denied)} in {len(denied)} runs")
 
 

@@ -50,9 +50,10 @@ NONE_RE = re.compile(rf"\b0\s*(?:C/H(?:/M)?|{SERIOUS_WORD}(?:\s*/\s*{SERIOUS_WOR
 # "size L", "size=`M`", "size: Tier M", "tier S"; "M→L" is the later one. A possessive ("the size's fine") is no size.
 SIZE_RE = re.compile(r"\b(?:size|tier)\b(?:[\s:=]|\btier\b)*([SML](?:\s*(?:→|->)\s*[SML])*)\b", re.I)
 # "no risk", "risk=auth", "risk flags: none"; "risk-matched" and "risk-based routing" name no risk.
-RISK_RE = re.compile(r"\bno[\s-]+risks?\b(?!-)|\brisks?\b(?!-)(?:\s+flags?\b)?[\s:=]*([^\s,;|]+)", re.I)
+RISK_RE = re.compile(r"\b(?:no|low)[\s-]+risks?\b(?!-)|"
+                     r"\brisks?\b(?!-)(?:\s+(?:flags?|review)\b)?[\s:=]*(not\s+flagged\b|[^\s,;|]+)", re.I)
 MARKUP_RE = re.compile(r"\*+|`|[()]|(?<![A-Za-z])[\"']|[\"'](?![A-Za-z])")
-NO_RISK = {"none", "no", "low", "—", "-", "[]", "n/a", "null"}
+NO_RISK = {"none", "no", "low", "—", "-", "[]", "n/a", "null", "not flagged"}
 GROUPS = {"size": ("S", "M", "L", "unknown"), "risk": ("named", "none", "unknown")}
 
 
@@ -215,8 +216,9 @@ def read_trait(row: str, by: str) -> str | None:
     found = RISK_RE.search(row)
     if not found:
         return None
-    words = (found.group(1) or "none").lower().rstrip(".:").split("/")
-    return "none" if all(w in NO_RISK for w in words) else "named"
+    value = " ".join((found.group(1) or "none").lower().rstrip(".:").split())
+    # the whole value first: "n/a" holds a slash of its own, "low/none" is two words
+    return "none" if value in NO_RISK or all(w in NO_RISK for w in value.split("/")) else "named"
 
 
 def trait(text: str, by: str) -> str:

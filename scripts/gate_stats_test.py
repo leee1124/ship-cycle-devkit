@@ -88,6 +88,9 @@ def main() -> int:
         "risk: low/none": ("unknown", "none"), "tier M; no risk": ("M", "none"), "size: Tier M": ("M", "unknown"),
         'risk: "none"': ("unknown", "none"), "risk flags: none; size `L`": ("L", "none"),
         "risk-matched lenses, risk=auth": ("unknown", "named"),
+        "risk: n/a": ("unknown", "none"), "risk=N/A.": ("unknown", "none"), "risk review: none": ("unknown", "none"),
+        "risks: not flagged": ("unknown", "none"), "size S, low risk change": ("S", "none"),
+        "low-risk change": ("unknown", "none"),
     }.items():
         log = HEAD + f"| 2026-01-01T09:00:00Z | PREFLIGHT | — | enter | {evidence} |\n"
         held.append(check(f"size and risk of {evidence!r}", (g.trait(log, "size"), g.trait(log, "risk")), want))

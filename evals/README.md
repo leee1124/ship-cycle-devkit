@@ -147,7 +147,7 @@ verdict on the lenses, but arms that all reach the ceiling cannot be told apart:
   `undetermined`, never zero findings. A task repeat counts only when all six runs are readable, so the arms are
   compared on the same work.
 - `run` skips stored results (`--retry-undetermined` repeats the failed ones) and refuses a directory holding another
-  model, prompt or task version. One `run` per directory: a `lock` file left by a killed process has to be deleted.
+  model, skill text or task version. One `run` per directory: a `lock` file left by a killed process has to be deleted.
 - `--max-usd` covers every run of the directory and `--run-usd` caps one call. A cap is written to `spend.jsonl` before
   the call starts and replaced by its cost afterwards; an unknown cost stays at the cap. A call may overshoot its cap by
   its last turn, so the worst case is `--max-usd` plus one turn for each of the `--jobs` parallel calls. Runs that were
