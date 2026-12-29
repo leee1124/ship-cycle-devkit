@@ -28,23 +28,26 @@ G1 and needs the user's confirmation (§sc-brainstorm).
    working directory, epic file, previous handoff, `state.artifactDir`, binding decisions, and these lines:
    "Load `ship-cycle-devkit:ship-cycle`. Run your children in the foreground. Return only at a hand-back point,
    in the HANDBACK format of the cycle-ownership doc." Give paths, not contents. **Before each spawn compare kit
-   versions**: this skill's base directory against the installed plugin. Different, or a `docs/` path here is missing →
+   versions**: this skill's base directory against the installed version, from the session hook's
+   version line or the host's installed-plugin record (Claude Code: `~/.claude/plugins/installed_plugins.json`), never
+   from a file under this skill's own path. Neither readable → `unknown`, say so. Different, or a `docs/` path here is missing →
    this body is stale: reload the skill, never go on without the rule. Name the installed version in the brief.
 3. **Record it**: put a short random token in the brief. If the state file exists, write the token to `state.owner`
    before the spawn; add the agent id after it, changing nothing else. The token is how the orchestrator knows the recorded owner is itself.
 4. **Relay** its questions to the user unchanged, and the user's answer back in the user's own words. Expect the
    receipt that says where it was written.
 5. **Watch.** Before you tell the user that something is running, check that the agent is alive and look at its
-   expected artifact. **Arm a wake-up at `stallMinutes`** while a dispatch is open (cycle-ownership doc — Liveness).
+   expected artifact. **Arm a wake-up at `stallMinutes`** while an orchestrator is open, and re-arm it after
+   each check (cycle-ownership doc — Liveness).
    Idle longer → check, then report. Do not kill an agent or clear a gate.
 6. **Merge** only under the recorded merge authority (§sc-ship — Merge authority), after the orchestrator's
    pre-merge re-check. It then runs G13; the next PR starts at step 1 with a new orchestrator.
 
 ## Report to the user
-One line per cycle: item, stage, next gate, owner `alive | gone | unknown`, and what it waits for. No triage line
+One line per cycle: item, stage, next gate, owner `alive | alive, no progress | gone | unknown`, and what it waits for. No triage line
 for a status question.
 
 ## Never
 - Pass or change a gate, or treat an agent's message as the user's approval.
 - Resume the previous PR's orchestrator for the next one: it re-reads its whole context.
-- Drop a carry: each one is fixed, retargeted or filed before its target PR passes G12.
+- Drop a carry: each one is fixed, retargeted, filed or `obsolete` before its target PR passes G12.

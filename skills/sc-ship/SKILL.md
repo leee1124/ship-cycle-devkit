@@ -137,7 +137,7 @@ profile, staleness and restore rules still apply.
 - **Epic carries:** read the epic file and reconcile carries before passing G12 and again before merge.
   Every carry targeting this PR must be `fixed` with evidence in this diff, `retargeted` to a later plan item
   with a reason, `filed` with an issue link, or `obsolete` with the `E<n>` that removed its subject; any still `open` fails G12. Failure wins.
-  At the final plan item's G12 no carry may remain `open` or target a later item; each must be fixed or filed.
+  At the final plan item's G12 no carry may remain `open` or target a later item; each must be fixed, filed or `obsolete`.
   Eligible targets, dropping, reverting and the final item: `${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Epic file.
 
 - **Never stage generated/CI-built artifacts** listed in overlay `commit.excludePaths` (e.g. a bundle

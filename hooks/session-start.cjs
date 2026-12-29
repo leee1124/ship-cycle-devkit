@@ -236,7 +236,9 @@ function main(argv) {
       try { version = versionLine(); } catch (_) { version = null; }
     }
   }
-  const text = [cycleText(host, start || process.cwd()), version].filter(Boolean).join("\n");
+  let cycle = null;
+  try { cycle = cycleText(host, start || process.cwd()); } catch (_) { cycle = null; } // e.g. malformed JSON
+  const text = [cycle, version].filter(Boolean).join("\n");
   if (!text) return null;
   if (host === "codex") return `${text}\n`;
   // ASCII-only JSON (non-ASCII as \uXXXX) so no console code page can garble it on the way in.
@@ -251,7 +253,7 @@ function versionLine() {
   const raw = readSmallFile(path.join(__dirname, "..", ".claude-plugin", "plugin.json"), MAX_SMALL_FILE);
   const version = raw ? JSON.parse(raw).version : null;
   if (typeof version !== "string" || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version)) return null;
-  return `ship-cycle-devkit ${version} is installed. If a ship-cycle skill in this context has a base directory `
+  return `ship-cycle-devkit ${version} is the version this hook runs from. If a ship-cycle skill in this context has a base directory `
     + "of another version, or its docs/ files are missing, reload that skill before following it.";
 }
 

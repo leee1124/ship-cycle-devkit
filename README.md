@@ -38,7 +38,7 @@ Composable skills — a thin orchestrator that chains one short skill per stage 
 | Overlay config + schema | `docs/ship-cycle.config.{example,schema}.json` | The per-project config and its JSON Schema |
 | Observability commands | `commands/` | User-invokable `/status` · `/resume` · `/ship` slash commands (read-only by default) |
 | Prompt triage (opt-in) | `hooks/` | `SessionStart` + `UserPromptSubmit` hook: with `SHIP_CYCLE_AUTOSTART=on`, asks for a one-line entry triage (cycle or standalone skill, and why) — full text once per session, a short reminder per typed prompt; silent otherwise (node still starts per prompt) |
-| Session-start reminder | `hooks/` | Optional `SessionStart` hook: after startup/`/clear`/compaction, states an active or parked cycle on this branch in three quiet lines, and after a compaction names the installed kit version (silent otherwise; `SHIP_CYCLE_HOOK=off` disables) |
+| Session-start reminder | `hooks/` | Optional `SessionStart` hook: after startup/`/clear`/compaction, states an active or parked cycle on this branch in three quiet lines, and after a compaction names the kit version it runs from (silent otherwise; `SHIP_CYCLE_HOOK=off` disables) |
 
 ## What is mandatory
 
@@ -117,7 +117,8 @@ working directory; they resolve the branch with `git branch --show-current`, whi
 
 Long cycles cross a compaction or a `/clear`, and the new context does not know a cycle is mid-flight. The
 plugin's `SessionStart` hook (`hooks/hooks.json`, matcher `startup|clear|compact`) reads this branch's state
-file and, only if the stage is mid-pipeline or `parked`, adds three lines of context:
+file and, if the stage is mid-pipeline or `parked`, adds three lines of context (after a compaction also one line with
+the kit version it runs from, with or without a cycle):
 
 ```text
 ship-cycle: active cycle on branch `feat/x` - stage sc-review, next gate G8, loops G8=1/3.
