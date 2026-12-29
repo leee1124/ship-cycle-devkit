@@ -136,11 +136,9 @@ profile, staleness and restore rules still apply.
   or log the token). Do not write a REST client the user has not agreed to.
 - **Epic carries:** read the epic file and reconcile carries before passing G12 and again before merge.
   Every carry targeting this PR must be `fixed` with evidence in this diff, `retargeted` to a later plan item
-  with a reason, or `filed` with an issue link; any still `open` fails G12. Failure wins.
-  At the final plan item's G12 no carry may remain `open` or target a later item; each must be fixed or filed.
-  Retarget only to a later plan item whose status is `planned` or `active`; never `dropped` or `merged`.
-  Before dropping a plan item, resolve every carry targeting it: fix, retarget to an eligible item, or file.
-  The final plan item is the last item not `dropped`.
+  with a reason, `filed` with an issue link, or `obsolete` with the `E<n>` that removed its subject; any still `open` fails G12. Failure wins.
+  At the final plan item's G12 no carry may remain `open` or target a later item; each must be fixed, filed or `obsolete`.
+  Eligible targets, dropping, reverting and the final item: `${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Epic file.
 
 - **Never stage generated/CI-built artifacts** listed in overlay `commit.excludePaths` (e.g. a bundle
   output dir a QA step built locally); the kit defaults `**/failures/**` and `**/__diff_output__/**` are
@@ -351,6 +349,7 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   In an epic, write to `state.epic.file` before state can be removed.
   Append a `handoffs` entry with archive path, `artifactDir: state.artifactDir` and ≤10 lines of notes.
   Set the plan item `merged` and advance `current` to the next non-dropped item (null when none remains).
+  A revert also sets `revertedBy` on the item it undid.
   Only then archive the log, remove worktrees or branches, and delete state. Stop after cleanup.
   `state.artifactDir` and the epic dir must be outside the feature worktree and every per-stack worktree.
   In the main checkout both must be git-ignored (`git check-ignore -q`); else refuse and use the default.

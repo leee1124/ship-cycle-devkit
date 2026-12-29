@@ -1,5 +1,5 @@
 {
-  "description": "ship-cycle: on startup/clear/compact, state an active or parked cycle on this branch (silent otherwise; opt out with SHIP_CYCLE_HOOK=off). Opt-in entry triage (SHIP_CYCLE_AUTOSTART=on; silent otherwise): the full instruction at session start, a short reminder on each prompt.",
+  "description": "ship-cycle: on startup/clear/compact, state an active or parked cycle on this branch, and after compact the kit version (silent otherwise; opt out with SHIP_CYCLE_HOOK=off). Opt-in entry triage (SHIP_CYCLE_AUTOSTART=on; silent otherwise): the full instruction at session start, a short reminder on each prompt.",
   "hooks": {
     "SessionStart": [
       {

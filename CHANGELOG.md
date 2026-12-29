@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.52 — Long coordinating sessions (#198 #199 #200 #208)
+
+- **Mixed kit versions (#198).** After a compaction the session hook names the version it runs from and says to reload a
+  skill body from another one. `sc-coordinate` compares versions before each spawn, and hands off to a new session when
+  `ship-cycle` is already in its context.
+- **Hand-backs (#199).** Each is written to a file first. When the host refuses a second report after a resume, it goes
+  through messaging; a completion notice without a hand-back means "paused, unknown".
+- **Stall watch (#200).** The coordinator arms a wake-up while a dispatch is open. An agent that is alive without
+  progress is reported as such, with a waiting permission prompt named as a common cause. Log age alone is not a stall.
+- **Reverting a merged epic item (#208).** A revert is its own plan item; the original keeps `merged` and gets
+  `revertedBy`. Carries whose subject is gone become `obsolete`. G1 lists what `git revert` does not undo.
+- **Less text.** Rules for carry targets live only in `docs/state-file.md`, and the hook's description is shorter.
+
 ## 0.3.51 — The design stage offers a bake-off (#194)
 
 - **Bake-off (#194).** No recorded cycle used it, because the user had to know it existed and ask. Now, when the

@@ -33,12 +33,19 @@ cycle you coordinate, check each open dispatch and the owner:
 
 | agent | artifact | say and do |
 |---|---|---|
-| alive | — | running |
+| alive | written since the last check, or idle under `stallMinutes` | running |
+| alive | nothing new for `stallMinutes` | "alive, no progress": look at its last output; a permission prompt waiting for the user is a common cause |
 | gone | present | finished or cut off: read it as evidence, not as a result (§state-file.md — Resume reconcile) |
 | gone | absent | **not running**: tell the user now, then re-dispatch or resume |
 | the host cannot tell | either | "unknown, last recorded <time>" — never "running" |
 
-A recent gate-log row or file time is not proof of life: it shows when something was last written.
+A recent gate-log row or file time is not proof of life: it shows when something was last written. An old one is not
+proof of a stall either: weigh agent state, artifact time and `checkpoint.at` together before you report one (#200).
+
+**Something has to wake the watcher (#200).** With no message arriving, a coordinator gets no turn in which to look.
+While an orchestrator or a dispatch is open, arm the host's scheduled wake-up or monitor at `stallMinutes`, re-arm it
+after each check, and cancel it when none is open.
+No such tool → tell the user once that a stall is noticed only at the next turn.
 Nothing here kills an agent; the watchdog rule in §ship-cycle — Epic coordination still holds.
 
 ## Checkpoint inside a stage
@@ -74,6 +81,10 @@ open dispatches: <agentId stage expects> | none
 needs: <the one question, or the one next action>
 ```
 
+Write it to `<artifactDir>/handback-<n>.md` first (`<n>`: highest there plus one); the returned text is a copy. A host may accept one report per
+spawn (#199): after a resume, when the second is refused, send the text through the host's messaging instead.
+**A completion notice without a hand-back means "paused, unknown"**, not finished: read the newest hand-back
+file, or the state file when none is newer than the last spawn or resume.
 The coordinator checks liveness of the open dispatches before it resumes or replaces the orchestrator.
 
 ## Relaying an owner's answer

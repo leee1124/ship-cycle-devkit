@@ -3,7 +3,8 @@
 //
 // On startup / clear / compact, if the current branch has a non-terminal ship-cycle state file, print a few
 // quiet facts (stage, next gate, loops, parked, state path) so a long cycle that crosses a compaction does
-// not silently lose its state-file discipline. Silent in every other case.
+// not silently lose its state-file discipline. After a compaction it also names the installed kit version, with
+// or without a cycle (#198). Silent in every other case.
 //
 // Contract, in order of importance:
 //   * Never fail or stall the session: every error path ends in exit 0 with nothing on stdout, and nothing
@@ -77,7 +78,7 @@ function readSmallFile(p, max) {
   return fs.readFileSync(p, "utf8");
 }
 
-function stdinCwd() {
+function stdinInput() {
   // tty.isatty, not process.stdin: touching process.stdin makes libuv switch fd 0 to non-blocking, and a
   // read that races the host's write would then see EAGAIN and drop the cwd.
   if (tty.isatty(0)) return null;
@@ -109,8 +110,11 @@ function stdinCwd() {
       break;
     } catch (_) { /* incomplete so far: read on */ }
   }
-  if (!total || input === undefined) return null;
-  const cwd = input && typeof input === "object" ? input.cwd : null;
+  return input && typeof input === "object" ? input : null;
+}
+
+function usableCwd(input) {
+  const cwd = input ? input.cwd : null;
   if (typeof cwd !== "string" || !cwd || cwd.length > 4096 || cwd.includes("\0")) return null;
   if (!path.isAbsolute(cwd) || isNetworkPath(cwd)) return null;
   const st = statOrNull(cwd);
@@ -222,11 +226,39 @@ function main(argv) {
   const host = i >= 0 && argv[i + 1] === "codex" ? "codex" : "claude";
 
   let start = null;
+  let version = null;
   // Codex's stdin contract is unverified (docs/runtime-adapters.md), so it is not read there.
   if (host === "claude") {
-    try { start = stdinCwd(); } catch (_) { start = null; }
+    let input = null;
+    try { input = stdinInput(); } catch (_) { input = null; }
+    try { start = usableCwd(input); } catch (_) { start = null; }
+    if (input && input.source === "compact") {
+      try { version = versionLine(); } catch (_) { version = null; }
+    }
   }
-  const found = findGitEntry(start || process.cwd());
+  let cycle = null;
+  try { cycle = cycleText(host, start || process.cwd()); } catch (_) { cycle = null; } // e.g. malformed JSON
+  const text = [cycle, version].filter(Boolean).join("\n");
+  if (!text) return null;
+  if (host === "codex") return `${text}\n`;
+  // ASCII-only JSON (non-ASCII as \uXXXX) so no console code page can garble it on the way in.
+  const payload = { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: text } };
+  const json = JSON.stringify(payload)
+    .replace(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+  return `${json}\n`;
+}
+
+function versionLine() {
+  // A compaction brings back skill bodies loaded earlier, possibly from an older, deleted version (#198).
+  const raw = readSmallFile(path.join(__dirname, "..", ".claude-plugin", "plugin.json"), MAX_SMALL_FILE);
+  const version = raw ? JSON.parse(raw).version : null;
+  if (typeof version !== "string" || !/^\d{1,4}\.\d{1,4}\.\d{1,4}$/.test(version)) return null;
+  return `ship-cycle-devkit ${version} is the version this hook runs from. If a ship-cycle skill in this context has a base directory `
+    + "of another version, or its docs/ files are missing, reload that skill before following it.";
+}
+
+function cycleText(host, cwd) {
+  const found = findGitEntry(cwd);
   if (!found) return null;
   const gitDir = gitDirOf(found);
   if (!gitDir) return null;
@@ -243,14 +275,7 @@ function main(argv) {
   // Collision guard: a file whose recorded branch is another branch (lossy slug) is not this cycle's.
   if (typeof state.branch === "string" && state.branch !== branch) return null;
 
-  const text = render(host, branch, state);
-  if (!text) return null;
-  if (host === "codex") return `${text}\n`;
-  // ASCII-only JSON (non-ASCII as \uXXXX) so no console code page can garble it on the way in.
-  const payload = { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: text } };
-  const json = JSON.stringify(payload)
-    .replace(/[\u0080-\uffff]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
-  return `${json}\n`;
+  return render(host, branch, state);
 }
 
 let out = null;

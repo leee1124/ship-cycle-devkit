@@ -74,17 +74,10 @@ A long cycle crosses a compaction or a `/clear`, and the state-file discipline
 (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md`) breaks silently there: the new context does not know a cycle
 is mid-flight. The hook restates the facts so the session reads the state file instead of guessing.
 
-**What it does.** On `SessionStart` with source `startup`, `clear` or `compact`, `hooks/session-start.cjs`
-takes the session's working directory from the `cwd` field of the hook's stdin JSON (a bounded read of at
-most 64 KiB, skipped when stdin is a terminal and under `--host codex`; the value must be an absolute,
-existing directory and not UNC-style) and falls back to its own working directory. The read **relies on
-the host closing stdin or completing the JSON value**: it stops at the first chunk that parses, so a host
-that writes the JSON and keeps the pipe open does not stall it, but a host that writes nothing and never
-closes stdin would hold it until the hook's 5 s timeout. From there it finds the repo top, reads the branch
-from the HEAD file (a `.git` directory, or a worktree's `.git` file and its `gitdir:`; no `git` process),
-derives the slug exactly as (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — The slug) does, and reads
-`.claude/ship-cycle/<slug>.json` under the repo top. When the stage is mid-pipeline or `parked`, it prints
-three lines:
+**What it does.** On `SessionStart` with source `startup`, `clear` or `compact`, `hooks/session-start.cjs` finds the
+repo of the session's working directory (the `cwd` in the hook's stdin JSON, else its own), reads the branch from the
+HEAD file, derives the slug (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — The slug) and reads
+`.claude/ship-cycle/<slug>.json`. When the stage is mid-pipeline or `parked`, it prints three lines:
 
 ```text
 ship-cycle: active cycle on branch `feat/x` - stage sc-review, next gate G8, loops G8=1/3.
@@ -92,42 +85,20 @@ State: .claude/ship-cycle/feat-x.json (gate log beside it).
 Run /ship-cycle-devkit:resume's reconcile before acting.
 ```
 
-A parked file says ``parked cycle on branch `<branch>` since <date> - resume stage <s>, next gate <G>`` and
-that the park reason is in the file. The next gate is the first gate of the stage (from the pipeline table in
-`${CLAUDE_PLUGIN_ROOT}/skills/ship-cycle/SKILL.md`, which the script mirrors and `scripts/validate.py`
-compares) not yet recorded — `pass`, `checklist`, `degrade` and any `n/a…` count as recorded, and `G2`, `G3`
-or `G2/G3` covers the one design gate. When every gate of the stage is recorded it says
-`stage gates recorded - advance per the pipeline` instead. Loops show each recorded count against the loop cap.
+A parked file says `parked cycle … since <date> - resume stage <s>` and that the park reason is in the file. The next
+gate is the first gate of the stage not yet recorded; the script mirrors the pipeline table in
+`${CLAUDE_PLUGIN_ROOT}/skills/ship-cycle/SKILL.md`, and `scripts/validate.py` compares the two.
 
-**Silent** for: no repo, detached HEAD, no state file, a terminal or unknown stage, malformed or oversized
-JSON, a file whose `branch` names another branch (§state-file.md — Collision guard), and any error at all —
-it always exits 0 and writes nothing but the context. **It is built not to stall a session start**: `.git`, a
-worktree's `.git` file, HEAD and the state file are read only when they are regular files under a size
-cap (4 KiB; 1 MiB for the state), so a FIFO or device is never opened; UNC-style `gitdir:` and stdin `cwd`
-values (`\\…` or `//…`) are not followed; stdin is read as above; and an error other than "not found"
-while looking for `.git` (a symlink loop, a permission error) stops the search instead of walking
-further up. A mounted network drive under an ordinary path is still read like any directory.
+**After a compaction it also names the kit version it runs from (#198)**, with or without a cycle, because the host brings
+back skill bodies loaded earlier and those may come from an older version whose `docs/` folder is gone.
 
-**Nothing from the repo reaches the model as free text.** The state file and the branch name can be written by
-anyone with repo access, so the hook prints only whitelisted values: stage names and `G<n>` keys from fixed
-vocabularies, integer counts, an ISO date, and the branch only when it matches `^[A-Za-z0-9._/-]{1,80}$` — and
-then as quoted data, ``on branch `<branch>` ``. A branch outside that set is not printed, and neither is the
-state path built from it — the lines say `(state file for the current branch)` and `the state file beside the
-gate log in .claude/ship-cycle/`. `goal`, `parked.reason` and gate `n/a` reasons are never echoed. A branch
-name inside the whitelist is still the user's own text — it can spell words, never sentences with spaces or
-punctuation beyond `._/-`.
+**Silent** in every other case, and on any error: it always exits 0. It is built not to stall a session start (only
+small regular files are opened, no network path is followed, no process is started) and not to pass on free text: the
+state file and the branch name can be written by anyone with repo access, so only whitelisted values are printed, never
+`goal`, `parked.reason` or a gate's `n/a` reason. The script's header holds the exact limits.
 
-**Output form.** Claude Code gets `{"hookSpecificOutput": {"hookEventName": "SessionStart",
-"additionalContext": "…"}}`, ASCII-escaped — the form superpowers' `hooks/session-start` emits for Claude
-Code, and the one a live `claude --plugin-dir` session was observed to receive as context. Only that one
-form is emitted; superpowers' own comment is the reason it emits a single field per host.
-
-**Runtime: Node.** The script is one dependency-free CommonJS file run as
-`node "${CLAUDE_PLUGIN_ROOT}/hooks/session-start.cjs"`. Node starts in ~30 ms with no shell fork, behaves
-the same on Linux, macOS and Windows, and is present wherever Claude Code was installed through npm. A
-POSIX-sh version would need Git Bash on Windows and a `.cmd` polyglot launcher (what superpowers ships)
-plus JSON escaping by hand. The cost of the choice: a Claude Code install without `node` on PATH (the
-native installer does not need one) gets a non-blocking "hook error" line at session start.
+**Runtime: Node.** One dependency-free CommonJS file, about 30 ms, the same on Linux, macOS and Windows. A Claude Code
+install without `node` on PATH gets a non-blocking "hook error" line at session start.
 
 **Opt-out.** Set `SHIP_CYCLE_HOOK=off` (also `0`, `false`, `no`, `disabled`) in the environment or in the
 `env` block of `.claude/settings.json` / `~/.claude/settings.json`; the script then exits silently. That
@@ -135,14 +106,13 @@ switch is read by the script, so it **cannot** silence the spawn error when `nod
 there, `"disableAllHooks": true` in settings (every hook, this one included) or disabling the plugin is
 the way out.
 
-**Registration.** `hooks/hooks.json` sits at the plugin root and the manifest does not name it: a live
-`claude --plugin-dir` session ran it that way, and superpowers and oh-my-claudecode ship their hooks the
-same way. The validator keeps that single registration path (it refuses a `hooks` key in the manifest).
+**Registration.** `hooks/hooks.json` sits at the plugin root and the manifest does not name it; the validator refuses a
+`hooks` key in the manifest, so there is one registration path.
 
 **Codex — known gap.** The Codex manifest declares no hooks, so nothing runs there by default. The script
 has a Codex mode (`--host codex`: reads `.codex/ship-cycle/`, prints plain text), and a user who wires a
 `SessionStart` command hook in their Codex hooks config to
-`node <plugin dir>/hooks/session-start.cjs --host codex` gets the same lines. That wiring, Codex's matcher
+`node <plugin dir>/hooks/session-start.cjs --host codex` gets the same lines, except the version line. That wiring, Codex's matcher
 values and whether its plain stdout becomes model context are **not verified** against a real Codex
 install; until they are, a Codex session after compaction relies on the orchestrator's own resume path
 (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Resume and selection).
@@ -167,16 +137,9 @@ yet execute all of it:
 
 ## Keeping the two distributions honest
 
-`scripts/validate.py` is the mechanical half: it checks that both manifests parse and carry their required
-fields, that their versions match each other and the newest CHANGELOG heading, and that both point at the
-same skills directory. Version drift is the way these distributions come apart most quietly, and it is now
-a failed check rather than a discovered surprise. Note the narrowness: comparing the two `skills` strings
-catches a hand-edited path, not a divergence in the skill *set* — nothing today can produce that, since
-both manifests expose one directory.
-
-What the script deliberately does not check is whether the *lifecycle* means the same thing on both hosts —
-that is what keeping host-specific detail confined to this file buys. A change that adds a host-specific
-rule to a stage skill is the thing to catch in review.
+`scripts/validate.py` checks that both manifests parse and carry their required fields, that their versions match each
+other and the newest CHANGELOG heading, and that both point at the same skills directory. It does not check that the
+*lifecycle* means the same on both hosts: a change that adds a host-specific rule to a stage skill is for review to catch.
 
 ## Prompt triage hook
 

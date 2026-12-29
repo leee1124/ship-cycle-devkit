@@ -21,6 +21,6 @@ The fresh orchestrator resumes that cycle with normal resume reconcile; keep loo
 
 Overlay `epic.stallMinutes` defaults to 60; copy it to the epic file's `stallMinutes` at G1.
 Outside an epic use overlay `env.stallMinutes`, default 60.
-Watch the active gate log mtime; idle longer than `stallMinutes` → check markers before waiting again.
+Idle longer than `stallMinutes` by the gate log mtime → check the markers below; log age alone is not a stall.
 Check agent completion notices, `implStatus`, worktree git state and PIDs; report findings to the user.
 The watchdog never kills an agent or clears a gate by itself.
