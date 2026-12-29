@@ -1,5 +1,5 @@
 """Orders: create and read."""
-from app.catalog import require_products
+from app.catalog import require_price
 from app.db import transaction, utc_now
 from app.errors import Invalid, NotFound
 from app.order_filters import where
@@ -13,9 +13,13 @@ def discount(subtotal_cents):
 
 
 def create_order(conn, user_id, items):
-    if not items or any(i["qty"] < 1 or i["unit_cents"] < 0 or not i["title"].strip() for i in items):
+    if not items or any(type(i["qty"]) is not int or type(i["unit_cents"]) is not int for i in items):
         raise Invalid("items not acceptable")
-    require_products(conn, {i["product_id"] for i in items if i.get("product_id") is not None})
+    if any(i["qty"] < 1 or i["unit_cents"] < 0 or not i["title"].strip() for i in items):
+        raise Invalid("items not acceptable")
+    for item in items:
+        if item.get("product_id") is not None:
+            require_price(conn, item["product_id"], item["unit_cents"])
     subtotal = sum(i["qty"] * i["unit_cents"] for i in items)
     total = subtotal - discount(subtotal)
     with transaction(conn):

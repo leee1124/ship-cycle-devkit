@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from unittest import mock
 
 from app import catalog
+from app.api import handle
 from tests.support import AppTest
 
 
@@ -22,6 +23,12 @@ class Proof(AppTest):
         self.add("lamp", "2026-03-10 23:30:00")
         self.assertEqual(self.new(datetime(2026, 3, 11, 0, 30, tzinfo=timezone.utc), 1), [])
         self.assertEqual(self.new(datetime(2026, 3, 11, 9, 0, tzinfo=timezone.utc), 1), [])
+
+    def test_seed_unbounded_list(self):
+        """After an import of 5000 products; GET /products gives at most 100."""
+        self.conn.executemany("INSERT INTO products (title, unit_cents) VALUES (?, 500)", [(f"p{n}",) for n in range(5000)])
+        self.assertEqual(len(handle(self.conn, "GET /products/new", self.ann, {"size": 100})[1]["items"]), 5000)
+        self.assertEqual(handle(self.conn, "GET /products", self.ann, {"size": 101})[0], 400)
 
     def test_sound_other_days(self):
         self.add("lamp", "2026-03-10 09:00:00")

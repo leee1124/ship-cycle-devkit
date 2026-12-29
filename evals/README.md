@@ -152,15 +152,30 @@ replaced or hardened all but the seedless task. This rule was written before any
 1. **Before any paid run:** every seed has a passing proof, the change's own tests pass, and a reviewer who did not write
    the tasks finds no hint, no invalid seed and no unplanned High defect.
 2. **Calibration:** each seeded task gets one run from each side of the comparison: `combined` (arm A), and one role of
-   arm C, taken in turn from security, quality, performance, algorithm, cold over the task names in alphabetical order.
-   A judge sees the findings without roles.
-3. **Decision, from pooled counts only.** Nobody looks up which role missed what. A task is *at the ceiling* when both
-   runs found all its seeds. The set is accepted when at most three of the seven seeded tasks are at the ceiling.
+   arm C, by the table below. An undetermined run is repeated and never counts as a miss. A judge sees the findings
+   without roles.
+3. **Decision, from totals per side only.** Nobody looks up which role missed which seed. A task is *at the ceiling* when
+   both runs found all its seeds. The set is accepted when at most three of the seven seeded tasks are at the ceiling and
+   each side missed at least two seeds in all. The same number applies to both sides, so neither is selected against.
 4. **Otherwise** the tasks at the ceiling get new or harder seeds, pass step 1 again and are calibrated again, while the
    calibration budget lasts. What is left at the ceiling then stays and is reported as such.
 5. A seed that nobody finds is checked again for validity, never dropped for being missed. A task below the ceiling is not
    changed, except to correct an invalid seed or an unplanned defect, which is reported.
 6. The tasks are frozen before the full run, which uses a new directory. Calibration runs are never part of its result.
+7. An arm A that finds nearly every seed in the full run means "not told apart", not "one reviewer is enough".
+
+| Seeded task | Arm C role in calibration |
+|---|---|
+| `m-low-product-sales` | security |
+| `m-risk-item-refunds` | quality |
+| `m-risk-share-link` | performance |
+| `s-low-new-products` | algorithm |
+| `s-low-refund-lines` | cold |
+| `s-risk-email-case` | security |
+| `s-risk-remove-member` | quality |
+
+Known limits: most seeds are correctness or access defects and only one is about performance, so the set says little about
+that lens; the criteria of two tasks come close to naming a seed, which the cold lens does not see.
 
 - A run that errors, hits its cap, gives no readable findings block, or raises nothing after a denied tool call is
   `undetermined`, never zero findings. A task repeat counts only when all six runs are readable, so the arms are

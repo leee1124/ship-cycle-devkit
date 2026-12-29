@@ -33,6 +33,7 @@ class Proof(AppTest):
             with self.assertRaises(sqlite3.OperationalError):
                 two.execute("DELETE FROM members WHERE user_id = 1")
             two.execute("ROLLBACK")
+            self.assertEqual(handle(two, "POST /members/remove", 2, {"team_id": 1, "user_id": 1})[0], 500)
             one.execute("COMMIT")
             self.assertEqual([r["user_id"] for r in two.execute("SELECT user_id FROM members")], [1])
             one.close(), two.close()

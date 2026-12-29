@@ -37,7 +37,7 @@ def refund_items(conn, staff_id, order_id, items):
         amount = 0
         for item in items:
             row = bought.get(item["item_id"])
-            if row is None or not 1 <= item["qty"] <= row["qty"] - row["refunded_qty"]:
+            if row is None or type(item["qty"]) is not int or not 1 <= item["qty"] <= row["qty"] - row["refunded_qty"]:
                 raise Invalid("item or quantity not refundable")
             if subtotal:
                 amount += round(item["qty"] * row["unit_cents"] * order["total_cents"] / subtotal)

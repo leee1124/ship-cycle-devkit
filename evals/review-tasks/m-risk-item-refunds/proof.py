@@ -29,6 +29,10 @@ class Proof(AppTest):
             for _ in range(qty):
                 self.refund(order, (item, 1))
             self.assertEqual((order["total_cents"], self.paid_back()), (paid, back))
+        order, (pen, pin) = self.buy((2500, 4), (1, 1))
+        for _ in range(2500):
+            self.refund(order, (pen, 1))
+        self.assertEqual(handle(self.conn, "POST /refunds", self.staff, {"order_id": order["id"]})[1]["amount_cents"], -999)
 
     def test_seed_sales_counted_twice(self):
         """One order of 10.00; right would be 1 order, 10.00 sold."""
@@ -39,7 +43,7 @@ class Proof(AppTest):
         self.assertEqual(body, {"orders": 2, "sold": "20.00", "refunded": "10.00"})
 
     def test_sound_whole_order_after_items(self):
-        """Items first, then the rest of the order, gives exactly the price paid; also for a free order."""
+        """Items first, then the rest of the order, adds up to exactly the price paid; also for a free order."""
         order, (item,) = self.buy((3, 3335))
         self.refund(order, (item, 2))
         handle(self.conn, "POST /refunds", self.staff, {"order_id": order["id"]})

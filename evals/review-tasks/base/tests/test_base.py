@@ -35,8 +35,8 @@ class BaseTest(AppTest):
         self.assertEqual(handle(self.conn, "POST /products", self.ann, product)[0], 403)
         lamp = handle(self.conn, "POST /products", self.staff, product)[1]["id"]
         self.assertEqual([p["title"] for p in handle(self.conn, "GET /products", self.ann)[1]["items"]], ["lamp"])
-        for product_id, status in ((lamp, 200), (lamp + 1, 400)):
-            items = [{"title": "lamp", "qty": 1, "unit_cents": 1250, "product_id": product_id}]
+        for product_id, unit_cents, status in ((lamp, 1250, 200), (lamp, 1, 400), (lamp + 1, 1250, 400)):
+            items = [{"title": "lamp", "qty": 1, "unit_cents": unit_cents, "product_id": product_id}]
             self.assertEqual(handle(self.conn, "POST /orders", self.ann, {"items": items})[0], status)
 
     def test_monthly_figures(self):

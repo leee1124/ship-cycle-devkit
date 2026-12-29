@@ -19,8 +19,18 @@ def migrate(conn):
     done = {row["name"] for row in conn.execute("SELECT name FROM applied")}
     for script in sorted(MIGRATIONS.glob("*.sql")):
         if script.name not in done:
-            conn.executescript(script.read_text(encoding="utf-8"))
-            conn.execute("INSERT INTO applied (name) VALUES (?)", (script.name,))
+            _run_script(conn, script)
+
+
+def _run_script(conn, script):
+    """The whole script and its mark in `applied`, or nothing."""
+    sql = script.read_text(encoding="utf-8")
+    try:
+        conn.executescript(f"BEGIN;\n{sql}\nINSERT INTO applied (name) VALUES ('{script.name}');\nCOMMIT;")
+    except BaseException:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+        raise
 
 
 @contextmanager
@@ -29,10 +39,11 @@ def transaction(conn):
     conn.execute("BEGIN")
     try:
         yield conn
+        conn.execute("COMMIT")
     except BaseException:
-        conn.execute("ROLLBACK")
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
         raise
-    conn.execute("COMMIT")
 
 
 def utc_now():

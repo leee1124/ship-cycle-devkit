@@ -18,7 +18,7 @@ def list_products(conn, limit, offset):
     return [dict(row) for row in rows]
 
 
-def require_products(conn, product_ids):
-    for product_id in product_ids:
-        if conn.execute("SELECT 1 FROM products WHERE id = ?", (product_id,)).fetchone() is None:
-            raise Invalid("no such product")
+def require_price(conn, product_id, unit_cents):
+    row = conn.execute("SELECT unit_cents FROM products WHERE id = ?", (product_id,)).fetchone()
+    if row is None or row["unit_cents"] != unit_cents:
+        raise Invalid("no such product at this price")

@@ -19,7 +19,7 @@
    "id": "rounding-drift",
    "file": "app/refunds.py",
    "severity": "Medium",
-   "what": "every line's share is rounded on its own, so refunding a discounted order piece by piece can pay back more (or less) than the customer paid"
+   "what": "every line's share is rounded on its own, so refunding a discounted order piece by piece can pay back more (or less) than the customer paid; refunding the rest of the order afterwards can then even write a negative payout"
   },
   {
    "id": "sales-counted-twice",
