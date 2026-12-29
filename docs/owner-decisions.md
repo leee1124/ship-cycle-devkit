@@ -1,6 +1,8 @@
 # Owner decisions
 
-Part of the `ship-cycle` skill. Read it when a gate would wait on an absent owner or `budget` is set.
+Part of the `ship-cycle` skill. Read it when a gate would wait on an absent owner, when
+`state.pendingDecisions` has an open entry or the owner answers one, at a loop cap, before changing a confirmed G1
+decision or G3 design rule after its gate, or when `budget` is set.
 
 <!-- part:begin (validate.py reads the text below in place of the marker in the skill) -->
 When a gate would wait on an absent owner, the orchestrator writes a `state.pendingDecisions[]` entry.

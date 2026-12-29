@@ -52,7 +52,7 @@ compares worktree evidence with it and with `gates`:
 
 | evidence | mismatch it reports | effect |
 |---|---|---|
-| a tree-dependent gate (G5–G9) with any value — `pass`, `degrade`, `checklist`, `fail`, or a diff-dependent `n/a` such as `n/a: Tier S — <reason>` — whose `gateTrees[G]` is missing, or differs from the current tree identity outside the docs globs (§Tree identity). Only a config-based `n/a` (e.g. `n/a: no releaseSmoke config`) and, with `route.kind = "design-only"`, `n/a: route — design-only route` are exempt | the gate judged a different tree | clear the gate (clearing G9 also clears every `releaseSmoke` entry, `"n/a"` included — applicability depends on the diff); continue at its owner |
+| a tree-dependent gate (G5–G9) with any value — `pass`, `degrade`, `checklist`, `fail`, or a diff-dependent `n/a` such as `n/a: Tier S — <reason>` — whose `gateTrees[G]` is missing, or differs from the current tree identity outside the docs globs (§state-file.md — Tree identity). Only a config-based `n/a` (e.g. `n/a: no releaseSmoke config`) and, with `route.kind = "design-only"`, `n/a: route — design-only route` are exempt | the gate judged a different tree | clear the gate (clearing G9 also clears every `releaseSmoke` entry, `"n/a"` included — applicability depends on the diff); continue at its owner |
 | populated `state.artifactDir` whose directory is missing on disk | missing artifacts | report and clear every gate whose evidence lives there regardless of recorded value (`pass`, `degrade`, `checklist`, `n/a` with evidence); clearing wins |
 | absent `state.artifactDir` (before 0.3.38) | unknown artifact directory | record the directory stages actually used if found; else report |
 | `state.epic.file` missing on disk | missing epic file | report and park; never recreate silently |
@@ -82,7 +82,7 @@ agent. Entries are written from a finished report only, so none is ever
 pending; a round that died without reporting left no entry, and its hypothesis is simply untested.
 
 **Rulings survive the reconcile.** `rulings` is never cleared or trimmed by a resume, like `debug`:
-entries remain audit history; reuse requires the tree and criteria snapshot checks above.
+entries remain audit history; reuse requires the tree and criteria snapshot checks in §state-file.md — Shape.
 
 **A clear does not count against `loops`.** The cap also counts each decision-delta reopen round. A clear
 means the evidence for a past attempt is gone, not that the work failed.

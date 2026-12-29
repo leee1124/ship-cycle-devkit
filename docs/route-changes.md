@@ -17,7 +17,7 @@ Part of the `ship-cycle` skill. Read it before a confirmed route changes or give
   goes: G5–G9 by §Tree identity when the re-run changes the tree; G4 when a re-run design changes the
   criteria or the tests. A clear does not count against `loops`. G12 refuses an `n/a: route` gate whose
   route entry is now `run`, and any other whole-stage `n/a` (G2/G3, G4, G9) whose entry is `run`, unless
-  it is a config `n/a` (`n/a: no <x> config`) — §sc-ship G12 and the G12 row below.
+  it is a config `n/a` (`n/a: no <x> config`) — §sc-ship G12 and the G12 row of §ship-cycle — Gate criteria.
 - **Design-only route.** When the criteria end in a design document rather than a PR — a data model for
   another team, a review of an existing design, an interface contract — the route may be
   `state.route.kind = "design-only"`, confirmed at G1 like any route: `sc-design` runs (architect + critic,

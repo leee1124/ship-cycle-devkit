@@ -101,9 +101,9 @@ Between every stage, artifacts pass through the state-file handoff rule below.
 
 ## Asynchronous owner decisions
 
-Read `${CLAUDE_PLUGIN_ROOT}/docs/owner-decisions.md` when a gate would wait on an absent owner, at a loop cap,
-when a confirmed G1 decision or G3 design rule changes after its gate, or when overlay `budget` is set
-(§Budget routing).
+Read `${CLAUDE_PLUGIN_ROOT}/docs/owner-decisions.md` when a gate would wait on an absent owner, when
+`state.pendingDecisions` has an open entry or the owner answers one, at a loop cap, before changing a confirmed G1
+decision or G3 design rule after its gate, or when overlay `budget` is set (§Budget routing).
 <!-- part: docs/owner-decisions.md -->
 
 ## Route plan — which stages run, decided at G1
@@ -175,7 +175,7 @@ The narrow async variant exception in visual-check.md step 2 also applies here.
   else switches to the fallback with no `belowTier` reason, logs a `route` row and tells the user; a resumed or
   replacement agent first reviews the existing uncommitted diff as unreviewed input (#146).
 - **Changing or replacing the route:** read `${CLAUDE_PLUGIN_ROOT}/docs/route-changes.md` before a confirmed route
-  changes (growth, loop-back, basis rise), when the criteria end in a design document or one stage's job, and
+  changes (growth, loop-back, basis rise), when the criteria end in a design document (design-only route) or one stage's job, and
   when there is no `state.route`.
 <!-- part: docs/route-changes.md -->
 

@@ -3204,8 +3204,8 @@ CASES = [
     ),
     (
         'B1 r1 (M5 history)',
-        lambda r: mutate(r / 'docs/state-resume.md', 'entries remain audit history; reuse requires the tree and criteria snapshot checks above.', 'a ruling already made is not asked again.'),
-        'entries remain audit history; reuse requires the tree and criteria snapshot checks above.',
+        lambda r: mutate(r / 'docs/state-resume.md', 'entries remain audit history; reuse requires the tree and criteria snapshot checks in §state-file.md — Shape.', 'a ruling already made is not asked again.'),
+        'entries remain audit history; reuse requires the tree and criteria snapshot checks in §state-file.md — Shape.',
     ),
     (
         'B1 r1 (M6 guard globs)',
@@ -6403,7 +6403,15 @@ def new_long_doc(root: Path) -> None:
     (root / "docs" / "new-guide.md").write_text("# Guide\n\n## One\n" + "x\n" * 100, encoding="utf-8")
 
 
+def long_doc_without_headings(root: Path) -> None:
+    (root / "docs" / "new-guide.md").write_text("# Guide\n\n" + "x\n" * 100, encoding="utf-8")
+
+
 CASES += [  # authoring limits (#204)
+    ("owner-decision pointer loses the answer trigger",
+     lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md",
+                      "`state.pendingDecisions` has an open entry or the owner answers one, at a loop cap,", "at a loop cap,"),
+     "has an open entry or the owner answers one"),
     ("SKILL.md of 500 lines", lambda r: pad_lines(r / "skills" / "sc-tdd" / "SKILL.md", 500),
      "a SKILL.md stays under 500"),
     ("long doc without a contents list",
@@ -6423,6 +6431,7 @@ CASES += [  # authoring limits (#204)
 # Mutations the validator must NOT flag: prose and non-JSON fences are not state.
 PASSING_CASES = [
     ("instruction text exactly at the total budget", lambda r: fill_total(r, 0)),
+    ("long doc with no headings has nothing to list", long_doc_without_headings),
     ("SKILL.md of 499 lines", lambda r: pad_lines(r / "skills" / "sc-tdd" / "SKILL.md", 499)),
 
     (

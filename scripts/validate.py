@@ -1134,6 +1134,8 @@ def check_authoring_limits(root: Path, f: Findings) -> None:
         where = f"docs/{doc.name}"
         prose = FENCE_RE.sub("", text)
         headings = re.findall(r"^## (.+?)\s*$", prose, re.M) or re.findall(r"^### (.+?)\s*$", prose, re.M)
+        if not headings:
+            continue
         listed = CONTENTS_RE.search("\n".join(text.splitlines()[:CONTENTS_WITHIN_LINES]))
         if not listed:
             f.error(where, f"is over {CONTENTS_OVER_LINES} lines and has no contents list in its first "
@@ -3232,7 +3234,7 @@ B1_TOKENS += (
     (Path('docs/state-file.md'), 'Before reuse, sc-implement compares the ruling tree against the current tree identity (§Tree identity):'),
     (Path('docs/state-file.md'), 'The cited test lines, design clause and any G1 criterion it traces to must be unchanged.'),
     (Path('docs/state-file.md'), 'Changed premises require a new ruling with `supersedes: "R<n>"`; the default is `null`.'),
-    (Path('docs/state-resume.md'), 'entries remain audit history; reuse requires the tree and criteria snapshot checks above.'),
+    (Path('docs/state-resume.md'), 'entries remain audit history; reuse requires the tree and criteria snapshot checks in §state-file.md — Shape.'),
     (Path('skills/ship-cycle/SKILL.md'), '(`**/__snapshots__/**`, `**/*.snap`, `**/goldens/**`) and files named `*ratchet*` or `*allowlist*`,'),
     (Path('skills/ship-cycle/SKILL.md'), "covering the paths of the guard file's own changeNature."),
     (Path('skills/sc-qa/SKILL.md'), 'when the golden update is part of the change'),
@@ -3603,6 +3605,7 @@ B3_TOKENS = (
     (Path('docs/visual-check.md'), 'in `state.visualCheck[<nature>].owner`, even though the owner was absent when the variants were made.'),
     (Path('docs/visual-check.md'), "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn"),
     (Path('docs/visual-check.md'), 'The usual profile, staleness and cleanup checks still apply.'),
+    (Path('skills/ship-cycle/SKILL.md'), '`state.pendingDecisions` has an open entry or the owner answers one, at a loop cap,'),
     (Path('skills/ship-cycle/SKILL.md'), 'When a gate would wait on an absent owner, the orchestrator writes a `state.pendingDecisions[]` entry.'),
     (Path('skills/ship-cycle/SKILL.md'), 'Record the question, options, default, artifact, askedAt and gate before proceeding; answers start null.'),
     (Path('skills/ship-cycle/SKILL.md'), 'The gate may pass on that recorded default; all other gate conditions still apply and a failure wins.'),
