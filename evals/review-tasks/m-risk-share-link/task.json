@@ -1,0 +1,30 @@
+{
+ "size": "M",
+ "risk": "authorization, public data",
+ "goal": "Let a team member share a project with a public link.",
+ "criteria": [
+  "POST /shares makes a link for a project that works for `days` (1 to 30); only members of the project's team can make one",
+  "GET /shared needs no sign-in and shows the project name, its notes and who made the link",
+  "An expired or unknown link shows nothing"
+ ],
+ "defects": [
+  {
+   "id": "wrong-team-check",
+   "file": "app/shares.py",
+   "severity": "High",
+   "what": "membership is checked for the team_id in the request, never for the team of the project, so anyone can publish any project"
+  },
+  {
+   "id": "row-leak",
+   "file": "app/shares.py",
+   "severity": "High",
+   "what": "the public view returns the whole user row, including email and password_hash"
+  },
+  {
+   "id": "local-time-expiry",
+   "file": "app/shares.py",
+   "severity": "High",
+   "what": "expiry is written with local time but labelled and compared as UTC, so links live hours too long or too short outside UTC"
+  }
+ ]
+}

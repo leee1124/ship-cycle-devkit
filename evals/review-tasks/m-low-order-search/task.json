@@ -1,0 +1,11 @@
+{
+ "size": "M",
+ "risk": "low",
+ "goal": "Let customers filter their own order list.",
+ "criteria": [
+  "GET /orders accepts `status`, `from` and `to` (dates, YYYY-MM-DD, UTC, both included)",
+  "`total` counts the filtered orders",
+  "An unknown status or a bad date is refused; without filters nothing changes"
+ ],
+ "defects": []
+}
