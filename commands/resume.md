@@ -30,7 +30,7 @@ Otherwise, resume via the `ship-cycle` skill's PREFLIGHT resume path:
    Read the gate log `<branch-slug>.log.md` beside the state file if it exists and use its last rows to
    **explain** what happened before the interruption (which gate failed last, what was cleared, why it was
    parked). It is history only: the state file decides the stage, gates and loops, and a log row is never
-   evidence for a `pass` (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log).
+   evidence for a `pass` (§`${CLAUDE_PLUGIN_ROOT}/docs/gate-log.md`).
    **Settle ownership before writing anything** (`${CLAUDE_PLUGIN_ROOT}/docs/cycle-ownership.md`): your brief
    carries the token in `owner` → it is you, go on. Another agent that is still alive → stop and say so; do not
    touch its state. Gone, absent, or a top-level session the user is now resuming → write yourself as `owner`.
@@ -41,7 +41,8 @@ Otherwise, resume via the `ship-cycle` skill's PREFLIGHT resume path:
    are about to run; rules come from the installed version, while recorded gates and state stay as they are.
    **Print state/log mismatches**: `node "${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs" check --state <file>`. A log ahead of the state
    means the state was not kept up; look at commits and artifacts before trusting either.
-2. **Run the resume reconcile** (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Resume reconcile): print
+2. **Run the resume reconcile** (§`${CLAUDE_PLUGIN_ROOT}/docs/state-resume.md` — Resume reconcile;
+   tree identity: §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Tree identity): print
    its output, append it to `reconcile`, set `stage` to its `continueFrom`, then clear `parked` to `null`,
    and append the `resume` and `cleared` rows to the gate log.
    Inference only lowers — never a recorded `pass`.

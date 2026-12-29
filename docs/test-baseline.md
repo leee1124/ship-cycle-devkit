@@ -1,5 +1,8 @@
 # Test baseline: its source, and the `unrunnableHere` category
 
+Contents: Where the baseline comes from: `baseline.source` · Why a third category exists · The boundary is where the suite stops ·
+Two pieces of evidence, and the dependency probe is the weaker one · Pre-committed: fixed at PREFLIGHT, and it may only shrink · It never satisfies anything · Tier S
+
 PREFLIGHT (§ship-cycle Stage 0.5) records the base commit's pass/fail set so G6/G9 can tell a regression
 from a pre-existing red mechanically. This file holds where that set may come from (`baseline.source`) and
 the rules for the third category — suites that neither pass nor fail because the environment cannot start
@@ -7,10 +10,7 @@ them.
 
 ## Where the baseline comes from: `baseline.source`
 
-Running a nature's full suite on the base commit can take an hour on a constrained host, under a test lock
-other work is queued behind. The base commit has usually been tested already — by CI, on the commit itself —
-and without a documented alternative operators substitute "the base branch is CI-green" by hand, the same
-claim with nothing recorded. So the baseline has three sources, and the state says which one it is:
+The baseline has three sources, and the state says which one it is:
 
 ```json
 "baseline": { "capturedOn": "<base-sha>", "source": "ci",
@@ -77,8 +77,7 @@ are for suites where a local full run is the bottleneck.
 Pass/fail is binary and some suites are neither: an integration/DDL/DB-gated suite this environment cannot
 start at all (no database reachable, a service absent, a sandbox policy refusing the connection), verified
 elsewhere against a real dependency. It is not a failure to diff against, and counting it as passed is
-forbidden — so without a category for it, a large part of a suite ends up with **no truthful status**, which
-is how "can't run it here" quietly becomes either a fake pass or a fake regression.
+forbidden.
 
 Record it instead:
 

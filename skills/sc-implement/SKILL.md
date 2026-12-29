@@ -98,7 +98,7 @@ sc-design first) is reported as `BLOCKED` (design defect), not made.
   (§state-file — `rulings`); changed premises need a superseding ruling.
 - **Stop, never loop.** When the fact is unobtainable, the brief is unsplittable at the top tier, the
   kind of block cannot be determined, or either cap is reached: stop, park the cycle
-  (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking) and ask the user, or route to sc-design when the
+  (§`${CLAUDE_PLUGIN_ROOT}/docs/state-resume.md` — Parking) and ask the user, or route to sc-design when the
   plan itself is in question before any cap. At a cap the user decides — the one cap rule
   (§ship-cycle — Loop cap); a design defect at the cap gets no extra sc-design round.
 - **Stronger model = resolve, don't name.** Step one tier up from the brief's **current** tier — the

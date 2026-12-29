@@ -1,10 +1,7 @@
 # Design-only route — work that ends in a design document
 
 Some work ends in a design document, not a PR: a data model for another team, an adversarial review of an
-existing design, an interface contract between two systems. The default route always runs `sc-review` and
-`sc-ship`, and `sc-ship` opens a PR, so this work did not fit: in practice the critic was run by hand as a
-"critic-only" sc-design, and later the agent decided on its own to skip the kit because "it is design only" —
-a decision the route plan exists to put in front of the user.
+existing design, an interface contract between two systems.
 
 <!-- design-only-rule -->
 **Chosen at G1, never by the agent alone.** sc-brainstorm proposes it when the criteria end in a document,

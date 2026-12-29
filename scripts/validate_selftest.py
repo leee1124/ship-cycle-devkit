@@ -205,10 +205,13 @@ def mutate(path: Path, old: str, new: str, count: int = 1) -> None:
         for rel in validate.PART_RE.findall(path.read_text(encoding="utf-8")):
             part = path.parents[2] / rel
             part.write_text(part.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
-    path = holder(path, lambda text: old in text)
-    text = path.read_text(encoding="utf-8")
-    assert old in text, f"self-test fixture is stale: {old[:50]!r} not in {path.name}"
-    path.write_text(text.replace(old, new, count), encoding="utf-8")
+    held = holder(path, lambda text: old in text)
+    text = held.read_text(encoding="utf-8")
+    assert old in text, f"self-test fixture is stale: {old[:50]!r} not in {held.name}"
+    # A part's header (its title, contents list) is not the skill's text: mutate the body.
+    begin = validate.PART_BEGIN_RE.search(text) if held != path else None
+    at = begin.end() if begin else 0
+    held.write_text(text[:at] + text[at:].replace(old, new, count), encoding="utf-8")
 
 
 def remove_async_clause(path: Path, old: str, clause: str) -> None:
@@ -636,16 +639,16 @@ CASES = [
      lambda r: mutate(r / 'commands/status.md', '- **Artifact dir** from `state.artifactDir`: `Artifact dir: <path>` (or `missing`).', "B4_REMOVED"),
      "missing B4 rule"),
     ("B4 r1 (clause 63)",
-     lambda r: mutate(r / 'docs/state-file.md', '| absent `state.artifactDir` (before 0.3.38) | unknown artifact directory | record the directory stages actually used if found; else report |', "B4_REMOVED"),
+     lambda r: mutate(r / 'docs/state-resume.md', '| absent `state.artifactDir` (before 0.3.38) | unknown artifact directory | record the directory stages actually used if found; else report |', "B4_REMOVED"),
      "missing B4 rule"),
     ("B4 r1 (clause 64)",
-     lambda r: mutate(r / 'docs/state-file.md', '| `state.epic.file` missing on disk | missing epic file | report and park; never recreate silently |', "B4_REMOVED"),
+     lambda r: mutate(r / 'docs/state-resume.md', '| `state.epic.file` missing on disk | missing epic file | report and park; never recreate silently |', "B4_REMOVED"),
      "missing B4 rule"),
     ("B4 r1 (clause 66)",
      lambda r: mutate(r / 'skills/ship-cycle/SKILL.md', 'epic first: append handoff with archive destination, artifactDir + ≤10 lines of notes, mark merged, advance current; only then archive/remove worktrees/delete state, then stop', "B4_REMOVED"),
      "missing B4 rule"),
     ("B4 r1 (clause 67)",
-     lambda r: mutate(r / 'docs/state-file.md', '| populated `state.artifactDir` whose directory is missing on disk | missing artifacts | report and clear every gate whose evidence lives there regardless of recorded value (`pass`, `degrade`, `checklist`, `n/a` with evidence); clearing wins |', "B4_REMOVED"),
+     lambda r: mutate(r / 'docs/state-resume.md', '| populated `state.artifactDir` whose directory is missing on disk | missing artifacts | report and clear every gate whose evidence lives there regardless of recorded value (`pass`, `degrade`, `checklist`, `n/a` with evidence); clearing wins |', "B4_REMOVED"),
      "missing B4 rule"),
     ("B4 r1 (schema epic.type)",
      lambda r: mutate_b4_schema(r, ['properties', 'epic'], '"type": "object"', '"B4_removed": "object"'),
@@ -712,7 +715,7 @@ CASES = [
      lambda r: mutate(r / 'skills/sc-design/SKILL.md', 'it reads only changed sections and cited lines.', 'B3_R1_REMOVED'),
      'B3 rule'),
     ('B3 r1 (pin 5)',
-     lambda r: mutate(r / 'docs/state-file.md', 'The cap also counts each decision-delta reopen round.', 'B3_R1_REMOVED'),
+     lambda r: mutate(r / 'docs/state-resume.md', 'The cap also counts each decision-delta reopen round.', 'B3_R1_REMOVED'),
      'B3 rule'),
     ('B3 r1 (pin 6)',
      lambda r: mutate(r / 'skills/sc-ship/SKILL.md', 'Ledger items are never deleted or renumbered.', 'B3_R1_REMOVED'),
@@ -790,7 +793,7 @@ CASES = [
      lambda r: mutate(r / 'docs/state-file.md', "Aggregate evidence within each flag's entry; never overwrite an earlier failure with a pass.", 'B3_R1_REMOVED'),
      'B3 rule'),
     ('B3 r1 (pin 31)',
-     lambda r: mutate(r / 'docs/state-file.md', '`offEqualsBase[<flag>].tree`', 'B3_R1_REMOVED'),
+     lambda r: mutate(r / 'docs/state-resume.md', '`offEqualsBase[<flag>].tree`', 'B3_R1_REMOVED'),
      'B3 rule'),
     ('B3 r1 (pin 32)',
      lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'Write `state.offEqualsBase[<flag>]: { result, evidence, baseSha, tree }`; `tree` equals `gateTrees.G9`.', 'B3_R1_REMOVED'),
@@ -995,13 +998,13 @@ CASES = [
      lambda r: mutate(r / 'docs/state-file.md', 'The exact ledger result path is `[<item index>].status`; this is not a branch-state field.', 'B3_REMOVED'),
      'B3 rule'),
     ('B3 (clause 30: | stale `offEqualsBase[<flag>].tree` vs `gateTrees.G9` |)',
-     lambda r: mutate(r / 'docs/state-file.md', '| stale `offEqualsBase[<flag>].tree` vs `gateTrees.G9` | stale OFF evidence | clear it and G9; never reuse |', 'B3_REMOVED'),
+     lambda r: mutate(r / 'docs/state-resume.md', '| stale `offEqualsBase[<flag>].tree` vs `gateTrees.G9` | stale OFF evidence | clear it and G9; never reuse |', 'B3_REMOVED'),
      'B3 rule'),
     ('B3 (clause 31: | `pendingDecisions` on resume | owner answers p)',
-     lambda r: mutate(r / 'docs/state-file.md', '| `pendingDecisions` on resume | owner answers pending or recorded | keep every entry as is |', 'B3_REMOVED'),
+     lambda r: mutate(r / 'docs/state-resume.md', '| `pendingDecisions` on resume | owner answers pending or recorded | keep every entry as is |', 'B3_REMOVED'),
      'B3 rule'),
     ('B3 (clause 32: Clearing G9 also clears `state.offEqualsBase`, f)',
-     lambda r: mutate(r / 'docs/state-file.md', 'Clearing G9 also clears `state.offEqualsBase`, for every result, including `fail` and `degrade`.', 'B3_REMOVED'),
+     lambda r: mutate(r / 'docs/state-resume.md', 'Clearing G9 also clears `state.offEqualsBase`, for every result, including `fail` and `degrade`.', 'B3_REMOVED'),
      'B3 rule'),
     ('B3 (clause 33: Every PR touching a flagged nature runs an `offE)',
      lambda r: mutate(r / 'skills/sc-qa/SKILL.md', 'Every PR touching a flagged nature runs an `offEqualsBase` step, including Tier S and routed QA skips.', 'B3_REMOVED'),
@@ -1718,17 +1721,17 @@ CASES = [
     ),
     (
         'B2 (clause 64: docs/state-file.md)',
-        lambda r: mutate(r / 'docs/state-file.md', '| a `qaEnv` with `restored` absent or not `true` | environment restore pending or mismatched | report and run restore with read-back before continuing; never clears a gate by itself |', 'B2_REMOVED'),
+        lambda r: mutate(r / 'docs/state-resume.md', '| a `qaEnv` with `restored` absent or not `true` | environment restore pending or mismatched | report and run restore with read-back before continuing; never clears a gate by itself |', 'B2_REMOVED'),
         'B2 rule',
     ),
     (
         'B2 (clause 65: docs/state-file.md)',
-        lambda r: mutate(r / 'docs/state-file.md', 'coverage report or test file, or a verified required source whose transcript path no longer exists', 'B2_REMOVED'),
+        lambda r: mutate(r / 'docs/state-resume.md', 'coverage report or test file, or a verified required source whose transcript path no longer exists', 'B2_REMOVED'),
         'B2 rule',
     ),
     (
         'B2 (clause 66: docs/state-file.md)',
-        lambda r: mutate(r / 'docs/state-file.md', 'clear the gate; reset that required source to `pending`; continue at its owner', 'B2_REMOVED'),
+        lambda r: mutate(r / 'docs/state-resume.md', 'clear the gate; reset that required source to `pending`; continue at its owner', 'B2_REMOVED'),
         'B2 rule',
     ),
     (
@@ -2085,12 +2088,12 @@ CASES = [
     ),
     (
         "state-file.md loses its Gate log section",
-        lambda r: mutate(r / "docs" / "state-file.md", "## Gate log", "## History"),
+        lambda r: mutate(r / "docs" / "gate-log.md", "## Gate log", "## History"),
         "no '## Gate log' section",
     ),
     (
         "gate-log cell-escaping rule drops the length cap",
-        lambda r: mutate(r / "docs" / "state-file.md", "**200 characters**", "a reasonable length"),
+        lambda r: mutate(r / "docs" / "gate-log.md", "**200 characters**", "a reasonable length"),
         "does not state '200 characters'",
     ),
     (
@@ -2114,7 +2117,7 @@ CASES = [
     ),
     (
         "gate-log escaping no longer says it is applied once",
-        lambda r: mutate(r / "docs" / "state-file.md", "applied exactly once", "applied everywhere"),
+        lambda r: mutate(r / "docs" / "gate-log.md", "applied exactly once", "applied everywhere"),
         "does not state 'applied exactly once'",
     ),
     (
@@ -2671,12 +2674,12 @@ CASES = [
     ),
     (
         'manual-gate loop-back (#125): gate log has no manual-gate row',
-        lambda r: mutate(r / "docs" / "state-file.md", 'or `manual-gate` for a', 'or a'),
+        lambda r: mutate(r / "docs" / "gate-log.md", 'or `manual-gate` for a', 'or a'),
         'gate log format has no manual-gate row',
     ),
     (
         'manual-gate loop-back (#125): the summary reads manual-gate rows as a gate',
-        lambda r: mutate(r / "docs" / "state-file.md", '**Manual-gate rows** (gate `manual-gate`) are not a gate', 'Manual-gate rows are'),
+        lambda r: mutate(r / "docs" / "gate-log.md", '**Manual-gate rows** (gate `manual-gate`) are not a gate', 'Manual-gate rows are'),
         'gate log does not skip manual-gate rows',
     ),
     (
@@ -2721,7 +2724,7 @@ CASES = [
     ),
     (
         'manual-gate loop-back (#125): reconcile keeps a stale pass',
-        lambda r: mutate(r / "docs" / "state-file.md", '| set it back to `pending` and write', '| keep it and write'),
+        lambda r: mutate(r / "docs" / "state-resume.md", '| set it back to `pending` and write', '| keep it and write'),
         'resume reconcile has no manualGate stale row',
     ),
     (
@@ -2846,22 +2849,22 @@ CASES = [
     ),
     (
         'deferred-checklist (#131 follow-up): reconcile keeps deferred under pass',
-        lambda r: mutate(r / "docs" / "state-file.md", 'or (`checklist` only) `deferred: …`', 'or `deferred: …`'),
+        lambda r: mutate(r / "docs" / "state-resume.md", 'or (`checklist` only) `deferred: …`', 'or `deferred: …`'),
         'resume reconcile has no testReports row',
     ),
     (
         'deferred-checklist (#131 follow-up): reconcile skips checklist',
-        lambda r: mutate(r / "docs" / "state-file.md", '| a G5/G6 `pass` or `checklist` with', '| a G5/G6 `pass` with'),
+        lambda r: mutate(r / "docs" / "state-resume.md", '| a G5/G6 `pass` or `checklist` with', '| a G5/G6 `pass` with'),
         'resume reconcile has no testReports row',
     ),
     (
         'deferred-checklist (#131 follow-up): reconcile keeps an unbound deferred string',
-        lambda r: mutate(r / "docs" / "state-file.md", 'string that does not name every suite of the nature or names one not in `baseline.unrunnableHere`, ', ''),
+        lambda r: mutate(r / "docs" / "state-resume.md", 'string that does not name every suite of the nature or names one not in `baseline.unrunnableHere`, ', ''),
         'resume reconcile has no testReports row',
     ),
     (
         'deferred-checklist (#131 follow-up): reconcile keeps a checklist with no deferral',
-        lambda r: mutate(r / "docs" / "state-file.md", ', or a `checklist` with neither', ''),
+        lambda r: mutate(r / "docs" / "state-resume.md", ', or a `checklist` with neither', ''),
         'resume reconcile has no testReports row',
     ),
     (
@@ -3201,8 +3204,8 @@ CASES = [
     ),
     (
         'B1 r1 (M5 history)',
-        lambda r: mutate(r / 'docs/state-file.md', 'entries remain audit history; reuse requires the tree and criteria snapshot checks above.', 'a ruling already made is not asked again.'),
-        'entries remain audit history; reuse requires the tree and criteria snapshot checks above.',
+        lambda r: mutate(r / 'docs/state-resume.md', 'entries remain audit history; reuse requires the tree and criteria snapshot checks in §state-file.md — Shape.', 'a ruling already made is not asked again.'),
+        'entries remain audit history; reuse requires the tree and criteria snapshot checks in §state-file.md — Shape.',
     ),
     (
         'B1 r1 (M6 guard globs)',
@@ -3436,7 +3439,7 @@ CASES = [
     ),
     (
         'B1 (#134 #135 #137): state rulings survive reconcile',
-        lambda r: mutate(r / "docs" / "state-file.md", '`rulings` is never cleared or trimmed by a resume, like `debug`', '`rulings` is trimmed by a resume, like `debug`'),
+        lambda r: mutate(r / "docs" / "state-resume.md", '`rulings` is never cleared or trimmed by a resume, like `debug`', '`rulings` is trimmed by a resume, like `debug`'),
         '`rulings` is never cleared or trimmed by a resume',
     ),
     (
@@ -3606,7 +3609,7 @@ CASES = [
     ),
     (
         'test-report freshness (#131): the reconcile row is gone',
-        lambda r: mutate(r / "docs" / "state-file.md", '| a G5/G6 `pass` or `checklist` with a `testReports[G]` nature entry', '| a G5/G6 `pass` with an entry'),
+        lambda r: mutate(r / "docs" / "state-resume.md", '| a G5/G6 `pass` or `checklist` with a `testReports[G]` nature entry', '| a G5/G6 `pass` with an entry'),
         'resume reconcile has no testReports row',
     ),
     (
@@ -3656,7 +3659,7 @@ CASES = [
     ),
     (
         'test-report freshness (#131): reconcile: a missing entry is report only',
-        lambda r: mutate(r / "docs" / "state-file.md", 'only a wholly absent `testReports` key is report only', 'any of these is report only'),
+        lambda r: mutate(r / "docs" / "state-resume.md", 'only a wholly absent `testReports` key is report only', 'any of these is report only'),
         'resume reconcile has no testReports row',
     ),
     (
@@ -3818,7 +3821,7 @@ CASES = [
     ),
     (
         "design delta (#109): the gate log no longer names the round",
-        lambda r: mutate(r / "docs" / "state-file.md", "A G2/G3 row written after a finished critic round", "A G2/G3 row"),
+        lambda r: mutate(r / "docs" / "gate-log.md", "A G2/G3 row written after a finished critic round", "A G2/G3 row"),
         "Gate log does not say a G2/G3 row names the critic round",
     ),
     (
@@ -5111,7 +5114,7 @@ CASES = [
     ),
     (
         "reconcile stops rerunning a dead wave check",
-        lambda r: mutate(r / "docs" / "state-file.md", "a wave check is rerun — cheap and idempotent",
+        lambda r: mutate(r / "docs" / "state-resume.md", "a wave check is rerun — cheap and idempotent",
                          "a wave check is dropped"),
         "reconcile's subagents-running row does not rerun a wave check",
     ),
@@ -5201,7 +5204,7 @@ CASES = [
     ),
     (
         "reconcile row reruns any barrier",
-        lambda r: mutate(r / "docs" / "state-file.md", "and no `waveReviews` entry has that barrier's `tree`",
+        lambda r: mutate(r / "docs" / "state-resume.md", "and no `waveReviews` entry has that barrier's `tree`",
                          "and the check is missing"),
         "reconcile's subagents-running row does not rerun a wave check",
     ),
@@ -5362,7 +5365,7 @@ CASES = [
     ),
     (
         "reconcile drops debug entries",
-        lambda r: mutate(r / "docs" / "state-file.md",
+        lambda r: mutate(r / "docs" / "state-resume.md",
                          "**Debug entries survive the reconcile.**", "**Debug entries.**"),
         "resume reconcile does not keep `debug` entries",
     ),
@@ -5460,7 +5463,7 @@ CASES = [
     ),
     (
         "pending entries re-run on resume",
-        lambda r: mutate(r / "docs" / "state-file.md", "none is ever\npending", "its re-run is repeated"),
+        lambda r: mutate(r / "docs" / "state-resume.md", "none is ever\npending", "its re-run is repeated"),
         "resume reconcile does not keep `debug` entries (none pending)",
     ),
     (
@@ -6390,9 +6393,46 @@ CASES += [
 
 
 
+def pad_lines(path: Path, total: int) -> None:
+    """Grow a file with empty lines to `total` lines."""
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text + "\n" * (total - len(text.splitlines())), encoding="utf-8")
+
+
+def new_long_doc(root: Path) -> None:
+    (root / "docs" / "new-guide.md").write_text("# Guide\n\n## One\n" + "x\n" * 100, encoding="utf-8")
+
+
+def long_doc_without_headings(root: Path) -> None:
+    (root / "docs" / "new-guide.md").write_text("# Guide\n\n" + "x\n" * 100, encoding="utf-8")
+
+
+CASES += [  # authoring limits (#204)
+    ("owner-decision pointer loses the answer trigger",
+     lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md",
+                      "`state.pendingDecisions` has an open entry or the owner answers one, at a loop cap,", "at a loop cap,"),
+     "has an open entry or the owner answers one"),
+    ("SKILL.md of 500 lines", lambda r: pad_lines(r / "skills" / "sc-tdd" / "SKILL.md", 500),
+     "a SKILL.md stays under 500"),
+    ("long doc without a contents list",
+     lambda r: mutate(r / "docs" / "heavy-work.md", "Contents: ", "Topics: "), "has no contents list"),
+    ("new doc of 103 lines without a contents list", new_long_doc, "has no contents list"),
+    ("heading renamed, contents list left stale",
+     lambda r: mutate(r / "docs" / "heavy-work.md", "## What is heavy", "## What counts as heavy"),
+     "contents list does not match"),
+    ("contents list misses a heading",
+     lambda r: mutate(r / "docs" / "heavy-work.md", "What is heavy \u00b7 ", ""), "contents list does not match"),
+    ("contents list of a doc with only ### headings is stale",
+     lambda r: mutate(r / "docs" / "external-review.md", "### When the external job never lands",
+                      "### When nothing lands"), "contents list does not match"),
+]
+
+
 # Mutations the validator must NOT flag: prose and non-JSON fences are not state.
 PASSING_CASES = [
     ("instruction text exactly at the total budget", lambda r: fill_total(r, 0)),
+    ("long doc with no headings has nothing to list", long_doc_without_headings),
+    ("SKILL.md of 499 lines", lambda r: pad_lines(r / "skills" / "sc-tdd" / "SKILL.md", 499)),
 
     (
         "prose 'the stage = `G4`' and a bash fence are not stage literals",

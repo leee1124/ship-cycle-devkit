@@ -1,5 +1,8 @@
 # Model routing, effort, and the cost readout
 
+Contents: Assign by cost-of-being-wrong × cost-of-verification, not by role name · Shown at G1 — the routing rows of the route plan · Fallback model and unavailable agents (#146) ·
+Why `model=` is passed explicitly · Security-refusing-model guard · Effort — on the judgment/mechanics axis · Fixed cost per cycle · Cost readout (post-run) · Exception — small but high-stakes
+
 PREFLIGHT resolves every stage's model and effort once (§ship-cycle Stage 0.7) and each stage spawns with
 the resolved values. This file holds the reasoning behind those choices and the post-run readout; the
 orchestrator carries only what it needs at resolve time.
@@ -71,8 +74,7 @@ Each `state.route.routing` row also carries `fallback`: the model to use when th
 ## Why `model=` is passed explicitly
 
 A specialized agent type — `quality-reviewer`, `security-reviewer`, `architect` — carries its **own**
-default model that silently overrides your tier when `model=` is omitted. That is precisely how a review
-intended for the top tier ends up on a cheap default with nobody noticing. Pre-resolving into
+default model that silently overrides your tier when `model=` is omitted. Pre-resolving into
 `state.models` at PREFLIGHT turns "remember to bridge the tierMap" into "copy a concrete value".
 
 ## Security-refusing-model guard
@@ -142,6 +144,4 @@ The cycle reports what it spent, so that `tierMap`/`effortMap` can be tuned on n
 
 Keep the higher review tier even for a tiny diff when cost-of-being-wrong is high or verification is
 expensive: build/release config, **dependency/lockfile changes**, API/data contracts, data-loss paths,
-security. Tier by cost-of-being-wrong × verification-difficulty, not by diff size — a 10-line dependency
-bump can silently waste an expensive cloud rebuild, so its review earns the high tier though it looks
-trivial.
+security. Tier by cost-of-being-wrong × verification-difficulty, not by diff size.

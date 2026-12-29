@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.56 — Skill files within the authoring limits (#204)
+
+- **Shorter orchestrator skill.** The asynchronous owner decisions, budget routing and route-change rules moved to
+  `docs/owner-decisions.md` and `docs/route-changes.md`, read when they apply.
+- **State doc split by use.** `docs/state-file.md` keeps the shape; resume, parking and the reconcile are in
+  `docs/state-resume.md`, the gate log in `docs/gate-log.md`.
+- **Contents lists.** Every doc over 100 lines opens with one. `validate.py` checks it, and that each `SKILL.md` is
+  under 500 lines.
+- No rule changed; reasons and history were trimmed to stay within the size budget.
+
 ## 0.3.55 — Measuring whole components (#205)
 
 - **Review setups compared.** `evals/review_compare.py` runs one combined reviewer, the combined one plus the cold lens,

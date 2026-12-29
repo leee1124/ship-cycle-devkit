@@ -31,7 +31,7 @@ Part of the `sc-ship` skill, kept here so that the skill stays short. Read it wh
     with its `id`, `check` and the `evidence` that closes it ("reviewer confirms …", never the value), and
     log `deferred: <id>`. G12 counts it as satisfied **only** when listed, like a `degrade` G9.
   - **Gate log**: one sub-check row per item (`gate=G12`, evidence `releaseChecklist.<id>: exit 0 ·
-    tree <prefix>`; §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log). **Record only** exit status,
+    tree <prefix>`; §`${CLAUDE_PLUGIN_ROOT}/docs/gate-log.md`). **Record only** exit status,
     file path and tree id in the log and PR body, never stdout/stderr or key/hash values.
   - **Right before merge**, re-select and re-run the machine items if the tree or base changed since they
     ran (the logged tree id mismatching is stale), and re-verify the manual items are still listed in

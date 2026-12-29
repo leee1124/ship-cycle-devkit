@@ -93,7 +93,7 @@ pass before the next stage starts; on failure, loop back per the gate table's "O
 park the cycle and ask the user, who decides the next step, `sc-design` included (a route-skipped
 `sc-design` then grows to `run`, §Route plan). This is the one cap rule; sc-implement's routes follow it
 (§sc-implement — Route the implementer's status). Parking and resuming do not reset it
-(§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking). A defect class seen twice gets a sweep instead of a
+(§`${CLAUDE_PLUGIN_ROOT}/docs/state-resume.md` — Parking). A defect class seen twice gets a sweep instead of a
 point fix, and the cap question also offers **reduce scope**; what happens when only small ones remain is
 there too: `${CLAUDE_PLUGIN_ROOT}/docs/convergence.md` (#163).
 
@@ -101,38 +101,10 @@ Between every stage, artifacts pass through the state-file handoff rule below.
 
 ## Asynchronous owner decisions
 
-When a gate would wait on an absent owner, the orchestrator writes a `state.pendingDecisions[]` entry.
-Record the question, options, default, artifact, askedAt and gate before proceeding; answers start null.
-For owner agreement, the recorded default is the async exception; it cannot waive a failing check.
-
-The gate may pass on that recorded default; all other gate conditions still apply and a failure wins.
-Record `answer` only from the user's own turn, with `by: "user"` and `answeredAt`.
-Equal to `default` closes the decision; different reopens sc-design for that decision only.
-Changing a user-confirmed G1 decision or a G3 design rule after its gate (during implementation, review or a
-fix round) auto-creates a `pendingDecisions` entry (`kind: "post-gate-change"`, `gate` G1 or G3, options = the
-confirmed original and the proposed change, default = the confirmed original). The change is **not
-implemented or kept** before the owner answers: the work continues on the original. An answer equal to
-the default closes the entry; the proposed change as the answer reopens sc-design for that decision only
-(the rule above). G8 cannot pass while such an entry is pending. Report it when raised, not afterwards (#150).
-A loop-cap extension request is a pending decision: options `extend one round` / `stop`, default `stop`.
-It also offers `reduce scope`, first after two rounds with new findings on one feature (convergence.md).
-Its question states the round's estimated cost; an unanswered extension never authorizes another round.
-
-Async mockup answers follow visual-check.md step 2, including its exception to prior `ownerPresent: false`.
-
-## Budget routing
-
-Only when overlay `budget` is set, show budget lines, the lens-merge map and the estimate at G1.
-With no `budget`, G1 is unchanged. Cap-extension questions still state an estimate or `unknown`.
-
-At PREFLIGHT copy overlay `budget` to `state.budget`; absent keys preserve today's behaviour.
-Merge lenses over `maxLensAgents` as in sc-review; print the agent/checklist mapping at PREFLIGHT and G1.
-No more than `maxConcurrentAgents` stage agents run at once: implementers, lenses and QA share this cap.
-Queue excess agents; `env.maxConcurrentHeavy` remains the separate heavy-work limit (§heavy-work.md).
-G1 routing shows estimated tokens per round for design and review from earlier cycles' cost readouts.
-Without earlier cost data, show `unknown`, never invented; use the same estimate in cap-extension questions.
-Per-stage token use comes from the host when exposed, else `unavailable` (§model-routing.md — Cost readout).
-A later budget change appends a `route` log row; only raising a cap counts as cost growth.
+Read `${CLAUDE_PLUGIN_ROOT}/docs/owner-decisions.md` when a gate would wait on an absent owner, when
+`state.pendingDecisions` has an open entry or the owner answers one, at a loop cap, before changing a confirmed G1
+decision or G3 design rule after its gate, or when overlay `budget` is set (§Budget routing).
+<!-- part: docs/owner-decisions.md -->
 
 ## Route plan — which stages run, decided at G1
 
@@ -202,45 +174,17 @@ The narrow async variant exception in visual-check.md step 2 also applies here.
   — Fallback model): on a usage limit or 429 the orchestrator prefers resuming the same agent (SendMessage),
   else switches to the fallback with no `belowTier` reason, logs a `route` row and tells the user; a resumed or
   replacement agent first reviews the existing uncommitted diff as unreviewed input (#146).
-- **Growth only.** Once confirmed, a stage or lens can be added, never removed. Growth comes from: scope or
-  nature growing (§Stage 0.4); a loop-back to sc-design — the user's choice at a loop cap, a wave-check /
-  `BLOCKED` design defect (§sc-implement), or a G8 design flaw — which grows `sc-design` to `run` and tells
-  the user; sc-tdd finding a contract in a routed skip.
-  Re-show the user only the added rows, write them to `state.route`, log a `route` row. **A basis rise**
-  — `state.size` above `basis.size`, a risk tag not in `basis.risk`, or a nature not in `basis.nature` —
-  invalidates every skip: re-show those rows; each turns `run` unless the user re-confirms it against the
-  new basis (which then updates `basis`). Every stage's "Route first" check makes this comparison before
-  honouring a skip.
-- **Growing a stage already passed.** When a grown stage's gate holds `n/a: route — …`, clear it to `—`
-  with a `cleared` log row, move `stage` back to that stage, and let later gates clear as their evidence
-  goes: G5–G9 by §Tree identity when the re-run changes the tree; G4 when a re-run design changes the
-  criteria or the tests. A clear does not count against `loops`. G12 refuses an `n/a: route` gate whose
-  route entry is now `run`, and any other whole-stage `n/a` (G2/G3, G4, G9) whose entry is `run`, unless
-  it is a config `n/a` (`n/a: no <x> config`) — §sc-ship G12 and the G12 row below.
-- **Design-only route.** When the criteria end in a design document rather than a PR — a data model for
-  another team, a review of an existing design, an interface contract — the route may be
-  `state.route.kind = "design-only"`, confirmed at G1 like any route: `sc-design` runs (architect + critic,
-  or critic only on an existing design), the code stages are `skip: design-only route`, and `sc-ship`
-  replaces the PR with a document sign-off. It is the one route where `sc-implement` and `sc-review` do not
-  run — the critic, a separate agent run to zero objections, is the independent review — and it keeps every
-  floor that does not need code (§`${CLAUDE_PLUGIN_ROOT}/docs/design-only-route.md`). Choosing it is never
-  the agent's call alone: "it is design only" outside a confirmed route is the skip this rule exists to stop.
-- **One stage's job → no cycle.** When the criteria reduce to a single stage's work ("just review this
-  branch", "just critique the design", a parity audit), recommend that skill standalone — `sc-review`,
-  `sc-design`, `sc-audit` — over a pipeline. If the user takes it, end the cycle `cancelled` with a log row
-  naming the skill, then run the G13 subset that applies: archive the log
-  (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log); remove a worktree PREFLIGHT created, unlinking
-  shared dep stores first (§sc-ship G13 step 1); delete the branch, from the base, only if PREFLIGHT created
-  it (`state.branchCreated`) and it has no commits beyond the base; delete the state file. A standalone skill
-  ignores a terminal state file; the §core outcomes ride with that skill.
-- **No route** (a cycle started before 0.3.13): stages decide from the tier and their own `n/a` as before;
-  the reconcile does not reconstruct one.
+- **Changing or replacing the route:** read `${CLAUDE_PLUGIN_ROOT}/docs/route-changes.md` before a confirmed route
+  changes (growth, loop-back, basis rise), when the criteria end in a design document (design-only route) or one stage's job, and
+  when there is no `state.route`.
+<!-- part: docs/route-changes.md -->
 
 ## State-file handoff — inter-stage artifact passing
 
 Every stage reads `state.artifactDir` and stores its artifacts there; resume reads the same path.
 Keep design docs and critic rounds there across host reboots and scratch cleanup.
-Set gates and stages with `${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs`, not by two separate edits (#196; what it leaves to you: §state-file.md — Who appends).
+Set gates and stages with `${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs`, not by two separate edits (#196; what it leaves to you:
+§`${CLAUDE_PLUGIN_ROOT}/docs/gate-log.md` — Who appends).
 
 Each stage **writes its output to a file** (design doc, test results, review findings) under the run's
 artifact dir; the next stage **reads that file**. The orchestrator passes only **pointers (paths)**, tracked
@@ -259,9 +203,7 @@ after the user confirmed that plan. Rules, carries, the stall watchdog and owner
 
 ## Entry triage — does this request need a cycle?
 
-The route plan decides *which* stages run, but only once a cycle has started; before it, nothing decided
-*whether* to start one, and in practice code changes began outside the kit because the agent judged a cycle
-unnecessary — skipping the very confirmation the route plan exists for. So before PREFLIGHT, classify the
+The route plan decides *which* stages run; *whether* to start a cycle is decided before PREFLIGHT, by classifying the
 request:
 
 | class | what it is | decision |
@@ -283,8 +225,8 @@ handing code edits to a subagent is a code change — triage (and PREFLIGHT) run
 after; "the kit is always the full cycle" is false (the route plan and Tier S size it), so don't say it.
 **Late entry.** Work already started outside a cycle is — the user's choice, asked in one line — either stopped and restarted at PREFLIGHT, or adopted with
 its G4 gate-log row recorded as `post-hoc` (result `pass`, evidence
-`post-hoc: Red not observed before code · <sha or tests>`; §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` Gate
-log) — never adopted silently, and never a hand-written state file or a G4 that claims a Red that was not
+`post-hoc: Red not observed before code · <sha or tests>`; §`${CLAUDE_PLUGIN_ROOT}/docs/gate-log.md`)
+— never adopted silently, and never a hand-written state file or a G4 that claims a Red that was not
 seen. **A standalone review that turns into fixes** (#175) is a code change from the first fix on: triage it then, with
 its findings list as the input.
 
@@ -307,7 +249,7 @@ group, the user's override wins. A single request skips this.
 first; it prints its mismatches, appends to `state.reconcile`, and picks the stage to continue from.
 Inference only lowers — it may move the stage earlier or clear a `pass`, never record one. A **parked** file
 is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explicit resume). Rules:
-`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Resume reconcile, Resume and selection.
+`${CLAUDE_PLUGIN_ROOT}/docs/state-resume.md` — Resume reconcile, Resume and selection.
 
 1. **Branch guard**: if on a protected branch (overlay `vcs.protectedBranches` or `vcs.maintainedBranches`), create `feature/*`|`fix/*`
    and record `state.branchCreated = true` (false when the cycle started on an existing branch).
@@ -414,7 +356,7 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
 8. **Init state**: write this cycle's `.claude/ship-cycle/<branch-slug>.json` with everything resolved above
    plus `kitVersion` (from this plugin's manifest), `owner`, an empty `dispatches` and `telemetry`, an empty `reviewJobs` and `gitFreeze` inactive, and create its gate log
    `<branch-slug>.log.md` beside it with the first stage's `enter` row — archiving any log a replaced state
-   file left behind first (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log). Migrate a legacy bare state
+   file left behind first (§`${CLAUDE_PLUGIN_ROOT}/docs/gate-log.md`). Migrate a legacy bare state
    file for this branch first if one exists, and refuse if the target already belongs to a different
    `branch` (§State).
    **Every cycle knows who runs it (#161):** write each stage agent to `state.dispatches` when you spawn it, and before you
@@ -436,16 +378,17 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
 created one, else the main checkout — so concurrent cycles never clobber a shared file and each owns its
 `loops`. It carries `goal`/`branch`/`stage`/`gates`/`loops`, the PREFLIGHT results (`nature`, `risk`,
 `size`, `baseline`, `models`, `effort`), the G1 `route`, `coverage`, `reviewJobs`, `gitFreeze`, `parked`,
-`reconcile` and `telemetry`, who runs it (`owner`, `dispatches`, `checkpoint`), `relaxes` and `kitVersion`; the full shape, stage values, naming, collision guard, resume/selection,
-parking, the resume reconcile and legacy migration are in `${CLAUDE_PLUGIN_ROOT}/docs/state-file.md`.
+`reconcile` and `telemetry`, who runs it (`owner`, `dispatches`, `checkpoint`), `relaxes` and `kitVersion`;
+the full shape, stage values, naming, collision guard and legacy migration are in `${CLAUDE_PLUGIN_ROOT}/docs/state-file.md`;
+resume/selection, parking and the resume reconcile in `${CLAUDE_PLUGIN_ROOT}/docs/state-resume.md`.
 Write it at every transition; read this cycle's file at PREFLIGHT to **resume** and to enforce **its** loop
 cap, rather than counting loops in your head. **Every gate value or stage change also appends one row to the
 append-only gate log** `<branch-slug>.log.md` in the host's state dir — never rewritten, archived at G13,
-never authoritative over the state (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log).
+never authoritative over the state (§`${CLAUDE_PLUGIN_ROOT}/docs/gate-log.md`).
 
 **Park on request, from any stage** — `stage = "parked"` with `parked = {reason, resumeStage, at, holds}`;
 never with a live-tree freeze, and never with a live job or freeze that `holds` does not name
-(§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking).
+(§`${CLAUDE_PLUGIN_ROOT}/docs/state-resume.md` — Parking).
 
 **Retro, on offer only.** After a `failed` or `cancelled` end, offer `sc-retro` (after G13 sc-ship
 offers it); it reads the log and transcript afterwards and is never a gate.
@@ -454,7 +397,8 @@ offers it); it reads the log and transcript afterwards and is never a gate.
 remove / prune` and an `index.lock` recovery reach outside the cycle that runs them, and `prune` is
 repo-scoped. Before any of those, scan **every** `.claude/ship-cycle/*.json` in this working directory for
 an active `gitFreeze` or a `running`/`launching` `reviewJobs` entry — parked cycles included (a parked freeze has one
-release valve, §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking) — and treat another cycle's freeze as binding
+release valve, §`${CLAUDE_PLUGIN_ROOT}/docs/state-resume.md` — Parking)
+— and treat another cycle's freeze as binding
 (§sc-review — Git-write freeze).
 
 ## Gate criteria
@@ -528,6 +472,3 @@ for an hour, and Tier S does not exempt you from waiting); and, for a UI nature,
 the designer lens or at least its a11y checklist (§`${CLAUDE_PLUGIN_ROOT}/docs/visual-check.md`). When
 unsure which side something is on, it is an outcome.
 
-Root-cause analysis, triage and the conflict check are the cheapest stages and the first a right-sizing
-pass reaches for. They are also where the cycle earns its keep: they stop you implementing a misdiagnosed
-request, shipping a false positive or finding a conflict post-PR.

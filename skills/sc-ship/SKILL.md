@@ -173,13 +173,13 @@ profile, staleness and restore rules still apply.
   verbatim, so "never measured" cannot read as "covered". **Refuse to proceed** on any `undetermined`
   entry unless it is `undetermined (ci-deferred)` and listed on the pre-merge manual gate below.
 - **Gate summary, rendered from the gate log** (`<state dir>/<branch-slug>.log.md` — `.claude/ship-cycle/`
-  on Claude Code; §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log). The body carries a
+  on Claude Code; §`${CLAUDE_PLUGIN_ROOT}/docs/gate-log.md`). The body carries a
   **"Gate summary"** table, one row per gate G1–G13: the **latest** logged result (not the
-  `releaseChecklist.` sub-check rows, §state-file Gate log) and its evidence pointer,
+  `releaseChecklist.` sub-check rows, §gate-log.md) and its evidence pointer,
   verbatim — an `n/a: <reason>` keeps its reason, a `degrade`/`checklist`/`deferred` keeps its manual-gate
   pointer — plus the loop count from `state.loops` and a `cleared` count when the reconcile cleared it.
   Log cells are copied as they are — the writer already escaped them; only a cell sourced from
-  `state.gates` gets the cell-escaping rule here (§Gate log — Format), and "verbatim" means up to its
+  `state.gates` gets the cell-escaping rule here (§gate-log.md — Format), and "verbatim" means up to its
   200-character cap. G12 reads
   `pending (this PR)` and G13 `after merge` at render time. The state file is authoritative: where a gate's
   latest log row disagrees with `state.gates`, print the state value and mark the row `log≠state`; a gate
@@ -380,7 +380,7 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   **Record `unavailable` for anything the host does not expose — never estimate a number.** Emit
   it before the worktree or state-file delete: either destroys `telemetry`.
 - **Archive the gate log before the worktree removal**, by the procedure in
-  §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log (Lifetime); G13's final row goes to the archive,
+  §`${CLAUDE_PLUGIN_ROOT}/docs/gate-log.md` (Lifetime); G13's final row goes to the archive,
   not to state.
   In an epic, if archiving fails, copy the complete gate log into `state.artifactDir`.
   Keep this recovery copy durable, outside every removable worktree.

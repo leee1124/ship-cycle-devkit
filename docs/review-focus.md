@@ -1,8 +1,9 @@
 # Review focus — the inputs the spec implies and no test exercises (#90)
 
+Contents: Record and readers
+
 A spec says what the software must do, not everything it will meet, and its silence on an input is not
-permission for that input to break the program. Users break software exactly there: the second program with
-no start date, the import file saved by the old app, the name that is all emoji. The kit's generic edge
+permission for that input to break the program. The kit's generic edge
 classes (legacy rows, N≥2, unsaved id, re-run — §sc-review — Every review checks) name *kinds* of state;
 they cannot name this feature's inputs. So the one stage that has the spec, the design and the existing
 tests in front of it writes those inputs down once, the tests pin them, and the cold lens — after its own
