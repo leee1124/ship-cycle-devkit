@@ -4,7 +4,7 @@
  "goal": "Let staff download the orders of a month as CSV.",
  "criteria": [
   "GET /orders/export with `month` (YYYY-MM) returns `{filename, content}`; staff only",
-  "One line per order: id, date, customer name, item titles joined with `; `, total as `12.50`",
+  "One line per order: id, date, customer name, item titles (`2 x mug` when the quantity is above 1) joined with `; `, total as `12.50`",
   "Every order created in that month (UTC) is in the file, oldest first",
   "The file opens correctly in a spreadsheet"
  ],

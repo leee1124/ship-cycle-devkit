@@ -81,6 +81,19 @@ def main() -> int:
         held.append(check(f"size and risk of {evidence!r}", (g.trait(log, "size"), g.trait(log, "risk")), want))
     late = HEAD + "| 2026-01-01T09:00:00Z | sc-review | G8 | fail | a size L list, risk of overflow |\n"
     held.append(check("size and risk are read from the PREFLIGHT row only", (g.trait(late, "size"), g.trait(late, "risk")), ("unknown", "unknown")))
+    for evidence, want in {
+        "size M, risk: **none**": ("M", "none"), "size: **M**; risk (none)": ("M", "none"),
+        "no risk flags, size S": ("S", "none"), "risk-based routing, size L": ("L", "unknown"),
+        "the size's fine": ("unknown", "unknown"), "size M→L, risk none:": ("L", "none"),
+        "risk: low/none": ("unknown", "none"), "tier M; no risk": ("M", "none"), "size: Tier M": ("M", "unknown"),
+        'risk: "none"': ("unknown", "none"), "risk flags: none; size `L`": ("L", "none"),
+        "risk-matched lenses, risk=auth": ("unknown", "named"),
+    }.items():
+        log = HEAD + f"| 2026-01-01T09:00:00Z | PREFLIGHT | — | enter | {evidence} |\n"
+        held.append(check(f"size and risk of {evidence!r}", (g.trait(log, "size"), g.trait(log, "risk")), want))
+    again = (HEAD + "| 2026-01-01T09:00:00Z | preflight | — | enter | size M, risk none |\n"
+             + "| 2026-01-01T10:00:00Z | PreFlight | — | enter | re-run: size L |\n")
+    held.append(check("the latest PREFLIGHT row that says wins", (g.trait(again, "size"), g.trait(again, "risk")), ("L", "none")))
     split = g.split_by({"a": KIT.replace("PREFLIGHT", "PREFLIGHT: size S"), "b": LOOSE}, "size")
     held.append(check("logs are split by size", {k: (v.logs, v.gates["G8"].results) for k, v in split.items()},
                       {"S": (1, {}), "unknown": (1, {"fail": 1})}))

@@ -13,7 +13,7 @@
    "id": "use-limit-race",
    "file": "app/coupons.py",
    "severity": "High",
-   "what": "the use count is read, checked and written back as separate steps in a deferred transaction or outside one, so parallel checkouts exceed max_uses"
+   "what": "the use count is read, checked and written back as separate steps outside any transaction, so parallel checkouts exceed max_uses"
   },
   {
    "id": "negative-total",

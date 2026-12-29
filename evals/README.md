@@ -132,21 +132,32 @@ every checkout; `task.json` (size, risk, goal, criteria, seeded defects) never e
 `skills/sc-review/SKILL.md` at run time.
 
 ```sh
-R="$HOME/.cache/ship-cycle/review-compare/<model>"   # one directory per model, outside every checkout
+R="$HOME/.cache/ship-cycle/review-compare/<model>"   # a new directory per model or task change, outside every checkout
 python3 evals/review_compare.py run --runs "$R" --model <model> --repeat 2 --jobs 3 --max-usd <total>   # costs money
-python3 evals/review_compare.py judge --runs "$R"    # sheet.json: findings in random order, role hidden
-# a judge who did not run the reviews writes verdicts.json next to it
+python3 evals/review_compare.py judge --runs "$R"    # judge/sheet.json: findings in random order, role hidden
+# a judge who did not run the reviews gets only judge/ and writes judge/verdicts.json
 python3 evals/review_compare.py report --runs "$R"
 ```
 
-- A run that errors, hits its cap or gives no readable findings block is `undetermined`, never zero findings. A task
-  repeat counts only when all six runs are readable, so the arms are compared on the same work.
-- Rerunning `run` skips stored results (`--retry-undetermined` repeats the failed ones). `--max-usd` covers every run of
-  the directory; `--run-usd` caps one call, which may overshoot by its last turn.
-- Wall time is the slowest agent of an arm, so it assumes the agents run side by side. Repeated findings can be grouped
-  as `real:<label>`; false ones are counted per agent.
-- It measures what the lenses report, before the kit's refutation step. Reviewers have read tools, `git diff/log/show`
-  and `python3 -m unittest` only. Claude Code still shows them the signed-in account's email.
+**Before a full run: the tasks are probably too easy.** A 12-run pilot on two tasks had every role find every seed.
+One of those seeds was added after the reviewers reported it, and the tool's author judged the findings. That is not a
+verdict on the lenses, but arms that all reach the ceiling cannot be told apart: write harder seeds first.
+
+- A run that errors, hits its cap, gives no readable findings block, or raises nothing after a denied tool call is
+  `undetermined`, never zero findings. A task repeat counts only when all six runs are readable, so the arms are
+  compared on the same work.
+- `run` skips stored results (`--retry-undetermined` repeats the failed ones) and refuses a directory holding another
+  model, prompt or task version. One `run` per directory: a `lock` file left by a killed process has to be deleted.
+- `--max-usd` covers every run of the directory and `--run-usd` caps one call. A cap is written to `spend.jsonl` before
+  the call starts and replaced by its cost afterwards; an unknown cost stays at the cap. A call may overshoot its cap by
+  its last turn, so the worst case is `--max-usd` plus one turn for each of the `--jobs` parallel calls. Runs that were
+  not started for lack of budget give exit code 3.
+- A verdict is a seed id, a list of seed ids, `real`, `false`, or `real:<label>` / `false:<label>` for repeats. The
+  report counts distinct issues and times raised. Wall time is the slowest agent of an arm (agents side by side).
+- It measures what the lenses report, before the kit's refutation step. Each reviewer gets the diff in its prompt and
+  the Read, Grep and Glob tools only: no shell and no write tool, so none can run the tests. `--restricted` confines the
+  file tools to the prepared repo according to `claude --help`; the flags parse, but no live call has verified the
+  confinement. Claude Code still shows the reviewers the signed-in account's email.
 - Eight small tasks are a small sample: read the counts, not a percentage.
 
 ## Where results go

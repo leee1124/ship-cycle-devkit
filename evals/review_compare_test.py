@@ -3,26 +3,34 @@
 
 import io
 import json
-import random
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import review_compare as rc  # noqa: E402
 
 TASK = "s-risk-revoke-invite"
-FAKE = '''import json, subprocess, sys
-prompt = sys.argv[sys.argv.index("-p") + 1]
+FAKE = '''import json, os, sys
+prompt = sys.stdin.buffer.read().decode("utf-8")
 role = prompt.split("Your role: ")[1].split(" reviewer")[0]
-log = subprocess.run(["git", "log", "--format=%s"], capture_output=True, text=True).stdout.split("\\n")
+ledger = os.environ.get("FAKE_LEDGER")
+if ledger:
+    with open(ledger + "." + role, "w") as seen:
+        seen.write(open(ledger).read())
 out = {"type": "result", "subtype": "success", "is_error": False, "total_cost_usd": 0.5, "duration_ms": 60000,
        "session_id": "s", "modelUsage": {"m": {"inputTokens": 10, "outputTokens": 5,
        "cacheCreationInputTokens": 2, "cacheReadInputTokens": 3}}}
-found = [{"file": "app/teams.py", "line": 1, "severity": "High", "title": f"by {role} {len(log)}", "why": "w"}]
+found = [{"file": "app/teams.py", "line": 1, "severity": "High", "title": f"by {role}", "why": "w"}]
+if role == os.environ.get("FAKE_DENIED"):
+    found, out["permission_denials"] = [], [{"tool_name": "Read"}]
 out["result"] = "text\\n```json\\n" + json.dumps({"findings": found}) + "\\n```\\n"
 if role == "quality":
     out["result"] = "no block"
@@ -30,6 +38,7 @@ if role == "performance":
     out.update(subtype="error_max_budget_usd", is_error=True)
 print(json.dumps(out))
 '''
+ALL_OK = FAKE.replace('role == "quality"', "False").replace('role == "performance"', "False")
 
 
 def call(*argv):
@@ -70,6 +79,18 @@ class PrepareTest(Base):
                                   capture_output=True, text=True, check=True).stdout.strip()
             self.assertEqual(name, "dev")
 
+    def test_an_inherited_git_dir_is_ignored(self):
+        victim = self.tmp / "victim"
+        victim.mkdir()
+        subprocess.run(["git", "-C", str(victim), "init", "-q"], check=True)
+        before = sorted(str(p) for p in victim.rglob("*"))
+        hostile = {"GIT_DIR": str(victim / ".git"), "GIT_WORK_TREE": str(victim), "GIT_INDEX_FILE": str(victim / "i")}
+        with mock.patch.dict(os.environ, hostile):
+            repo = rc.prepare(TASK, self.tmp / "safe")
+            self.assertEqual([k for k in rc.child_env() if k.startswith("GIT_")], [])
+        self.assertTrue((repo / ".git" / "HEAD").is_file())
+        self.assertEqual(sorted(str(p) for p in victim.rglob("*")), before)
+
     def test_refuses_a_directory_inside_a_checkout(self):
         (self.tmp / ".git").mkdir()
         (self.tmp / ".git" / "HEAD").write_text("ref: refs/heads/main", encoding="utf-8")
@@ -80,7 +101,9 @@ class PrepareTest(Base):
 class PromptTest(Base):
     def test_roles_follow_the_skill_and_cold_gets_no_spec(self):
         skill, task = rc.SKILL.read_text(encoding="utf-8"), rc.load_task(TASK)
-        prompts = {role: rc.build_prompt(role, task, skill) for role in rc.ROLES}
+        diff = rc.task_diff(TASK)
+        self.assertIn("+def revoke_invite", diff)
+        prompts = {role: rc.build_prompt(role, task, skill, diff) for role in rc.ROLES}
         for lens in rc.SPEC_LENSES:
             self.assertIn(rc.lens_bullet(skill, lens), prompts["combined"])
             self.assertIn(rc.lens_bullet(skill, lens), prompts[lens])
@@ -94,14 +117,17 @@ class PromptTest(Base):
             self.assertIn("## Output & severity discipline", prompt)
             self.assertNotIn(task["defects"][0]["what"], prompt)
             self.assertNotIn("seeded", prompt)
+            self.assertIn(diff, prompt)
+            self.assertNotIn("git diff HEAD", prompt)
 
 
 class RunTest(Base):
     def test_states_resume_and_budget(self):
         self.assertEqual(self.run_tool()[0], 0)
         ok = self.record("combined")
-        self.assertEqual((ok["state"], ok["tokens"], ok["cost_usd"], ok["findings"][0]["title"]),
-                         ("ok", {"in": 10, "out": 5, "cache": 5}, 0.5, "by combined 3"))
+        self.assertEqual((ok["state"], ok["model"], ok["tokens"], ok["cost_usd"], ok["findings"][0]["title"]),
+                         ("ok", "m", {"in": 10, "out": 5, "cache": 5}, 0.5, "by combined"))
+        self.assertTrue(ok["prompt_hash"] and ok["task_hash"])
         for role in ("quality", "performance"):
             self.assertEqual(self.record(role)["state"], "undetermined")
             self.assertNotIn("findings", self.record(role))
@@ -109,56 +135,140 @@ class RunTest(Base):
         self.run_tool()
         self.assertEqual((self.runs / "spend.jsonl").read_text(encoding="utf-8"), ledger)
         self.run_tool("--retry-undetermined")
-        self.assertEqual(len((self.runs / "spend.jsonl").read_text(encoding="utf-8").splitlines()), 8)
+        self.assertEqual(rc.Budget(self.runs / "spend.jsonl", 9, 1).spent(), 4.0)
 
-    def test_spend_stops_at_the_limit(self):
-        output = self.run_tool("--run-usd", "0.5", max_usd="1.1")[1]
+    def test_the_cost_is_reserved_in_the_ledger_before_the_launch(self):
+        with mock.patch.dict(os.environ, {"FAKE_LEDGER": str(self.runs / "spend.jsonl")}):
+            self.run_tool("--roles", "cold", "--run-usd", "0.75")
+        seen = json.loads((self.runs / "spend.jsonl.cold").read_text(encoding="utf-8"))
+        self.assertEqual((seen["usd"], seen["state"]), (0.75, "reserved"))
+        lost = self.tmp / "lost.jsonl"
+        rc.Budget(lost, 9, 2).reserve("x")
+        self.assertEqual(rc.Budget(lost, 9, 2).spent(), 2)  # never settled: the whole cap stays spent
+
+    def test_a_second_process_is_refused_and_the_lock_is_released(self):
+        self.runs.mkdir()
+        (self.runs / "lock").write_text("123", encoding="utf-8")
+        code, output = self.run_tool()
+        self.assertEqual(code, 2)
+        self.assertIn("lock", output)
+        self.assertTrue((self.runs / "lock").is_file())
+        (self.runs / "lock").unlink()
+        self.run_tool()
+        self.assertFalse((self.runs / "lock").exists())
+
+    def test_the_budget_waits_for_running_calls(self):
+        budget = rc.Budget(self.tmp / "l.jsonl", 1.0, 0.6)
+        first, got = budget.reserve("a"), []
+        waiter = threading.Thread(target=lambda: got.append(budget.reserve("b")), daemon=True)
+        waiter.start()
+        waiter.join(0.3)
+        self.assertTrue(waiter.is_alive())
+        budget.settle(first, "a", 0.1)
+        waiter.join(5)
+        self.assertEqual(got[0].cap, 0.6)
+
+    def test_spend_stops_at_the_limit_with_a_failing_exit(self):
+        code, output = self.run_tool("--run-usd", "0.5", max_usd="1.1")
+        self.assertEqual(code, 3)
         self.assertIn("--max-usd reached", output)
-        self.assertLessEqual(len(list(self.runs.glob("*__r1.json"))), 2)
+        self.assertEqual(len(list(self.runs.glob("*__r1.json"))), 2)
 
-    def test_output_that_is_not_json_is_undetermined(self):
+    def test_runs_of_another_model_prompt_or_task_are_not_mixed_in(self):
+        tasks = self.tmp / "tasks"
+        shutil.copytree(rc.TASKS_DIR, tasks)
+        def again(model="m"):
+            return call("--tasks-dir", str(tasks), "run", "--runs", str(self.runs), "--claude", str(self.fake),
+                        "--tasks", TASK, "--model", model, "--max-usd", "50")
+        self.assertEqual(again()[0], 0)
+        code, output = again("other")
+        self.assertEqual(code, 2)
+        self.assertIn("new --runs directory", output)
+        (tasks / TASK / "change" / "app" / "extra.py").write_text("x = 1\n", encoding="utf-8")
+        code, output = again()
+        self.assertEqual(code, 2)
+        self.assertIn("new --runs directory", output)
+
+    def test_parser_takes_backticks_and_rejects_a_bad_block(self):
         self.assertEqual(rc.read_outcome("boom", 1)["state"], "undetermined")
         self.assertIsNone(rc.parse_findings('```json\n{"findings": "none"}\n```'))
         self.assertEqual(rc.parse_findings('```json\n{"findings": []}\n```'), [])
+        inside = [{"title": "t", "why": "use ``` or ```json here"}]
+        self.assertEqual(rc.parse_findings("```json\n" + json.dumps({"findings": inside}) + "\n```"), inside)
 
-    def test_the_reviewer_is_read_only(self):
-        args = rc.claude_args("claude", "p", "m", 1)
-        self.assertEqual(args[args.index("--tools") + 1], "Read,Grep,Glob,Bash")
-        self.assertNotIn("Read", args[args.index("--allowedTools") + 1:])
+    def test_null_numbers_and_denied_empty_answers(self):
+        out = {"subtype": "success", "result": '```json\n{"findings": []}\n```', "duration_ms": None,
+               "total_cost_usd": None, "modelUsage": {"m": {"inputTokens": None}}}
+        got = rc.read_outcome(json.dumps(out), 0)
+        self.assertEqual((got["state"], got["duration_s"], got["tokens"]["in"]), ("ok", 0, 0))
+        out["permission_denials"] = [{}]
+        self.assertEqual(rc.read_outcome(json.dumps(out), 0)["state"], "undetermined")
+
+    def test_the_reviewer_gets_no_shell_and_no_write_tool(self):
+        args = rc.claude_args("claude", "m", 1)
+        self.assertEqual(args[args.index("--tools") + 1], "Read,Grep,Glob")
+        self.assertIn("--restricted", args)
+        self.assertNotIn("--allowedTools", args)
+        self.assertFalse([a for a in args if "Bash" in a])
 
 
 class JudgeReportTest(Base):
-    def test_blind_sheet_then_arms_on_the_same_units(self):
-        FAKE_ALL_OK = FAKE.replace('role == "quality"', "False").replace('role == "performance"', "False")
-        self.fake.write_text(FAKE_ALL_OK, encoding="utf-8")
+    def judged(self, fake=ALL_OK):
+        self.fake.write_text(fake, encoding="utf-8")
         self.run_tool()
         self.assertEqual(call("judge", "--runs", str(self.runs))[0], 0)
-        sheet = json.loads((self.runs / "sheet.json").read_text(encoding="utf-8"))
+        sheet = json.loads((self.runs / "judge" / "sheet.json").read_text(encoding="utf-8"))
+        return sheet, {f["title"].split()[1]: f["id"] for f in sheet["findings"]}
+
+    def report(self, verdicts):
+        (self.runs / "judge" / "verdicts.json").write_text(json.dumps(verdicts), encoding="utf-8")
+        return call("report", "--runs", str(self.runs))
+
+    def test_blind_sheet_then_arms_on_the_same_units(self):
+        sheet, by_role = self.judged()
         self.assertEqual({key for f in sheet["findings"] for key in f},
                          {"id", "task", "file", "line", "severity", "title", "why"})
         self.assertEqual(len(sheet["findings"]), 6)
+        self.assertEqual(sorted(p.name for p in (self.runs / "judge").iterdir()), ["sheet.json"])
+        self.assertTrue((self.runs / "salt").is_file())
         self.assertEqual(call("report", "--runs", str(self.runs))[0], 2)  # no verdicts yet
-        by_role = {f["title"].split()[1]: f["id"] for f in sheet["findings"]}
-        verdicts = {by_role["combined"]: "false", by_role["cold"]: "cross-team", by_role["security"]: "real:x",
-                    by_role["quality"]: "real:x", by_role["performance"]: "false", by_role["algorithm"]: "nope"}
-        path = self.runs / "verdicts.json"
-        path.write_text(json.dumps(verdicts), encoding="utf-8")
-        self.assertEqual(call("report", "--runs", str(self.runs))[0], 2)  # `nope` is no seed
-        verdicts[by_role["algorithm"]] = "real"
-        path.write_text(json.dumps(verdicts), encoding="utf-8")
-        code, text = call("report", "--runs", str(self.runs))
-        self.assertEqual(code, 0)
-        self.assertIn("### size S: n=1 (1 tasks), undetermined runs: 0", text)
+        verdicts = {by_role["combined"]: "false", by_role["cold"]: ["cross-team"], by_role["security"]: "real:x",
+                    by_role["quality"]: "real:x", by_role["performance"]: "false:y", by_role["algorithm"]: "false:y"}
+        for bad in ("nope", 3, None, [], ["real"], [1], {"a": 1}):
+            code, output = self.report(dict(verdicts, **{by_role["algorithm"]: bad}))
+            self.assertEqual(code, 2, bad)
+            self.assertIn(by_role["algorithm"], output)
+        self.assertEqual(self.report([1])[0], 2)
+        code, text = self.report(verdicts)
+        self.assertEqual(code, 0, text)
+        self.assertIn("Model: m.", text)
+        self.assertIn("### size S: n=1 (1 tasks)", text)
         self.assertIn("### risk-flagged: n=1", text)
-        self.assertIn("| A | 0/1 (High 0/1) | 1 (n=1) | 0 (n=1) | 10 / 5 / 5 | 0.50 | 1.0 | 1.0 |", text)
-        self.assertIn("| B | 1/1 (High 1/1) | 1 (n=1) | 0 (n=1) | 20 / 10 / 10 | 1.00 | 1.0 | 2.0 |", text)
-        self.assertIn("| C | 1/1 (High 1/1) | 1 (n=1) | 2 (n=1) | 50 / 25 / 25 | 2.50 | 1.0 | 5.0 |", text)
+        self.assertIn("| A | 0/1 (High 0/1) | 1/1 (n=1) | 0/0 (n=1) | 10 / 5 / 5 | 0.50 | 1.0 | 1.0 |", text)
+        self.assertIn("| B | 1/1 (High 1/1) | 1/1 (n=1) | 0/0 (n=1) | 20 / 10 / 10 | 1.00 | 1.0 | 2.0 |", text)
+        self.assertIn("| C | 1/1 (High 1/1) | 1/2 (n=1) | 1/2 (n=1) | 50 / 25 / 25 | 2.50 | 1.0 | 5.0 |", text)
+
+    def test_ids_follow_the_content_and_the_salt(self):
+        record = {"task": TASK, "role": "cold", "repeat": 1, "findings": [{"title": "a"}]}
+        other = dict(record, findings=[{"title": "b"}])
+        self.assertNotEqual(rc.finding_id(record, 0, "s"), rc.finding_id(other, 0, "s"))
+        self.assertNotEqual(rc.finding_id(record, 0, "s"), rc.finding_id(record, 0, "t"))
 
     def test_a_unit_with_an_undetermined_run_is_scored_for_no_arm(self):
-        self.run_tool()
+        timeout = FAKE.replace('if role == "performance":', 'if role == "performance":\n    out["total_cost_usd"] = None')
+        sheet, _ = self.judged(timeout)
         records = rc.load_runs(self.runs)
         self.assertEqual(rc.complete_units(records), {})
-        self.assertEqual(len(rc.sheet_of(records, rc.TASKS_DIR, random.Random(1))["findings"]), 4)
+        self.assertEqual(len(sheet["findings"]), 4)
+        code, text = self.report({})
+        self.assertEqual(code, 0, text)
+        self.assertIn("undetermined runs: 2 (USD 0.50 known, 1 of unknown cost)", text)
+
+    def test_denials_are_counted(self):
+        with mock.patch.dict(os.environ, {"FAKE_DENIED": "cold"}):
+            self.judged()
+        self.assertEqual(self.record("cold")["state"], "undetermined")
+        self.assertIn("permission denials: 1 in 1 runs", self.report({})[1])
 
 
 if __name__ == "__main__":

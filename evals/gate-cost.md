@@ -51,8 +51,10 @@ state files, hooks and older logs use, so they belong in one change to the state
 
 ## By size tier
 
-On 2026-12-29 the same machine had 20 logs. `gate_stats.py --by size` gives M 3, L 10, unknown 7, and no Tier S log at
-all. These logs cannot say whether Tier S review pays for itself.
+On 2026-12-29 `gate_stats.py` read every gate log (`*.log.md`, `*gate-log*.md`) under the same maintainer's home folder:
+the projects' state folders, loose cycle and lane folders, an archive and a backup, dependency folders left out. 48 logs
+had rows (4 copies dropped). `--by size` gives S 0, M 14, L 19, unknown 15, and `--by risk` gives a named risk 14, none 6,
+unknown 28. These logs cannot say whether Tier S review pays for itself.
 
 ## State fields
 

@@ -17,6 +17,11 @@ def _bounds(month):
     return f"{month}-01", f"{month}-{last_day:02d}"
 
 
+def _text(value):
+    """A spreadsheet runs a cell that starts like a formula; a leading quote keeps it text."""
+    return "'" + value if value.startswith(("=", "+", "-", "@", "\t", "\r")) else value
+
+
 def _money(cents):
     return f"{cents // 100}.{cents % 100:02d}"
 
@@ -31,7 +36,8 @@ def _titles(conn, order_id):
 
 
 def _line(conn, order):
-    return [str(order["id"]), order["created_at"][:10], _customer(conn, order["user_id"]), _titles(conn, order["id"]),
+    return [str(order["id"]), order["created_at"][:10], _text(_customer(conn, order["user_id"])),
+            _text(_titles(conn, order["id"])),
             _money(order["total_cents"])]
 
 

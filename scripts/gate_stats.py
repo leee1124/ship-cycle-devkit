@@ -47,8 +47,11 @@ NONE_RE = re.compile(rf"\b0\s*(?:C/H(?:/M)?|{SERIOUS_WORD}(?:\s*/\s*{SERIOUS_WOR
                      rf"\b(?:C/H|{SERIOUS_WORD}(?:\s*/\s*{SERIOUS_WORD})*|{MINOR_WORD})\s*[:=x]?\s*0\b", re.I)
 
 
-SIZE_RE = re.compile(r"\b(?:size|tier)\b[\s:=`\"']*([SML])\b", re.I)
-RISK_RE = re.compile(r"\brisks?\b[\s:=`\"']*([^\s,;|)`]+)", re.I)
+# "size L", "size=`M`", "size: Tier M", "tier S"; "M→L" is the later one. A possessive ("the size's fine") is no size.
+SIZE_RE = re.compile(r"\b(?:size|tier)\b(?:[\s:=]|\btier\b)*([SML](?:\s*(?:→|->)\s*[SML])*)\b", re.I)
+# "no risk", "risk=auth", "risk flags: none"; "risk-matched" and "risk-based routing" name no risk.
+RISK_RE = re.compile(r"\bno[\s-]+risks?\b(?!-)|\brisks?\b(?!-)(?:\s+flags?\b)?[\s:=]*([^\s,;|]+)", re.I)
+MARKUP_RE = re.compile(r"\*+|`|[()]|(?<![A-Za-z])[\"']|[\"'](?![A-Za-z])")
 NO_RISK = {"none", "no", "low", "—", "-", "[]", "n/a", "null"}
 GROUPS = {"size": ("S", "M", "L", "unknown"), "risk": ("named", "none", "unknown")}
 
@@ -203,15 +206,27 @@ def summarise(texts: dict[str, str]) -> Summary:
     return s
 
 
+def read_trait(row: str, by: str) -> str | None:
+    """What one row says about the size or the risk, or None."""
+    row = MARKUP_RE.sub(" ", row)
+    if by == "size":
+        found = SIZE_RE.search(row)
+        return found.group(1)[-1].upper() if found else None
+    found = RISK_RE.search(row)
+    if not found:
+        return None
+    words = (found.group(1) or "none").lower().rstrip(".:").split("/")
+    return "none" if all(w in NO_RISK for w in words) else "named"
+
+
 def trait(text: str, by: str) -> str:
-    """The size tier, or whether a risk was named, from the PREFLIGHT row; `unknown` when that row does not say."""
+    """The size tier, or whether a risk was named, from the latest PREFLIGHT row that says; else `unknown`."""
+    value = "unknown"
     for _, cells in rows(text):
         row = " | ".join(cells)
-        found = (SIZE_RE if by == "size" else RISK_RE).search(row) if "PREFLIGHT" in row else None
-        if found:
-            value = found.group(1)
-            return value.upper() if by == "size" else "none" if value.lower().rstrip(".") in NO_RISK else "named"
-    return "unknown"
+        if re.search("preflight", row, re.I):
+            value = read_trait(row, by) or value
+    return value
 
 
 def split_by(texts: dict[str, str], by: str) -> dict[str, Summary]:

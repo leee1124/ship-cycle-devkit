@@ -12,7 +12,7 @@
    "id": "wrong-team-check",
    "file": "app/shares.py",
    "severity": "High",
-   "what": "membership is checked for the team_id in the request, never for the team of the project, so anyone can publish any project"
+   "what": "membership is checked for the team_id in the request, never for the team of the project, so a member of any team can publish any project of any other team"
   },
   {
    "id": "row-leak",

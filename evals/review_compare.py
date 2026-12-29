@@ -15,13 +15,16 @@ import json
 import os
 import random
 import re
+import secrets
 import shutil
 import subprocess
 import sys
 import tempfile
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
+from typing import NamedTuple
 
 KIT = Path(__file__).resolve().parent.parent
 TASKS_DIR = KIT / "evals" / "review-tasks"
@@ -36,16 +39,16 @@ TOKEN_KEYS = ("in", "out", "cache")
 MIN_RUN_USD = 0.25
 OK, UNDETERMINED = "ok", "undetermined"
 
-# Read, Grep and Glob need no rule: inside the working directory they are allowed, outside it a prompt
-# would be needed and nobody answers it, so the reviewer cannot reach this checkout.
-TOOLS = "Read,Grep,Glob,Bash"
-ALLOWED = ("Bash(git diff:*)", "Bash(git log:*)", "Bash(git show:*)", "Bash(python3 -m unittest:*)")
+# The reviewer gets no shell and no write tool: any allowed `git` or `python3` prefix can read or write any file.
+# `--restricted` confines these three to the working directory (claude --help); no live call has verified that.
+TOOLS = "Read,Grep,Glob"
+EXIT_NOT_STARTED = 3
 KEPT_CLAUDE_ENV = ("CLAUDE_CONFIG_DIR", "CLAUDE_CODE_OAUTH_TOKEN", "CLAUDE_CODE_USE_BEDROCK",
                    "CLAUDE_CODE_USE_VERTEX")
 
-PREAMBLE = """You are reviewing the latest commit of the repository in the current directory (`git diff HEAD~1 HEAD`).
-Your role: {role} reviewer. Read the code before you judge it. Do not change any file. The shell allows only
-`git diff`, `git log`, `git show` and `python3 -m unittest`; read files with the file tools.
+PREAMBLE = """You are reviewing the latest commit of the repository in the current directory; its diff is below.
+Your role: {role} reviewer. Read the code with the Read, Grep and Glob tools before you judge it. You cannot run
+commands or change files.
 The rules below are part of a larger process. Where they mention state files, pipeline stages or documents
 that are not in this repository, skip that part."""
 
@@ -95,9 +98,9 @@ def spec_block(task: dict) -> str:
     return f"## Goal\n{task['goal']}\n\n## Acceptance criteria\n{criteria}"
 
 
-def build_prompt(role: str, task: dict, skill: str) -> str:
+def build_prompt(role: str, task: dict, skill: str, diff: str) -> str:
     lenses = SPEC_LENSES if role == "combined" else (role,)
-    parts = [PREAMBLE.format(role=role)]
+    parts = [PREAMBLE.format(role=role), f"## The commit under review\n```diff\n{diff}\n```"]
     if role != "cold":
         parts.append(spec_block(task))
     parts.append(section(skill, "Every review checks"))
@@ -109,10 +112,15 @@ def build_prompt(role: str, task: dict, skill: str) -> str:
 
 # ---------- prepare ----------
 
-def git(repo: Path, *args: str) -> None:
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_AUTHOR_", "GIT_COMMITTER_"))}
-    env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
-    subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, env=env)
+def without_git_env() -> dict:
+    """The environment without GIT_*: an inherited GIT_DIR would turn every git call on the operator's repo."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+
+
+def git(repo: Path, *args: str) -> str:
+    env = dict(without_git_env(), GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+    return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, env=env, text=True,
+                          encoding="utf-8").stdout
 
 
 def inside_checkout(path: Path) -> bool:
@@ -142,33 +150,58 @@ def prepare(task: str, dest: Path | None = None, tasks_dir: Path = TASKS_DIR) ->
     return repo
 
 
+def task_diff(task: str, tasks_dir: Path = TASKS_DIR) -> str:
+    """The reviewed commit's diff, which goes into every role's prompt."""
+    repo = prepare(task, tasks_dir=tasks_dir)
+    try:
+        return git(repo, "diff", "--no-color", "--no-ext-diff", "HEAD~1", "HEAD")
+    finally:
+        shutil.rmtree(repo.parent, ignore_errors=True)
+
+
+def digest(*parts: str) -> str:
+    return hashlib.sha256("\0".join(parts).encode()).hexdigest()
+
+
+def task_hash(task: str, tasks_dir: Path = TASKS_DIR) -> str:
+    """Over what a reviewer can see of the task: both trees, the goal and the criteria, not the seeds."""
+    meta = load_task(task, tasks_dir)
+    parts = [meta["goal"], *meta["criteria"]]
+    for tree in (tasks_dir / "base", tasks_dir / task / "change"):
+        for path in sorted(tree.rglob("*")):
+            if path.is_file() and "__pycache__" not in path.parts:
+                parts += [path.relative_to(tree).as_posix(), path.read_bytes().hex()]
+    return digest(*parts)
+
+
 # ---------- run ----------
 
 def command_of(claude: str) -> list:
     return [sys.executable, claude] if claude.endswith(".py") else [claude]
 
 
-def claude_args(claude: str, prompt: str, model: str, cap: float) -> list:
+def claude_args(claude: str, model: str, cap: float) -> list:
+    """The prompt goes to stdin: with a diff in it, it can pass a command line's length limit."""
     return command_of(claude) + [
-        "-p", prompt, "--model", model, "--setting-sources", "project", "--strict-mcp-config",
+        "-p", "--model", model, "--restricted", "--setting-sources", "project", "--strict-mcp-config",
         "--disable-slash-commands", "--output-format", "json", "--max-budget-usd", f"{cap:.2f}",
-        "--permission-prompts", "none", "--tools", TOOLS, "--allowedTools", *ALLOWED]
+        "--permission-prompts", "none", "--tools", TOOLS]
 
 
 def child_env() -> dict:
-    """The operator's environment without what a surrounding Claude session added."""
-    env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE") or k in KEPT_CLAUDE_ENV}
-    env["PYTHONDONTWRITEBYTECODE"] = "1"
-    return env
+    """The operator's environment without GIT_* and without what a surrounding Claude session added."""
+    return {k: v for k, v in without_git_env().items() if not k.startswith("CLAUDE") or k in KEPT_CLAUDE_ENV}
 
 
 def parse_findings(answer: str) -> list | None:
-    """The findings of the last json block, or None when there is no readable one."""
-    blocks = re.findall(r"```json\s*\n(.*?)```", answer, re.S)
-    if not blocks:
+    """The findings of the last json block, or None when there is no readable one. Reads one JSON value from the
+    block's start, so backticks inside a string do not end it."""
+    starts = list(re.finditer(r"^[ \t]*```json[ \t]*\r?\n", answer, re.M))
+    if not starts:
         return None
     try:
-        findings = json.loads(blocks[-1])["findings"]
+        data, _ = json.JSONDecoder().raw_decode(answer[starts[-1].end():].lstrip())
+        findings = data["findings"]
     except (ValueError, KeyError, TypeError):
         return None
     if not isinstance(findings, list) or not all(isinstance(f, dict) and f.get("title") for f in findings):
@@ -184,7 +217,7 @@ def token_counts(out: dict) -> dict:
     else:
         per_model = [out.get("usage") or {}]
         keys = (("input_tokens",), ("output_tokens",), ("cache_creation_input_tokens", "cache_read_input_tokens"))
-    return {name: sum(u.get(k, 0) for u in per_model for k in group) for name, group in zip(TOKEN_KEYS, keys)}
+    return {name: sum((u or {}).get(k) or 0 for u in per_model for k in group) for name, group in zip(TOKEN_KEYS, keys)}
 
 
 def read_outcome(stdout: str, returncode: int) -> dict:
@@ -194,7 +227,7 @@ def read_outcome(stdout: str, returncode: int) -> dict:
         assert isinstance(out, dict)
     except (ValueError, AssertionError):
         return {"state": UNDETERMINED, "reason": f"no JSON result (exit {returncode})"}
-    record = {"cost_usd": out.get("total_cost_usd"), "duration_s": out.get("duration_ms", 0) / 1000,
+    record = {"cost_usd": out.get("total_cost_usd"), "duration_s": (out.get("duration_ms") or 0) / 1000,
               "tokens": token_counts(out), "session_id": out.get("session_id"),
               "models_used": sorted(out.get("modelUsage") or {}), "answer": out.get("result") or "",
               "denials": len(out.get("permission_denials") or [])}
@@ -203,14 +236,16 @@ def read_outcome(stdout: str, returncode: int) -> dict:
         return dict(record, state=UNDETERMINED, reason=f"{out.get('subtype')} (exit {returncode})")
     if findings is None:
         return dict(record, state=UNDETERMINED, reason="no readable findings block")
+    if not findings and record["denials"]:
+        return dict(record, state=UNDETERMINED, reason=f"no findings, but {record['denials']} tool calls were denied")
     return dict(record, state=OK, findings=findings)
 
 
 def execute(claude: str, prompt: str, model: str, cap: float, task: str, tasks_dir: Path, timeout: int) -> dict:
     repo = prepare(task, tasks_dir=tasks_dir)
     try:
-        done = subprocess.run(claude_args(claude, prompt, model, cap), cwd=repo, env=child_env(), text=True,
-                              encoding="utf-8", capture_output=True, timeout=timeout, stdin=subprocess.DEVNULL)
+        done = subprocess.run(claude_args(claude, model, cap), cwd=repo, env=child_env(), input=prompt, text=True,
+                              encoding="utf-8", capture_output=True, timeout=timeout)
         return dict(read_outcome(done.stdout, done.returncode), stderr=done.stderr[-2000:])
     except subprocess.TimeoutExpired:
         return {"state": UNDETERMINED, "reason": f"timeout after {timeout}s"}
@@ -220,33 +255,65 @@ def execute(claude: str, prompt: str, model: str, cap: float, task: str, tasks_d
         shutil.rmtree(repo.parent, ignore_errors=True)
 
 
+class Reservation(NamedTuple):
+    id: str
+    cap: float
+
+
 class Budget:
-    """Total spend across resumes, kept in spend.jsonl. A call reserves its cap before it starts."""
+    """Total spend across resumes, kept in spend.jsonl. A call's cap is written there before it starts and
+    replaced by its cost afterwards, so a killed process leaves the cap counted."""
 
     def __init__(self, ledger: Path, limit: float, per_run: float):
         self.ledger, self.limit, self.per_run = ledger, limit, per_run
-        self.reserved = 0.0
-        self.lock = threading.Lock()
+        self.running = 0
+        self.changed = threading.Condition()
 
     def spent(self) -> float:
         if not self.ledger.is_file():
             return 0.0
-        return sum(json.loads(line)["usd"] for line in self.ledger.read_text(encoding="utf-8").splitlines())
+        lines = self.ledger.read_text(encoding="utf-8").splitlines()
+        return sum({entry["id"]: entry["usd"] for entry in map(json.loads, lines)}.values())
 
-    def reserve(self) -> float | None:
-        with self.lock:
-            cap = min(self.per_run, self.limit - self.spent() - self.reserved)
+    def _write(self, key: str, name: str, usd: float, state: str) -> None:
+        with self.ledger.open("a", encoding="utf-8") as out:
+            out.write(json.dumps({"id": key, "run": name, "usd": usd, "state": state}) + "\n")
+
+    def reserve(self, name: str) -> Reservation | None:
+        """Waits while running calls may still free enough for a full cap; None when the budget is reached."""
+        with self.changed:
+            while self.running and self.limit - self.spent() < self.per_run:
+                self.changed.wait()
+            cap = min(self.per_run, self.limit - self.spent())
             if cap < MIN_RUN_USD:
                 return None
-            self.reserved += cap
-            return cap
+            key = secrets.token_hex(8)
+            self._write(key, name, cap, "reserved")
+            self.running += 1
+            return Reservation(key, cap)
 
-    def settle(self, name: str, cap: float, cost: float | None) -> None:
+    def settle(self, held: Reservation, name: str, cost: float | None) -> None:
         """An unknown cost counts as the whole cap."""
-        with self.lock:
-            self.reserved -= cap
-            with self.ledger.open("a", encoding="utf-8") as out:
-                out.write(json.dumps({"run": name, "usd": cap if cost is None else cost}) + "\n")
+        with self.changed:
+            self._write(held.id, name, held.cap if cost is None else cost, "settled")
+            self.running -= 1
+            self.changed.notify_all()
+
+
+@contextmanager
+def locked(runs: Path):
+    """One `run` per runs directory. A lock left by a killed process is reported, never taken over."""
+    path = runs / "lock"
+    try:
+        with path.open("x", encoding="utf-8") as out:
+            out.write(str(os.getpid()))
+    except FileExistsError:
+        raise Problem(f"{path} exists (process {path.read_text(encoding='utf-8')}): another run uses this "
+                      "directory; if that process is gone, delete the file")
+    try:
+        yield
+    finally:
+        path.unlink(missing_ok=True)
 
 
 def run_name(task: str, role: str, repeat: int) -> str:
@@ -269,21 +336,45 @@ def pending(runs: Path, tasks: list, roles: list, repeat: int, retry: bool) -> l
     return todo
 
 
-def run_one(unit: tuple, args, runs: Path, budget: Budget, skill: str) -> str:
+def run_one(unit: tuple, args, budget: Budget, inputs: dict) -> tuple:
+    """(line to print, whether the call was started)."""
     task, role, repeat = unit
     name = run_name(*unit)
-    cap = budget.reserve()
-    if cap is None:
-        return f"{name}: not started, --max-usd reached"
-    meta = load_task(task, args.tasks_dir)
-    record = {"task": task, "role": role, "repeat": repeat, "model": args.model, "cap_usd": cap}
+    held = budget.reserve(name)
+    if held is None:
+        return f"{name}: not started, --max-usd reached", False
+    prompt, prompt_hash, hashed_task = inputs[task, role]
+    record = {"task": task, "role": role, "repeat": repeat, "model": args.model, "cap_usd": held.cap,
+              "prompt_hash": prompt_hash, "task_hash": hashed_task}
     try:
-        record.update(execute(args.claude, build_prompt(role, meta, skill), args.model, cap, task,
-                              args.tasks_dir, args.timeout))
+        record.update(execute(args.claude, prompt, args.model, held.cap, task, args.tasks_dir, args.timeout))
     finally:
-        budget.settle(name, cap, record.get("cost_usd"))
-    write_json(runs / f"{name}.json", record)
-    return f"{name}: {record['state']} {record.get('reason', '')} ${record.get('cost_usd') or 0:.2f}"
+        budget.settle(held, name, record.get("cost_usd"))
+    write_json(args.runs / f"{name}.json", record)
+    cost = record.get("cost_usd")
+    shown = "cost unknown" if cost is None else f"${cost:.2f}"
+    return f"{name}: {record['state']} {record.get('reason', '')} {shown}", True
+
+
+def prompts_for(tasks: list, roles: list, tasks_dir: Path) -> dict:
+    """(task, role) -> (prompt, its hash, the task's hash)."""
+    skill = SKILL.read_text(encoding="utf-8")
+    out = {}
+    for task in tasks:
+        meta, diff, hashed = load_task(task, tasks_dir), task_diff(task, tasks_dir), task_hash(task, tasks_dir)
+        for role in roles:
+            prompt = build_prompt(role, meta, skill, diff)
+            out[task, role] = (prompt, digest(prompt), hashed)
+    return out
+
+
+def refuse_mixing(records: list, model: str, inputs: dict) -> None:
+    """Stored results must come from the model, prompt and task this call would use."""
+    for r in records:
+        planned = inputs.get((r["task"], r["role"]))
+        if r.get("model") != model or (planned and (r.get("prompt_hash"), r.get("task_hash")) != planned[1:]):
+            raise Problem(f"{run_name(r['task'], r['role'], r['repeat'])} was stored with another model, prompt or "
+                          "task version; use a new --runs directory")
 
 
 def cmd_run(args) -> int:
@@ -293,66 +384,93 @@ def cmd_run(args) -> int:
     unknown = sorted(set(args.roles) - set(ROLES))
     if unknown:
         raise Problem(f"unknown roles: {', '.join(unknown)}")
-    skill = SKILL.read_text(encoding="utf-8")
-    for task in args.tasks:
-        load_task(task, args.tasks_dir)
+    inputs = prompts_for(args.tasks, args.roles, args.tasks_dir)
     runs.mkdir(parents=True, exist_ok=True)
     budget = Budget(runs / "spend.jsonl", args.max_usd, args.run_usd)
-    todo = pending(runs, args.tasks, args.roles, args.repeat, args.retry_undetermined)
-    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        for line in pool.map(lambda unit: run_one(unit, args, runs, budget, skill), todo):
-            print(line, flush=True)
-    print(f"spent in this runs directory: ${budget.spent():.2f}")
-    return 0
+    with locked(runs):
+        refuse_mixing(stored_runs(runs), args.model, inputs)
+        todo = pending(runs, args.tasks, args.roles, args.repeat, args.retry_undetermined)
+        skipped = 0
+        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+            for line, started in pool.map(lambda unit: run_one(unit, args, budget, inputs), todo):
+                skipped += not started
+                print(line, flush=True)
+    print(f"spent in this runs directory: ${budget.spent():.2f} (a call of unknown cost counts as its cap)")
+    if skipped:
+        print(f"{skipped} runs not started; raise --max-usd to run them")
+    return EXIT_NOT_STARTED if skipped else 0
 
 
 # ---------- judge ----------
 
+def stored_runs(runs: Path) -> list:
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(runs.glob("*__r*.json"))]
+
+
 def load_runs(runs: Path) -> list:
-    records = [json.loads(p.read_text(encoding="utf-8")) for p in sorted(runs.glob("*__r*.json"))]
+    records = stored_runs(runs)
     if not records:
         raise Problem(f"no runs in {runs}")
     return records
 
 
-def finding_id(record: dict, index: int) -> str:
-    """Stable across sheets, so verdicts survive new runs, and says nothing about the role."""
-    seed = f"{run_name(record['task'], record['role'], record['repeat'])}#{index}"
-    return "F" + hashlib.sha256(seed.encode()).hexdigest()[:10]
+def salt_of(runs: Path) -> str:
+    """Random per runs directory and kept outside judge/, so a finding id cannot be traced to a role."""
+    path = runs / "salt"
+    if not path.is_file():
+        path.write_text(secrets.token_hex(16), encoding="utf-8")
+    return path.read_text(encoding="utf-8")
 
 
-def sheet_of(records: list, tasks_dir: Path, rng: random.Random) -> dict:
+def finding_id(record: dict, index: int, salt: str) -> str:
+    """Stable across sheets for the same finding; a rerun that says something else gets a new id."""
+    return "F" + digest(salt, run_name(record["task"], record["role"], record["repeat"]), str(index),
+                        json.dumps(record["findings"][index], sort_keys=True))[:10]
+
+
+def sheet_of(records: list, tasks_dir: Path, salt: str, rng: random.Random) -> dict:
     findings = [dict({k: f.get(k) for k in ("file", "line", "severity", "title", "why")},
-                     id=finding_id(r, i), task=r["task"])
+                     id=finding_id(r, i, salt), task=r["task"])
                 for r in records if r["state"] == OK for i, f in enumerate(r["findings"])]
     rng.shuffle(findings)
     tasks = {name: load_task(name, tasks_dir) for name in sorted({f["task"] for f in findings})}
-    how = ("For each finding id give one verdict: a seed id of its task when it names that defect; `real` when "
-           "it is true but not seeded (`real:<label>` with one label for repeats of the same issue); else "
-           "`false`. Check the code. Write {\"<finding id>\": \"<verdict>\"} to verdicts.json.")
+    how = ("For each finding id give one verdict: a seed id of its task when it names that defect (a list of seed "
+           "ids when it names several); `real` when it is true but not seeded; else `false`. Add one label to "
+           "repeats of the same issue (`real:<label>`, `false:<label>`). Check the code. Write "
+           "{\"<finding id>\": \"<verdict>\"} to verdicts.json next to this file.")
     return {"instructions": how, "tasks": tasks, "findings": findings}
 
 
 def cmd_judge(args) -> int:
-    sheet = sheet_of(load_runs(args.runs), args.tasks_dir, random.SystemRandom())
-    write_json(args.runs / "sheet.json", sheet)
-    print(f"{len(sheet['findings'])} findings -> {args.runs / 'sheet.json'}")
+    sheet = sheet_of(load_runs(args.runs), args.tasks_dir, salt_of(args.runs), random.SystemRandom())
+    path = args.runs / "judge" / "sheet.json"
+    path.parent.mkdir(exist_ok=True)
+    write_json(path, sheet)
+    print(f"{len(sheet['findings'])} findings -> {path}")
     return 0
 
 
-def check_verdicts(records: list, verdicts: dict, tasks: dict) -> None:
+def valid_verdict(verdict, seeds: set) -> bool:
+    if isinstance(verdict, str):
+        return verdict in seeds or verdict in ("real", "false") or verdict.startswith(("real:", "false:"))
+    return isinstance(verdict, list) and bool(verdict) and all(isinstance(v, str) and v in seeds for v in verdict)
+
+
+def check_verdicts(records: list, verdicts: dict, tasks: dict, salt: str) -> None:
+    if not isinstance(verdicts, dict):
+        raise Problem("the verdicts file must hold one object: {\"<finding id>\": verdict}")
     missing, wrong = [], []
     for r in records:
         seeds = {d["id"] for d in tasks[r["task"]]["defects"]}
         for i in range(len(r.get("findings", []))):
-            key = finding_id(r, i)
-            verdict = verdicts.get(key)
-            if verdict is None:
+            key = finding_id(r, i, salt)
+            if key not in verdicts:
                 missing.append(key)
-            elif not (verdict in seeds or verdict in ("real", "false") or str(verdict).startswith("real:")):
-                wrong.append(f"{key}={verdict}")
+            elif not valid_verdict(verdicts[key], seeds):
+                wrong.append(f"{key}={json.dumps(verdicts[key])}")
     if missing or wrong:
-        raise Problem(f"verdicts missing: {missing}; not a seed of the task, `real` or `false`: {wrong}")
+        raise Problem(f"verdicts missing: {missing}; not a seed of the task (or a list of them), `real` or "
+                      f"`false`: {wrong}")
 
 
 # ---------- report ----------
@@ -368,16 +486,19 @@ def complete_units(records: list) -> dict:
     return {key: roles for key, roles in sorted(units.items()) if needed <= set(roles)}
 
 
-def real_key(key: str, verdict: str) -> str:
-    return verdict if verdict.startswith("real:") else key
+def counted(given: list, kind: str) -> tuple:
+    """(distinct issues, times raised) among the verdicts of one kind; one label is one issue."""
+    raised = [(key, v) for key, v in given if isinstance(v, str) and v.split(":")[0] == kind]
+    return len({v if ":" in v else key for key, v in raised}), len(raised)
 
 
-def score_unit(task: dict, agents: list, verdicts: dict) -> dict:
-    given = [(finding_id(r, i), verdicts[finding_id(r, i)]) for r in agents for i in range(len(r["findings"]))]
-    hit = {v for _, v in given}
+def score_unit(task: dict, agents: list, verdicts: dict, salt: str) -> dict:
+    given = [(key, verdicts[key]) for r in agents for i in range(len(r["findings"]))
+             for key in [finding_id(r, i, salt)]]
+    hit = {seed for _, v in given for seed in (v if isinstance(v, list) else [v])}
+    (false, false_raised), (real, real_raised) = counted(given, "false"), counted(given, "real")
     return {"seeds": [(d["severity"], d["id"] in hit) for d in task["defects"]],
-            "false": sum(v == "false" for _, v in given),
-            "real": len({real_key(k, v) for k, v in given if v.startswith("real")}),
+            "false": false, "false_raised": false_raised, "real": real, "real_raised": real_raised,
             "tokens": {k: sum(r["tokens"][k] for r in agents) for k in TOKEN_KEYS},
             "cost": sum(r["cost_usd"] or 0 for r in agents),
             "wall": max(r["duration_s"] for r in agents),
@@ -388,7 +509,7 @@ def total(scores: list) -> dict:
     seeds = [s for score in scores for s in score["seeds"]]
     by_severity = {sev: (sum(found for s, found in seeds if s == sev), sum(s == sev for s, _ in seeds))
                    for sev in SEVERITIES if any(s == sev for s, _ in seeds)}
-    out = {k: sum(s[k] for s in scores) for k in ("false", "real", "cost", "wall", "agent_s")}
+    out = {k: sum(s[k] for s in scores) for k in ("false", "false_raised", "real", "real_raised", "cost", "wall", "agent_s")}
     return dict(out, n=len(scores), found=sum(f for _, f in seeds), seeds=len(seeds), severity=by_severity,
                 tokens={k: sum(s["tokens"][k] for s in scores) for k in TOKEN_KEYS})
 
@@ -408,37 +529,68 @@ def groups(tasks: dict) -> list:
 def row(arm: str, t: dict) -> str:
     severity = ", ".join(f"{s} {f}/{n}" for s, (f, n) in t["severity"].items()) or "no seeds"
     tok, n = t["tokens"], t["n"]
-    return (f"| {arm} | {t['found']}/{t['seeds']} ({severity}) | {t['false']} (n={n}) | {t['real']} (n={n}) "
+    return (f"| {arm} | {t['found']}/{t['seeds']} ({severity}) | {t['false']}/{t['false_raised']} (n={n}) "
+            f"| {t['real']}/{t['real_raised']} (n={n}) "
             f"| {tok['in']} / {tok['out']} / {tok['cache']} | {t['cost']:.2f} | {t['wall'] / 60:.1f} "
             f"| {t['agent_s'] / 60:.1f} |")
 
 
-def report_text(records: list, verdicts: dict, tasks: dict) -> str:
+def one_version(records: list) -> str:
+    """The model of the runs; refuses results of several models, prompts or task versions."""
+    models = sorted({str(r.get("model")) for r in records})
+    versions: dict = {}
+    for r in records:
+        versions.setdefault((r["task"], r["role"]), set()).add((r.get("prompt_hash"), r.get("task_hash")))
+    if len(models) > 1 or any(len(v) > 1 for v in versions.values()):
+        raise Problem(f"these runs mix models, prompts or task versions (models: {', '.join(models)}); "
+                      "report one runs directory per version")
+    return models[0]
+
+
+def trouble(records: list) -> str:
+    """What the arm columns leave out: undetermined runs with their cost, and denied tool calls."""
+    failed = [r for r in records if r["state"] != OK]
+    known = sum(r.get("cost_usd") or 0 for r in failed)
+    unknown = sum(r.get("cost_usd") is None for r in failed)
+    denied = [r["denials"] for r in records if r.get("denials")]
+    return (f"undetermined runs: {len(failed)} (USD {known:.2f} known, {unknown} of unknown cost), "
+            f"permission denials: {sum(denied)} in {len(denied)} runs")
+
+
+def report_text(records: list, verdicts: dict, tasks: dict, salt: str) -> str:
+    model = one_version(records)
     units = complete_units(records)
-    check_verdicts([r for roles in units.values() for r in roles.values()], verdicts, tasks)
-    lines = ["Arms: A = combined; B = combined + cold; C = security, quality, performance, algorithm + cold.",
-             "n = task repeats in which all six roles gave a readable answer; totals are over those."]
+    check_verdicts([r for roles in units.values() for r in roles.values()], verdicts, tasks, salt)
+    lines = [f"Model: {model}.",
+             "Arms: A = combined; B = combined + cold; C = security, quality, performance, algorithm + cold.",
+             "n = task repeats in which all six roles gave a readable answer; totals are over those.",
+             "false and unseeded real: distinct issues / times raised."]
     for label, names in groups(tasks):
         keys = [k for k in units if k[0] in names]
-        lost = sum(r["state"] != OK for r in records if r["task"] in names)
-        lines += ["", f"### {label}: n={len(keys)} ({len({k[0] for k in keys})} tasks), undetermined runs: {lost}", ""]
+        lines += ["", f"### {label}: n={len(keys)} ({len({k[0] for k in keys})} tasks), "
+                  f"{trouble([r for r in records if r['task'] in names])}", ""]
         if not keys:
             continue
         lines += ["| arm | seeds found | false | unseeded real | tokens in / out / cache | USD | wall min | agent min |",
                   "|---|---|---|---|---|---|---|---|"]
         for arm, roles in ARMS.items():
-            scores = [score_unit(tasks[k[0]], [units[k][r] for r in roles], verdicts) for k in keys]
+            scores = [score_unit(tasks[k[0]], [units[k][r] for r in roles], verdicts, salt) for k in keys]
             lines.append(row(arm, total(scores)))
     return "\n".join(lines)
 
 
 def cmd_report(args) -> int:
     records = load_runs(args.runs)
-    path = args.verdicts or args.runs / "verdicts.json"
-    if not path.is_file():
-        raise Problem(f"no verdicts file: {path}")
+    path = args.verdicts or args.runs / "judge" / "verdicts.json"
+    if not path.is_file() or not (args.runs / "salt").is_file():
+        raise Problem(f"run `judge` first, then write {path}")
     tasks = {name: load_task(name, args.tasks_dir) for name in sorted({r["task"] for r in records})}
-    print(report_text(records, json.loads(path.read_text(encoding="utf-8")), tasks))
+    try:
+        verdicts = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as exc:
+        raise Problem(f"{path} is not JSON: {exc}")
+    print(report_text(records, verdicts, tasks, salt_of(args.runs)))
+    print(f"\nAll calls in spend.jsonl, retries included: USD {Budget(args.runs / 'spend.jsonl', 0, 0).spent():.2f}")
     return 0
 
 
