@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.54 — Small leftovers, a guard hook, Codex hooks (#197 #203 #206)
+
+- **Small leftovers (#197).** Critic objections have a severity. When only Medium and Low ones remain at G3, one
+  fix-verify pass closes them without another round. G1 asks once what happens to small findings at the cap. A Low
+  finding that is not worth doing can be `declined` with a reason, never for security, data integrity or accessibility.
+- **Guard hook (#203).** Opt-in with `SHIP_CYCLE_GUARD=on`: denies four mechanical rule breaks while a cycle runs.
+- **Codex (#206).** The hooks already ran on Codex, in Claude mode, and could report the wrong cycle. The Codex manifest
+  now names its own hooks file. Without a `tierMap`, G1 on Codex proposes the parent's model and effort.
+
 ## 0.3.53 — Scripts for the steps agents did by hand (#196 #201 #202)
 
 - **State and gate log together (#196).** `scripts/cycle-state.cjs` sets a gate or stage and appends the log row in one

@@ -45,17 +45,29 @@ A cap question offers three options, with the origin table and the round's estim
 After **two consecutive rounds with new findings on the same feature**, list `reduce scope` first and recommend
 it. With no answer the default stays `stop`.
 
-## Only Low findings left at the cap
+## Small leftovers
 
-This is about G8. Low findings do not fail its severity condition, but each still needs its disposition. At the
-cap:
+Every finding and every critic objection has a severity (Critical, High, Medium, Low). A **floor item** is anything
+about security, authorization, data integrity or accessibility: whatever its severity it is never declined, and it is
+open until a reviewer has ruled it resolved.
 
-- filed as `#NN` (§sc-review — Triage) → nothing is left to loop on, and the gate can pass;
-- to be fixed here → ask the user, unless overlay `loopCap.lowOnly` is `"fix-verify"`. Then fix them, have an
-  agent other than the fixer check that fix diff alone, re-run G5–G7 on the new tree, and continue without
-  counting a loop — the one exception to the delta-pass count in §sc-review. **Once per cycle:** write
-  `state.lowOnlyPass` before the fix starts; when it is already set, ask. If the check finds anything Medium or
-  higher, stop and ask; a new Low it finds is filed, not fixed.
+**Ask once, at G1 (#197):** what happens to leftovers at the cap. Record the answer as `state.leftovers`:
+`{ "low": "continue" | "ask", "medium": "fix-verify" | "ask", "by": "user" | "overlay" }`. Critical and High always stop,
+and that is not offered. Without an answer: overlay `loopCap.leftovers` (or its older
+form, `lowOnly: "fix-verify"` = low `continue`), else `ask` for both. A later standing answer
+from the user ("if only small things remain, fix them and go on") is written there too, in their words.
 
-G3 has no such pass: it needs zero open objections, so at its cap the user decides, whatever the severity.
-Medium or higher at the cap always stops.
+**The fix-verify pass** closes small leftovers without another round: fix them, then have an agent other than the
+fixer check that fix diff alone. It counts no loop. **Once per cycle for each of G3 and G8:** write
+`state.fixVerify[<gate>]` before the fix starts; when it is already set (or an older `state.lowOnlyPass`), ask. If the check finds a new Medium or
+higher, stop and ask; a new Low is filed, not fixed.
+
+- **G3:** when a finished critic round leaves only Medium and Low objections, take the pass at once, not only at the
+  cap; a round on wording is what used up the cap. The critic model rules each one on the changed lines, recorded as a
+  round with `mode: "verify"`. All resolved → G3 passes. A changed interface, boundary or data shape is not a small
+  fix: run a normal round.
+- **G8 at the cap:** Low with `low: "continue"` and Medium with `medium: "fix-verify"` take the pass, then G5–G7 re-run
+  on the new tree. Anything set to `ask` goes to the user. Before the cap, rounds run as usual.
+- **Not worth doing:** a correct Low finding may be `declined: <reason>` at G8, with one sentence on the cost or risk
+  of the fix against its benefit; the PR body lists it. Never for a floor item, and never for Medium or higher.
+- **Filed as `#NN`** (§sc-review — Triage): nothing is left to loop on, and the gate can pass.

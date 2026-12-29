@@ -95,7 +95,7 @@ park the cycle and ask the user, who decides the next step, `sc-design` included
 `sc-design` then grows to `run`, §Route plan). This is the one cap rule; sc-implement's routes follow it
 (§sc-implement — Route the implementer's status). Parking and resuming do not reset it
 (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking). A defect class seen twice gets a sweep instead of a
-point fix, and the cap question also offers **reduce scope**; what happens when only Low findings remain is
+point fix, and the cap question also offers **reduce scope**; what happens when only small ones remain is
 there too: `${CLAUDE_PLUGIN_ROOT}/docs/convergence.md` (#163).
 
 Between every stage, artifacts pass through the state-file handoff rule below.
@@ -181,6 +181,8 @@ The narrow async variant exception in visual-check.md step 2 also applies here.
 - **Code-host adapter, when it is not a ready CLI or MCP.** When `state.env.host.adapter` is `manual` or `rest`,
   or its status is not `ok`, the plan names the adapter sc-ship's PR step and sc-retro's filing will use
   (§Stage 0.7), so the user consents once at G1, not at G12. `rest` appears only as an opt-in the user picks.
+- **Small leftovers at the loop cap.** Ask here once what to do with Low and Medium ones and record `state.leftovers`
+  (`${CLAUDE_PLUGIN_ROOT}/docs/convergence.md`, #197).
 - **Model and effort per stage, shown at G1.** PREFLIGHT resolved `state.models` and `state.effort`
   before the criteria existed; the route plan shows them, so the one G1 confirmation covers who runs each
   stage too. Each row carries the tier, the concrete model, the effort and a one-line reason tied to the

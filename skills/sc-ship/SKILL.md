@@ -280,16 +280,13 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   before merge (or, if already merged, `comment + close` the issue). This is the same failure class the cold
   lens guards against: the narrative body reads complete while the machine-readable token silently leaked,
   leaving a finished issue open and polluting the backlog.
-- **Assert every finding carries a disposition, and that filed ones were filed (§core 5).** sc-review's
-  triage split each surviving finding into *fixed here* or *file-and-link* (§sc-review — Triage). Quantify
-  over **every finding in the review artifact, not only the ones marked filed**: each must carry a
-  disposition — *fixed here* (visible in this diff) or *filed as `#NN`* (the issue **exists** and the PR
-  body carries its `Refs #NN`), or *reported privately* (security; the PR shows only the count). A finding with **no** recorded disposition **fails this gate**: an absent
-  triage record is not an empty one, and quantifying only over "marked filed" passes vacuously on the
-  artifact that was never triaged at all — which is exactly the under-filing this rule exists to stop. If
-  the artifact lists findings but records no dispositions, **re-run triage** (§sc-review) rather than
-  passing. A finding triaged as out-of-scope and then never filed is not deferred, it is **dropped** — the
-  same silent leak as a missing `Closes` token.
+- **Assert every finding carries a disposition, and that filed ones were filed (§core 5).** Quantify over **every
+  finding in the review artifact, not only the ones marked filed**: *fixed here* (visible in this diff), *filed as
+  `#NN`* (the issue **exists** and the PR body carries its `Refs #NN`), *reported privately* (security; the PR shows only
+  the count), or *declined* (Low only, never security, data integrity or accessibility; the PR body lists it with its
+  reason). A finding with **no** recorded disposition **fails this gate**: an absent triage record is not an empty one.
+  If the artifact lists findings but records no dispositions, **re-run triage** (§sc-review) rather than passing. A
+  finding triaged as out-of-scope and never filed is **dropped**, the same silent leak as a missing `Closes` token.
 - If `vcs.tracker` defines a board, move the item **In Progress → Done** as work completes.
 - Gate: build + test + review + QA all passed, every matched overlay `releaseChecklist` machine item passed
   and every manual one is listed on the pre-merge manual gate — a `gates.G9: degrade` or a

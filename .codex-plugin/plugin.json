@@ -1,6 +1,6 @@
 {
   "name": "ship-cycle-devkit",
-  "version": "0.3.53",
+  "version": "0.3.54",
   "description": "A gated, constitution-enforcing development lifecycle: requirements → design → review → test → implement → verify → PR, with risk-based model routing. Framework-agnostic; project specifics come from an overlay config.",
   "author": {
     "name": "leee1124",
@@ -18,6 +18,7 @@
     "orchestration"
   ],
   "skills": "./skills/",
+  "hooks": "./hooks/codex-hooks.json",
   "interface": {
     "displayName": "Ship-Cycle DevKit",
     "shortDescription": "Gated dev lifecycle: design → review → test → implement → verify → PR.",

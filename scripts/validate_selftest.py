@@ -302,6 +302,18 @@ def mutate_b4_schema(root: Path, path: list[str], old: str, new: str) -> None:
 
 
 CASES = [
+    ("codex manifest drops its hooks entry (#206)",
+     lambda r: mutate(r / ".codex-plugin" / "plugin.json", '  "hooks": "./hooks/codex-hooks.json",\n', ""),
+     "or Codex runs hooks.json in Claude mode"),
+    ("codex hooks lose the host flag (#206)",
+     lambda r: mutate(r / "hooks" / "codex-hooks.json", " --host codex", ""), "with --host codex"),
+    ("codex hooks fall behind hooks.json (#206)",
+     lambda r: mutate(r / "hooks" / "hooks.json", '"timeout": 5', '"timeout": 6'), "with --host codex"),
+    ("guard hook is not opt-in (#203)",
+     lambda r: mutate(r / "hooks" / "guard.cjs", "if (ON_VALUES.has(String(process.env.SHIP_CYCLE_GUARD", "if (!ON_VALUES.has(String(process.env.SHIP_CYCLE_GUARD"),
+     "not opt-in on SHIP_CYCLE_GUARD"),
+    ("guard hook is not registered (#203)",
+     lambda r: mutate(r / "hooks" / "hooks.json", "hooks/guard.cjs", "hooks/session-start.cjs"), "PreToolUse must run"),
     ("B4 r3 (retro handoff log)",
      lambda r: mutate(r / "skills/sc-retro/SKILL.md", ", or the epic handoff's `log` (`handoffs[].log` in the epic file, including a recovery copy in `artifactDir`)", ""),
      "missing B4 rule"),

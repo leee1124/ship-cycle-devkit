@@ -293,6 +293,16 @@ def cases():
 
     yield "codex host reads .codex/ and prints plain text", codex, ("plain", expect_codex)
 
+    def codex_compact(tmp):
+        r, args, _ = codex(tmp)
+        return _with_dir(tmp / "elsewhere"), args, None, json.dumps({"source": "compact", "cwd": str(r)}).encode()
+
+    def expect_codex_compact(raw):
+        expect_codex(raw)
+        assert raw.splitlines()[-1] == version_line(), raw
+
+    yield "codex host takes the cwd and the source from stdin", codex_compact, ("plain", expect_codex_compact)
+
 
 def expect_advance(stage: str):
     def check(text: str) -> None:

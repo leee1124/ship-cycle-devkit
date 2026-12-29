@@ -39,6 +39,7 @@ Composable skills — a thin orchestrator that chains one short skill per stage 
 | Observability commands | `commands/` | User-invokable `/status` · `/resume` · `/ship` slash commands (read-only by default) |
 | Prompt triage (opt-in) | `hooks/` | `SessionStart` + `UserPromptSubmit` hook: with `SHIP_CYCLE_AUTOSTART=on`, asks for a one-line entry triage (cycle or standalone skill, and why) — full text once per session, a short reminder per typed prompt; silent otherwise (node still starts per prompt) |
 | Session-start reminder | `hooks/` | Optional `SessionStart` hook: after startup/`/clear`/compaction, states an active or parked cycle on this branch in three quiet lines, and after a compaction names the kit version it runs from (silent otherwise; `SHIP_CYCLE_HOOK=off` disables) |
+| Guard (opt-in) | `hooks/` | `PreToolUse` hook: with `SHIP_CYCLE_GUARD=on` and a cycle running, denies a commit on a protected branch, an agent without an explicit `model`, git moves during a freeze, and `git stash` in a linked worktree |
 
 ## What is mandatory
 
@@ -72,15 +73,14 @@ installation and commands are unchanged.
 **Not yet on Codex in 0.3.0**, and deliberately not papered over:
 
 - **The observability commands** (`/status`, `/resume`, `/ship`) are Claude-Code-only. They live in
-  `commands/`, which the Codex manifest does not declare, and they are implemented with Claude's inline
+  `commands/`, which Codex does not load, and they are implemented with Claude's inline
   `!`-bash against a hardcoded `.claude/` path.
 - **Config and state still resolve to `.claude/`** everywhere in the skills. `docs/runtime-adapters.md`
   describes the intended `.codex/` convention and its precedence rule; that is design intent, not yet
   implemented.
-- **The session-start reminder hook** is not wired on Codex: the Codex manifest declares no hooks.
-  The script has a `--host codex` mode for manual wiring, unverified (`docs/runtime-adapters.md`).
-- The install command and invocation syntax above have **not been exercised against a real Codex
-  install** — see the CHANGELOG's *Not delivered*.
+- **Hooks** run on Codex only after you trust them; until then Codex skips them.
+- Installing from a local marketplace, loading the skills and running the hooks were tested on Codex CLI 0.179.0; a full
+  cycle was not.
 
 Local development / trial without installing:
 

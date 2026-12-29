@@ -1,0 +1,33 @@
+{
+  "description": "ship-cycle on Codex: the same two hooks as hooks.json with --host codex, so they read .codex/ship-cycle. Codex runs them only after the user trusts them.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/session-start.cjs\" --host codex",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/prompt-triage.cjs\" --session --host codex",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/prompt-triage.cjs\" --host codex",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

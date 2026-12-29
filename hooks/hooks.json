@@ -1,5 +1,5 @@
 {
-  "description": "ship-cycle: on startup/clear/compact, state an active or parked cycle on this branch, and after compact the kit version (silent otherwise; opt out with SHIP_CYCLE_HOOK=off). Opt-in entry triage (SHIP_CYCLE_AUTOSTART=on; silent otherwise): the full instruction at session start, a short reminder on each prompt.",
+  "description": "ship-cycle: on startup/clear/compact, state an active or parked cycle on this branch, and after compact the kit version (silent otherwise; opt out with SHIP_CYCLE_HOOK=off). Opt-in entry triage (SHIP_CYCLE_AUTOSTART=on; silent otherwise): the full instruction at session start, a short reminder on each prompt. Opt-in guard (SHIP_CYCLE_GUARD=on; silent otherwise): denies four mechanical rule breaks while a cycle runs.",
   "hooks": {
     "SessionStart": [
       {
@@ -24,6 +24,18 @@
           {
             "type": "command",
             "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/prompt-triage.cjs\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Task|Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.cjs\"",
             "timeout": 5
           }
         ]

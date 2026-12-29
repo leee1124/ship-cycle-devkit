@@ -228,7 +228,8 @@ is a dropped one, which §core 5 rules out as firmly as fixing it here.
 **Triage runs at `high` effort on every tier** (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Effort). It is judgment-dense
 work that wears no impressive artifact, so it is the first thing a right-sizing pass reaches for — and
 misjudging it is how a review either balloons the branch or loses a real defect. Record each finding's
-disposition (fixed-here / filed-as `#NN`) in the review artifact so G8 and sc-ship can both read it. An out-of-scope
+disposition (fixed-here / filed-as `#NN`, or for a Low not worth doing `declined: <reason>`, §convergence.md) in the
+review artifact so G8 and sc-ship can both read it. An out-of-scope
 **security** finding whose tracker others can read is `reported privately` instead (to the user, or the project's
 private channel): that is a disposition at G8 and G12 too.
 
@@ -317,8 +318,8 @@ of a cycle's review spend goes once the first pass has landed. Scope it to what 
   diff. The delta pass narrows scope; it never dials away a lens the Tier S path forbids dialing away.
 - **External/async reviews (§above):** a relaunched external review of a fix follows the same scope — give
   it the fix diff and the prior findings, not the whole branch — unless an escalation condition applies.
-- A delta pass counts against G8's loop cap like any re-review (one exception: the low-only pass,
-  `state.lowOnlyPass`, §convergence.md). Its findings get dispositions (§Triage)
+- A delta pass counts against G8's loop cap like any re-review (one exception: the fix-verify pass,
+  `state.fixVerify`, §convergence.md — Small leftovers). Its findings get dispositions (§Triage)
   exactly like the first pass's.
 
 ## Gate G8 (to advance to `sc-qa`)
@@ -332,7 +333,7 @@ The sibling guard check (§ship-cycle Stage 0.9) runs before G8 is judged, on th
   elapsed wait; a `superseded` one goes on neither, because it was replaced rather than skipped.
 - **Every removed or loosened guard is accounted for** (§Every review checks) — the check ran and its result is in
   the review artifact.
-- **Every finding carries a recorded disposition** — *fixed here*, *filed as `#NN`* or *reported privately* (§Triage). A findings
+- **Every finding carries a recorded disposition** — *fixed here*, *filed as `#NN`*, *reported privately* or, Low only, *declined* with a reason (§Triage). A findings
   list with no dispositions does not pass; sc-ship re-asserts this at G12, and an assertion that quantifies
   only over the findings *marked* filed would pass vacuously on an artifact that was never triaged.
 - **Every implementer concern handed to review has a disposition** — the `DONE_WITH_CONCERNS` items from

@@ -18,8 +18,8 @@ host; `scripts/validate.py` does **not** check this, so reviewers do.
 | heavy-job lock | `flock` / `mkdir` on `env.heavyLock` (see `heavy-work.md`) | same; use a workspace or `$TMPDIR` path if `/tmp` is sandboxed |
 | cycle state | `.claude/ship-cycle/<branch-slug>.json` | `.codex/ship-cycle/<branch-slug>.json` *(intent — see §Known gaps)* |
 | design-tool adapter (`visualCheck.designTool`) | an installed design skill hooked into UI stages (`visual-check.md`) | not wired: the plain fallbacks apply |
-| session-start reminder (#86) | `hooks/hooks.json` → `SessionStart` (`startup\|clear\|compact`) runs `hooks/session-start.cjs` | not wired by the plugin — see §Session-start hook |
-| prompt triage (#107, opt-in) | `hooks/hooks.json` → `UserPromptSubmit` runs `hooks/prompt-triage.cjs`, `SessionStart` runs it with `--session`; silent unless `SHIP_CYCLE_AUTOSTART=on` | not wired by the plugin — add a prompt hook running `node hooks/prompt-triage.cjs --host codex` |
+| session-start reminder (#86) | `hooks/hooks.json` → `SessionStart` (`startup\|clear\|compact`) runs `hooks/session-start.cjs` | `hooks/codex-hooks.json`, same script with `--host codex`; runs once the user trusts it |
+| prompt triage (#107, opt-in) | `hooks/hooks.json` → `UserPromptSubmit` runs `hooks/prompt-triage.cjs`, `SessionStart` runs it with `--session`; silent unless `SHIP_CYCLE_AUTOSTART=on` | `hooks/codex-hooks.json`, with `--host codex`; same opt-in |
 | host transcript (read by `sc-retro`) | search `~/.claude/projects/*/<session-id>.jsonl` (the cwd slug can change on a directory rename), subagents in `<session-id>/subagents/` | `~/.codex/sessions/<YYYY>/<MM>/<DD>/rollout-<time>-<id>.jsonl` (under `$CODEX_HOME` if set) |
 
 Everything in the skills that reads `${CLAUDE_PLUGIN_ROOT}/docs/…` means "this kit's own `docs/`
@@ -42,6 +42,9 @@ Two properties survive the translation or the kit is not running:
   and `state.effort`. Do not hard-code model identifiers in the overlay or the skills: `modelRouting.tierMap`
   maps tiers to whatever the host's current catalog calls them, which is why it is a per-project setting and
   not a constant in this repo.
+- **On Codex without a `tierMap`, propose the parent's own model and effort for every stage at G1**, and lower a stage
+  only with a reason. OpenAI's subagent guide says to "start with the same model and reasoning effort for its subagents"
+  on its top models (https://learn.chatgpt.com/docs/agent-configuration/subagents, read 2026-12-29).
 - **Two-pass agents without live messaging.** Where a rule runs one agent through two passes in sequence
   (the wave check's cold pass, then spec alignment — §`${CLAUDE_PLUGIN_ROOT}/docs/wave-check.md`; the G8
   cold lens's blind pass, then the review-focus compare — §`${CLAUDE_PLUGIN_ROOT}/docs/review-focus.md`)
@@ -109,13 +112,23 @@ the way out.
 **Registration.** `hooks/hooks.json` sits at the plugin root and the manifest does not name it; the validator refuses a
 `hooks` key in the manifest, so there is one registration path.
 
-**Codex — known gap.** The Codex manifest declares no hooks, so nothing runs there by default. The script
-has a Codex mode (`--host codex`: reads `.codex/ship-cycle/`, prints plain text), and a user who wires a
-`SessionStart` command hook in their Codex hooks config to
-`node <plugin dir>/hooks/session-start.cjs --host codex` gets the same lines, except the version line. That wiring, Codex's matcher
-values and whether its plain stdout becomes model context are **not verified** against a real Codex
-install; until they are, a Codex session after compaction relies on the orchestrator's own resume path
-(§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Resume and selection).
+**Codex (#206, tested on Codex CLI 0.179.0).** Its manifest names `hooks/codex-hooks.json`: the same session and prompt
+hooks with `--host codex`, so they read `.codex/ship-cycle/`. Without that entry Codex falls back to `hooks/hooks.json`
+and runs the scripts in Claude mode. Codex skips a plugin's hooks until the user has trusted them. It sends the same
+`cwd` and `source` fields on stdin, and the plain text reaches the model as a developer message.
+
+## Guard hook
+
+**What it does (#203).** With `SHIP_CYCLE_GUARD=on` (environment or a settings `env` block), `hooks/guard.cjs` denies a
+tool call that breaks one of four rules, and only while a non-terminal cycle exists in this checkout or a linked
+worktree: a commit on a protected or maintained branch; an agent spawned without `model` on the cycle's branch; a git
+command that moves the branch or tree while `gitFreeze` is active; `git stash` in a linked worktree. The denial names the
+rule and the way forward. Judgment rules (scope, triage, test-first) stay prose.
+
+It is a guardrail, not a boundary: it reads the command text, so a script, an alias or `bash -c` passes, and whatever it
+cannot read it lets through. It may also stop a call that was fine; then turn it off for that session or adjust
+`vcs.protectedBranches`. It is registered for every plugin user, so node starts on each Bash or agent call (10–30 ms)
+even when it is off. Claude Code only: Codex's tool-call hooks were not tested.
 
 ## Known gaps (0.3.0)
 
@@ -132,6 +145,7 @@ yet execute all of it:
   the table and the precedence rule above are **design intent, not yet implemented** — and that rule
   currently disagrees with Stage 0.3, which says an absent config falls back to built-in heuristics rather
   than to the other host's file. Stage 0.3 is what executes today.
+- **The three commands** are not offered on Codex: a 0.179.0 session listed the plugin's skills and no command.
 - Closing these means resolving the host directory once in PREFLIGHT and naming it `<host-dir>/ship-cycle/`
   everywhere else. That is the remainder of #47's deliverables (3) and (4).
 

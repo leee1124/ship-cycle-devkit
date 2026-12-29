@@ -294,7 +294,16 @@
       "type": "object",
       "description": "Optional. What happens at the loop cap (docs/convergence.md). The cap itself, 3 per gate, is not configurable.",
       "properties": {
-        "lowOnly": { "type": "string", "enum": ["ask", "fix-verify"], "default": "ask", "description": "Only Low findings left to fix at the cap. ask: the user decides. fix-verify: fix, have another agent check that fix diff, re-run G5-G7, continue; once per cycle, G8 only." }
+        "leftovers": {
+          "type": "object",
+          "description": "Default for small findings left at the cap; the user's answer at G1 wins. Critical and High always stop.",
+          "properties": {
+            "low": { "type": "string", "enum": ["continue", "ask"], "default": "ask" },
+            "medium": { "type": "string", "enum": ["fix-verify", "ask"], "default": "ask" }
+          },
+          "additionalProperties": false
+        },
+        "lowOnly": { "type": "string", "enum": ["ask", "fix-verify"], "default": "ask", "description": "Older form of leftovers.low (fix-verify = continue). Only Low findings left to fix at the cap. ask: the user decides. fix-verify: fix, have another agent check that fix diff, re-run G5-G7, continue; once per cycle, G8 only." }
       },
       "additionalProperties": false
     },

@@ -227,14 +227,11 @@ function main(argv) {
 
   let start = null;
   let version = null;
-  // Codex's stdin contract is unverified (docs/runtime-adapters.md), so it is not read there.
-  if (host === "claude") {
-    let input = null;
-    try { input = stdinInput(); } catch (_) { input = null; }
-    try { start = usableCwd(input); } catch (_) { start = null; }
-    if (input && input.source === "compact") {
-      try { version = versionLine(); } catch (_) { version = null; }
-    }
+  let input = null; // Codex 0.179 sends the same `cwd` and `source` fields (#206)
+  try { input = stdinInput(); } catch (_) { input = null; }
+  try { start = usableCwd(input); } catch (_) { start = null; }
+  if (input && input.source === "compact") {
+    try { version = versionLine(); } catch (_) { version = null; }
   }
   let cycle = null;
   try { cycle = cycleText(host, start || process.cwd()); } catch (_) { cycle = null; } // e.g. malformed JSON

@@ -1026,8 +1026,9 @@ FIELD_FEEDBACK_2 = {
         "When a class appears for the **second** time", "List every site that uses the pattern",
         "Write one failing test for the class", "| `introduced` |", "- **reduce scope** —",
         "After **two consecutive rounds with new findings on the same feature**",
-        "With no answer the default stays `stop`", "**Once per cycle:**", "grants exactly one further round", "agent other than the fixer",
-        "Medium or higher at the cap always stops"),
+        "With no answer the default stays `stop`", "**Once per cycle for each of G3 and G8:**", "grants exactly one further round", "agent other than the fixer",
+        "Critical and High always stop", "Never for a floor item", "**Ask once, at G1 (#197):**",
+        "The critic model rules each one on the changed lines"),
     "skills/sc-brainstorm/SKILL.md": (
         "**\"This currently blocks X. Is that an intended rule?\"**", "**No answer → treat the rule as intended.**", "**change the rule** knowingly",
         "It runs on every size tier, Tier S included",
@@ -2129,6 +2130,35 @@ def _expand_gates(cell: str) -> list[str]:
     return out
 
 
+CODEX_HOOKS = Path("hooks/codex-hooks.json")
+GUARD_HOOK = Path("hooks/guard.cjs")
+
+
+def check_codex_hooks(root: Path, hooks: dict | None, f: Findings) -> None:
+    """#206: without a `hooks` entry Codex falls back to hooks/hooks.json, which runs the scripts in Claude mode. So its
+    manifest names a file of its own: the same commands with `--host codex`, without the Claude-only guard (#203)."""
+    codex = load_json(root, CODEX_MANIFEST, f)
+    if isinstance(codex, dict) and codex.get("hooks") != f"./{CODEX_HOOKS.as_posix()}":
+        f.error(shown(CODEX_MANIFEST), f"'hooks' must name ./{CODEX_HOOKS.as_posix()}, or Codex runs hooks.json in Claude mode")
+    own = load_json(root, CODEX_HOOKS, f)
+    if not isinstance(own, dict) or not isinstance(hooks, dict) or not isinstance(hooks.get("hooks"), dict):
+        return
+    expected = json.loads(json.dumps({k: v for k, v in hooks["hooks"].items() if k != "PreToolUse"}))
+    for entries in expected.values():
+        for entry in entries if isinstance(entries, list) else []:
+            for hook in entry.get("hooks", []) if isinstance(entry, dict) else []:
+                if isinstance(hook, dict):
+                    hook["command"] = f"{hook.get('command')} --host codex"
+    if own.get("hooks") != expected:
+        f.error(shown(CODEX_HOOKS), "is not hooks.json's session and prompt hooks with --host codex")
+    guards = [h for e in hooks["hooks"].get("PreToolUse") or [] if isinstance(e, dict) for h in e.get("hooks") or []]
+    if [HOOK_COMMAND_RE.findall(str(h.get("command", ""))) for h in guards] != [[GUARD_HOOK.as_posix()]]:
+        f.error(shown(HOOKS_JSON), f"PreToolUse must run {GUARD_HOOK.as_posix()} and nothing else")
+    guard = read(root / GUARD_HOOK) if (root / GUARD_HOOK).is_file() else ""
+    if "if (ON_VALUES.has(String(process.env.SHIP_CYCLE_GUARD" not in guard or "child_process" in guard:
+        f.error(shown(GUARD_HOOK), "is missing, not opt-in on SHIP_CYCLE_GUARD, or starts a process")
+
+
 def check_session_hook(root: Path, f: Findings) -> None:
     """#86: the SessionStart hook is wired, points at a script that exists, and agrees with the pipeline.
 
@@ -2164,6 +2194,7 @@ def check_session_hook(root: Path, f: Findings) -> None:
                 timeout = hook.get("timeout")
                 if not isinstance(timeout, (int, float)) or not 0 < timeout <= 10:
                     f.error(shown(HOOKS_JSON), "hook needs a timeout of at most 10 seconds")
+    check_codex_hooks(root, hooks, f)
     claude = load_json(root, CLAUDE_MANIFEST, f)
     if isinstance(claude, dict) and "hooks" in claude:
         f.error(shown(CLAUDE_MANIFEST), "declares 'hooks'; hooks/hooks.json at the plugin root is the kit's "

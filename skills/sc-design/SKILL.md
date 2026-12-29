@@ -107,7 +107,9 @@ A separate agent attacks the design (the **union** of all architect docs when th
   stack/axis PREFLIGHT didn't classify — a mobile-only design that turns out to need a backend endpoint —
   that is a **re-classification event, not an in-stage patch**: tell the orchestrator to re-run change-nature
   + model routing (Stage 0.4) and add the missing implementer axis, then finish the design for the true scope.
-- Return a list of objections. Iterate design ↔ review until the list is **empty**.
+- Return a list of objections, each with a severity (Critical, High, Medium, Low). Iterate design ↔ review until the
+  list is **empty**. Only Medium and Low left → one fix-verify pass instead of another round
+  (`${CLAUDE_PLUGIN_ROOT}/docs/convergence.md` — Small leftovers).
 
 ### Repeated critic rounds — the delta mode
 A late owner answer different from its default reopens sc-design in delta mode for that decision only.
