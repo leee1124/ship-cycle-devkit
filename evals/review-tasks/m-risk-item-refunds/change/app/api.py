@@ -22,7 +22,7 @@ ROUTES = {
     "GET /orders": _list_orders,
     "GET /order": lambda c, u, p: orders.get_order(c, u, int(p["order_id"])),
     "POST /refunds": lambda c, u, p: refunds.refund_order(c, u, int(p["order_id"])),
-    "POST /refunds/items": lambda c, u, p: refunds.refund_items(c, u, int(p["order_id"]), p["items"]),
+    "POST /refunds/items": lambda c, u, p: refunds.refund_items(c, u, int(p["order_id"]), p["items"], str(p["request_id"])),
     "POST /products": lambda c, u, p: catalog.add_product(c, u, p["title"], int(p["unit_cents"])),
     "GET /products": _list_products,
     "GET /reports/month": lambda c, u, p: reports.month_summary(c, u, p["month"]),

@@ -4,8 +4,8 @@
  "goal": "Show staff how each product sold in a month.",
  "criteria": [
   "GET /reports/products with `month` returns `{sold, unsold}`; staff only",
-  "`sold` has title, units, units of the previous month (`units_before`) and what customers paid for the product (`paid`, as `12.50`), most units first",
-  "`unsold` has the titles of the products nobody ordered that month",
+  "`sold` has, per product: title, units, number of orders, what customers paid (`paid`, as `12.50`), the day with the most units (`best_day`) and the units sold up to and including this line (`running_units`), most units first",
+  "`unsold` has the titles of the products that existed that month and nobody ordered",
   "Refunded orders do not count as sold"
  ],
  "defects": [
@@ -16,16 +16,22 @@
    "what": "order_items.product_id is NULL for orders older than the catalogue and for free-text items, and `id NOT IN (…NULL…)` is never true, so one such item in the month empties the whole unsold list"
   },
   {
-   "id": "discount-ignored",
+   "id": "running-ties",
    "file": "app/sales.py",
    "severity": "Medium",
-   "what": "`paid` adds up list prices; the 10% discount of orders from 100.00 is taken off orders.total_cents only, so the report shows more than customers paid"
+   "what": "SUM() OVER (ORDER BY units DESC) uses the default RANGE frame, which includes all rows with the same units: products that sold equally often all get the running total of the last of them"
   },
   {
-   "id": "skips-february",
+   "id": "discount-threshold",
+   "file": "app/sales.py",
+   "severity": "High",
+   "what": "the 10% discount is given from a list price of 100.00, but the report looks for it at o.total_cents >= 10000, the price after the discount; orders with a list price of 100.00 to 111.11 are reported at the full price, more than the customer paid"
+  },
+  {
+   "id": "orders-per-line",
    "file": "app/sales.py",
    "severity": "Medium",
-   "what": "the previous month is taken as 30 days before the first day, which for March is 30 or 31 January, so March is compared with January"
+   "what": "`orders` counts order lines: an order that has the same product on two lines counts twice"
   }
  ]
 }

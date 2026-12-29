@@ -168,11 +168,22 @@ replaced or hardened all but the seedless task. This rule was written before any
 |---|---|
 | `m-low-product-sales` | security |
 | `m-risk-item-refunds` | quality |
-| `m-risk-share-link` | performance |
+| `m-risk-project-notes` (round 1: `m-risk-share-link`) | performance |
 | `s-low-new-products` | algorithm |
 | `s-low-refund-lines` | cold |
 | `s-risk-email-case` | security |
 | `s-risk-remove-member` | quality |
+
+**Calibration record** (`claude-opus-5-6`, one run per side and task):
+
+| Round | Tasks | Runs | A side | C side | False | At the ceiling | USD | Decision |
+|---|---|---|---|---|---|---|---|---|
+| 1 | all seven | 14 | 14/14 | 13/14 | 0 | 6 of 7 | 2.87 | not accepted |
+
+Planned for round 2, before it ran: the calibration budget (5 USD) does not cover six tasks again. The three M tasks are
+hardened, because a larger change has room for more seeds, and calibrated again; the four S tasks stay as they are, three of
+them at the ceiling. The totals per side for step 3 are then round 2 for the M tasks and round 1 for the S tasks.
+`m-risk-share-link` (2 seeds, both always found) is replaced by `m-risk-project-notes`.
 
 Known limits: most seeds are correctness or access defects and only one is about performance, so the set says little about
 that lens; the criteria of two tasks come close to naming a seed, which the cold lens does not see.

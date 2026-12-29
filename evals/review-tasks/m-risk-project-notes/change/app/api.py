@@ -1,7 +1,7 @@
 """Requests to services. `handle` returns (status, body) and never lets an internal message out."""
 import logging
 
-from app import catalog, orders, paging, refunds, reports, shares, teams, users
+from app import catalog, notes, orders, paging, refunds, reports, teams, users
 from app.errors import Forbidden, Invalid, NotFound
 
 log = logging.getLogger(__name__)
@@ -29,12 +29,12 @@ ROUTES = {
     "POST /invites": lambda c, u, p: teams.create_invite(c, u, int(p["team_id"]), p["email"]),
     "GET /invites": lambda c, u, p: teams.list_invites(c, u, int(p["team_id"])),
     "POST /invites/accept": lambda c, u, p: teams.accept_invite(c, u, str(p["token"])),
-    "POST /shares": lambda c, u, p: shares.create_share(c, u, int(p["project_id"]), int(p.get("days", 7))),
+    "POST /project/notes": lambda c, u, p: notes.save_notes(c, u, int(p["project_id"]), p["notes"], p["version"]),
+    "GET /project/history": lambda c, u, p: {"items": notes.history(c, u, int(p["project_id"]))},
     "GET /project": lambda c, u, p: teams.get_project(c, u, int(p["project_id"])),
 }
 PUBLIC = {
     "POST /register": lambda c, p: {"id": users.register(c, p["email"], p["name"], p["password"])},
-    "GET /shared": lambda c, p: shares.view_share(c, str(p["token"])),
     "POST /sign-in": lambda c, p: {"user_id": users.sign_in(c, p["email"], p["password"])},
 }
 
