@@ -2,7 +2,7 @@
 
 ## 0.3.52 — Long coordinating sessions (#198 #199 #200 #208)
 
-- **Mixed kit versions (#198).** After a compaction the session hook names the installed version and says to reload a
+- **Mixed kit versions (#198).** After a compaction the session hook names the version it runs from and says to reload a
   skill body from another one. `sc-coordinate` compares versions before each spawn, and hands off to a new session when
   `ship-cycle` is already in its context.
 - **Hand-backs (#199).** Each is written to a file first. When the host refuses a second report after a resume, it goes

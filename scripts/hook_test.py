@@ -214,6 +214,12 @@ def cases():
 
     yield "compact without a cycle names the installed version", after("compact", False), expect_version_only
     yield "compact with a cycle adds the installed version", after("compact", True), expect_active_and_version
+
+    def malformed(tmp):
+        r = _with(make_repo(tmp / "repo"), "feat-x", "{not json")
+        return r, [], None, json.dumps({"source": "compact", "cwd": str(r)}).encode()
+
+    yield "compact with malformed state names the installed version", malformed, expect_version_only
     yield "startup without a cycle stays silent", after("startup", False), None
     yield "compact honours the opt-out", after("compact", False, env={"SHIP_CYCLE_HOOK": "off"}), None
     yield "startup with a cycle names no version", after("startup", True), expect_active_only
@@ -308,7 +314,7 @@ def _expect_unnamed(branch: str):
 
 def version_line() -> str:
     version = json.loads((REPO / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))["version"]
-    return (f"ship-cycle-devkit {version} is installed. If a ship-cycle skill in this context has a base directory "
+    return (f"ship-cycle-devkit {version} is the version this hook runs from. If a ship-cycle skill in this context has a base directory "
             "of another version, or its docs/ files are missing, reload that skill before following it.")
 
 
@@ -323,7 +329,7 @@ def expect_active_and_version(text: str) -> None:
 
 def expect_active_only(text: str) -> None:
     expect_active(text)
-    _assert("is installed" not in text, text)
+    _assert("this hook runs from" not in text, text)
 
 
 def expect_active(text: str) -> None:

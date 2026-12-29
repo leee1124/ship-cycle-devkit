@@ -467,7 +467,7 @@ Decisions bind later PRs: each later G1 lists them.
 Contradicting a decision needs the user's words and a new `E<n>` whose text supersedes it.
 Plan edits (split, add, drop) need user confirmation, an active cycle `route` row and a new `decisions` entry.
 Retarget only to a later plan item whose status is `planned` or `active`; never `dropped` or `merged`.
-Before dropping a plan item, resolve every carry targeting it: fix, retarget to an eligible item, or file.
+Before dropping a plan item, resolve every carry targeting it: fix, retarget to an eligible item, file, or mark `obsolete`.
 The final plan item is the last item not `dropped`.
 **Reverting a merged item (#208)** is a new plan item with its own cycle and PR, backed by a `decisions` entry
 in the user's words. The original keeps `merged`; at the revert's G13 it gets `"revertedBy": "P<n>"`.

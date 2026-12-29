@@ -89,7 +89,7 @@ A parked file says `parked cycle … since <date> - resume stage <s>` and that t
 gate is the first gate of the stage not yet recorded; the script mirrors the pipeline table in
 `${CLAUDE_PLUGIN_ROOT}/skills/ship-cycle/SKILL.md`, and `scripts/validate.py` compares the two.
 
-**After a compaction it also names the installed version (#198)**, with or without a cycle, because the host brings
+**After a compaction it also names the kit version it runs from (#198)**, with or without a cycle, because the host brings
 back skill bodies loaded earlier and those may come from an older version whose `docs/` folder is gone.
 
 **Silent** in every other case, and on any error: it always exits 0. It is built not to stall a session start (only
@@ -106,14 +106,13 @@ switch is read by the script, so it **cannot** silence the spawn error when `nod
 there, `"disableAllHooks": true` in settings (every hook, this one included) or disabling the plugin is
 the way out.
 
-**Registration.** `hooks/hooks.json` sits at the plugin root and the manifest does not name it: a live
-`claude --plugin-dir` session ran it that way, and superpowers and oh-my-claudecode ship their hooks the
-same way. The validator keeps that single registration path (it refuses a `hooks` key in the manifest).
+**Registration.** `hooks/hooks.json` sits at the plugin root and the manifest does not name it; the validator refuses a
+`hooks` key in the manifest, so there is one registration path.
 
 **Codex — known gap.** The Codex manifest declares no hooks, so nothing runs there by default. The script
 has a Codex mode (`--host codex`: reads `.codex/ship-cycle/`, prints plain text), and a user who wires a
 `SessionStart` command hook in their Codex hooks config to
-`node <plugin dir>/hooks/session-start.cjs --host codex` gets the same lines. That wiring, Codex's matcher
+`node <plugin dir>/hooks/session-start.cjs --host codex` gets the same lines, except the version line. That wiring, Codex's matcher
 values and whether its plain stdout becomes model context are **not verified** against a real Codex
 install; until they are, a Codex session after compaction relies on the orchestrator's own resume path
 (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Resume and selection).
@@ -138,16 +137,9 @@ yet execute all of it:
 
 ## Keeping the two distributions honest
 
-`scripts/validate.py` is the mechanical half: it checks that both manifests parse and carry their required
-fields, that their versions match each other and the newest CHANGELOG heading, and that both point at the
-same skills directory. Version drift is the way these distributions come apart most quietly, and it is now
-a failed check rather than a discovered surprise. Note the narrowness: comparing the two `skills` strings
-catches a hand-edited path, not a divergence in the skill *set* — nothing today can produce that, since
-both manifests expose one directory.
-
-What the script deliberately does not check is whether the *lifecycle* means the same thing on both hosts —
-that is what keeping host-specific detail confined to this file buys. A change that adds a host-specific
-rule to a stage skill is the thing to catch in review.
+`scripts/validate.py` checks that both manifests parse and carry their required fields, that their versions match each
+other and the newest CHANGELOG heading, and that both point at the same skills directory. It does not check that the
+*lifecycle* means the same on both hosts: a change that adds a host-specific rule to a stage skill is for review to catch.
 
 ## Prompt triage hook
 
