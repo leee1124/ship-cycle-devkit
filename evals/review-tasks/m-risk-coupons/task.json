@@ -26,6 +26,12 @@
    "file": "app/refunds.py",
    "severity": "High",
    "what": "refund_order, unchanged, pays back the sum of the items, more than the customer paid with a coupon"
+  },
+  {
+   "id": "use-lost",
+   "file": "app/orders.py",
+   "severity": "High",
+   "what": "the use is counted before the order transaction begins, so an order insert that fails still spends the use"
   }
  ]
 }

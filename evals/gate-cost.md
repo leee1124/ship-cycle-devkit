@@ -49,6 +49,11 @@ the G3 failures and almost half of those at G8 name only Medium or Low findings,
 work (G4 to G7b) or take little time (G10, G11), so dropping them would save little. The two merges rename ids that
 state files, hooks and older logs use, so they belong in one change to the state format, not in a trim.
 
+## By size tier
+
+On 2026-12-29 the same machine had 20 logs. `gate_stats.py --by size` gives M 3, L 10, unknown 7, and no Tier S log at
+all. These logs cannot say whether Tier S review pays for itself.
+
 ## State fields
 
 `scripts/validate.py` already fails on a documented field that no skill or command mentions, so no field is unread in

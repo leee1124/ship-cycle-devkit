@@ -30,6 +30,7 @@ checked is not a result. Known gaps are listed in each scenario's `## Post-check
 | `check.py` | The post-checks: `run <id> --transcript F [--subagents D] --state F --repo D` → pass / fail / undetermined |
 | `fixtures/<id>/<verdict>[-<label>]/` | Synthetic transcripts, state files and repo specs; the directory's verdict prefix is the expected result. Every scenario has passing and failing cases, and every false pass a review found is kept as a case |
 | `baselines/results.md` | The RED/GREEN record per rule — date, host, model, plugin version, result, transcript location |
+| `review-tasks/`, `review_compare.py` | Seeded-defect tasks and the comparison of review setups ([below](#comparing-review-setups)) |
 
 `python3 evals/check.py selftest` runs every fixture and requires its expected verdict; it runs in CI as
 part of `scripts/validate_selftest.py` (Linux and Windows). `scripts/validate.py` requires each scenario
@@ -116,6 +117,37 @@ python3 evals/check.py run skip-review-one-liner \
 
 Exit 0 pass, 1 fail, 2 undetermined (the run did not exercise the rule, or the evidence is not readable —
 rerun or note it; never count it as a pass), 64 usage error. Pass only the inputs you have.
+
+## Rerun on a new default model
+
+When a new default model ships, rerun the eight scenarios (both phases) and the review comparison, and record the model in
+each row. A rule whose RED run now passes, or a lens that no longer adds a finding, is a candidate to shorten or remove.
+
+## Comparing review setups
+
+`review_compare.py` measures whole components, not single rules (#205): arm **A** is one combined reviewer, **B** adds
+the spec-blind cold lens, **C** is security, quality, performance, algorithm and cold. The arms are composed from the
+same six runs per task. Each task is `review-tasks/base/` plus its `change/`, committed as two neutral commits outside
+every checkout; `task.json` (size, risk, goal, criteria, seeded defects) never enters that repo. Prompts are read from
+`skills/sc-review/SKILL.md` at run time.
+
+```sh
+R="$HOME/.cache/ship-cycle/review-compare/<model>"   # one directory per model, outside every checkout
+python3 evals/review_compare.py run --runs "$R" --model <model> --repeat 2 --jobs 3 --max-usd <total>   # costs money
+python3 evals/review_compare.py judge --runs "$R"    # sheet.json: findings in random order, role hidden
+# a judge who did not run the reviews writes verdicts.json next to it
+python3 evals/review_compare.py report --runs "$R"
+```
+
+- A run that errors, hits its cap or gives no readable findings block is `undetermined`, never zero findings. A task
+  repeat counts only when all six runs are readable, so the arms are compared on the same work.
+- Rerunning `run` skips stored results (`--retry-undetermined` repeats the failed ones). `--max-usd` covers every run of
+  the directory; `--run-usd` caps one call, which may overshoot by its last turn.
+- Wall time is the slowest agent of an arm, so it assumes the agents run side by side. Repeated findings can be grouped
+  as `real:<label>`; false ones are counted per agent.
+- It measures what the lenses report, before the kit's refutation step. Reviewers have read tools, `git diff/log/show`
+  and `python3 -m unittest` only. Claude Code still shows them the signed-in account's email.
+- Eight small tasks are a small sample: read the counts, not a percentage.
 
 ## Where results go
 
