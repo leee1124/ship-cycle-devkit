@@ -207,18 +207,22 @@ def summarise(texts: dict[str, str]) -> Summary:
     return s
 
 
+def risk_said(value: str | None) -> str:
+    """One RISK_RE match: "no risk" and "low risk" carry no value."""
+    value = " ".join((value or "none").lower().rstrip(".:").split())
+    # the whole value first: "n/a" holds a slash of its own, "low/none" is two words
+    return "none" if value in NO_RISK or all(w in NO_RISK for w in value.split("/")) else "named"
+
+
 def read_trait(row: str, by: str) -> str | None:
     """What one row says about the size or the risk, or None."""
     row = MARKUP_RE.sub(" ", row)
     if by == "size":
         found = SIZE_RE.search(row)
         return found.group(1)[-1].upper() if found else None
-    found = RISK_RE.search(row)
-    if not found:
-        return None
-    value = " ".join((found.group(1) or "none").lower().rstrip(".:").split())
-    # the whole value first: "n/a" holds a slash of its own, "low/none" is two words
-    return "none" if value in NO_RISK or all(w in NO_RISK for w in value.split("/")) else "named"
+    said = [risk_said(found.group(1)) for found in RISK_RE.finditer(row)]
+    # a risk named anywhere in the row beats an earlier "low risk"
+    return ("named" if "named" in said else "none") if said else None
 
 
 def trait(text: str, by: str) -> str:

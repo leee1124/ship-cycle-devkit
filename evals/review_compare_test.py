@@ -221,6 +221,39 @@ class RunTest(Base):
                 rc.one_version([stored, dict(stored, role="security", prompt_hash="p", **{field: "other"})])
         self.assertEqual(rc.one_version([stored, dict(stored, role="security", prompt_hash="p")]), "m")
 
+    def test_a_paid_result_is_stored_even_when_the_ledger_fails(self):
+        write = rc.Budget._write
+
+        def full_disk(budget, key, name, usd, state):
+            if state == "settled":
+                raise OSError("full")
+            write(budget, key, name, usd, state)
+
+        with mock.patch.object(rc.Budget, "_write", full_disk), self.assertRaises(OSError):
+            self.run_tool("--roles", "cold")
+        self.assertEqual(self.record("cold")["state"], "ok")
+
+    def test_another_prompt_for_the_same_role_is_refused_before_paying(self):
+        self.run_tool("--roles", "cold")
+        path = self.runs / f"{rc.run_name(TASK, 'cold', 1)}.json"
+        path.write_text(json.dumps(dict(self.record("cold"), prompt_hash="other")), encoding="utf-8")
+        ledger = (self.runs / "spend.jsonl").read_text(encoding="utf-8")
+        self.assertEqual(self.run_tool("--roles", "cold", "--repeat", "2")[0], 2)
+        self.assertEqual((self.runs / "spend.jsonl").read_text(encoding="utf-8"), ledger)
+
+    def test_report_refuses_records_without_a_kit_hash(self):
+        record = {"task": TASK, "role": "cold", "repeat": 1, "model": "m", "state": "ok"}
+        with self.assertRaisesRegex(rc.Problem, "kit_hash"):
+            rc.one_version([record])
+
+    def test_a_stopped_run_does_not_blame_the_budget(self):
+        budget = rc.Budget(self.tmp / "l.jsonl", 9, 1)
+        budget.stop()
+        line, started = rc.run_one((TASK, "cold", 1), None, budget, {})
+        self.assertFalse(started)
+        self.assertIn("stopped", line)
+        self.assertNotIn("max-usd", line)
+
     def test_spend_stops_at_the_limit_with_a_failing_exit(self):
         code, output = self.run_tool("--run-usd", "0.5", max_usd="1.1")
         self.assertEqual(code, 3)

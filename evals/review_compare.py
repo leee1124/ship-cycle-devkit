@@ -372,18 +372,18 @@ def call_one(unit: tuple, args, budget: Budget, inputs: dict) -> tuple:
     name = run_name(*unit)
     held = budget.reserve(name)
     if held is None:
-        return f"{name}: not started, --max-usd reached", False
+        return f"{name}: not started, {'stopped' if budget.stopped else '--max-usd reached'}", False
     prompt, prompt_hash, hashed_task, kit = inputs[task, role]
     record = {"task": task, "role": role, "repeat": repeat, "model": args.model, "cap_usd": held.cap,
               "prompt_hash": prompt_hash, "task_hash": hashed_task, "kit_hash": kit}
     try:
         record.update(execute(args.claude, prompt, args.model, held.cap, task, args.tasks_dir, args.timeout))
+        write_json(args.runs / f"{name}.json", record)  # before the ledger: a failed settle keeps the paid result
     except BaseException:
         budget.stop()  # before settling frees the slot for a waiting call
         raise
     finally:
         budget.settle(held, name, record.get("cost_usd"))
-    write_json(args.runs / f"{name}.json", record)
     cost = record.get("cost_usd")
     shown = "cost unknown" if cost is None else f"${cost:.2f}"
     return f"{name}: {record['state']} {record.get('reason', '')} {shown}", True
@@ -413,7 +413,9 @@ def refuse_mixing(records: list, model: str, inputs: dict) -> None:
     kits = {kit for _, _, _, kit in inputs.values()}
     versions = {task: hashed for (task, _), (_, _, hashed, _) in inputs.items()}
     for r in records:
+        planned = inputs.get((r["task"], r["role"]))
         if (r.get("model") != model or r.get("kit_hash") not in kits
+                or (planned and r.get("prompt_hash") != planned[1])
                 or r.get("task_hash") != versions.get(r["task"], r.get("task_hash"))):
             raise Problem(f"{run_name(r['task'], r['role'], r['repeat'])} was stored with another model, prompt or "
                           "task version; use a new --runs directory")
@@ -586,6 +588,9 @@ def row(arm: str, t: dict) -> str:
 
 def one_version(records: list) -> str:
     """The model of the runs; refuses results of several models, prompts or task versions."""
+    if not all(r.get("kit_hash") for r in records):
+        raise Problem("some runs have no kit_hash: an earlier version of this tool stored them; report them with "
+                      "that version, or run again into a new --runs directory")
     models = sorted({str(r.get("model")) for r in records})
     versions: dict = {}
     for r in records:

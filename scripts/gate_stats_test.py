@@ -91,6 +91,9 @@ def main() -> int:
         "risk: n/a": ("unknown", "none"), "risk=N/A.": ("unknown", "none"), "risk review: none": ("unknown", "none"),
         "risks: not flagged": ("unknown", "none"), "size S, low risk change": ("S", "none"),
         "low-risk change": ("unknown", "none"),
+        "low risk; risk=migration": ("unknown", "named"), "low risk refactor, risk: auth": ("unknown", "named"),
+        "no schema change, low risk; risk flags: auth": ("unknown", "named"),
+        "low-risk path only \\| risk=security": ("unknown", "named"), "low risk; risk: none": ("unknown", "none"),
     }.items():
         log = HEAD + f"| 2026-01-01T09:00:00Z | PREFLIGHT | — | enter | {evidence} |\n"
         held.append(check(f"size and risk of {evidence!r}", (g.trait(log, "size"), g.trait(log, "risk")), want))
