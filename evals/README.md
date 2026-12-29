@@ -190,6 +190,14 @@ Planned after round 2, before it ran: the rest of the calibration budget pays fo
 same roles per task, M tasks first, until the money is used. It shows whether the set has room on a smaller model. It is
 not an acceptance run and changes no task.
 
+| Probe | Tasks | Runs | A side | C side | False | At the ceiling | USD |
+|---|---|---|---|---|---|---|---|
+| `claude-haiku-5-5` | all seven | 14 | 14/17 | 14/17 | 6 | 2 of 7 | 0.10 |
+
+**State: frozen, not accepted for `claude-opus-5-6`.** It finds nearly every seed from either side, so by step 7 a full run
+on it can compare cost and false findings, but hardly defects found. On `claude-haiku-5-5` the set has room on both sides.
+Separate AI judges gave these verdicts from the role-blind sheets; no person has checked them.
+
 Known limits: most seeds are correctness or access defects and only one is about performance, so the set says little about
 that lens; the criteria of two tasks come close to naming a seed, which the cold lens does not see.
 
