@@ -6,6 +6,7 @@
 # exit: the job's own code | 96 ran past HEAVY_MAX and was ended: counts as not run | 97 low headroom, not run
 #       | 98 lock error, unset lock or bad setting, not run | 99 wait timed out, not run
 say() { echo "heavy: $*" >&2; }
+[ $# -gt 0 ] || { say "no command given"; exit 98; }
 [ -n "${LOCK:-}" ] || { say "heavyLock unset"; exit 98; }
 [ -n "${SC_HEAVY_HELD:-}" ] && exec "$@"              # nested: outermost launcher holds the slot
 n=${N:-1}; max=${HEAVY_MAX:-5400}; grace=${HEAVY_GRACE:-30}; wait_s=${HEAVY_WAIT:-540}
@@ -19,7 +20,7 @@ drop_fd='fd=$1; shift; eval "exec $fd>&-"; exec "$@"'
 
 run_job() {                                           # $1 = slot, rest = command
   local slot=$1 rc began job sig=; shift
-  if ! command -v timeout >/dev/null; then            # macOS without coreutils
+  if ! command -v timeout >/dev/null; then            # macOS without coreutils: no limit, and stop the job itself
     [ "$max" -gt 0 ] && say "no timeout command: running without a time limit"
     SC_HEAVY_HELD="$slot" bash -c "$drop_fd" heavy-job "$fd" "$@"; return $?
   fi

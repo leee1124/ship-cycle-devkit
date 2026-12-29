@@ -11,7 +11,7 @@
 //   node code-host.cjs issue-create --state F --repo o/r --title T --body-file P
 //   node code-host.cjs issue-list   --state F --repo o/r
 //
-// `--repo` must be a github.com remote of the current checkout.
+// `--repo` must be a github.com remote of the current checkout, or listed in state.env.host.repos with the user's consent.
 // Prints JSON. Exit: 0 done | 1 the host refused, or the merge is not confirmed | 2 refused here, nothing was sent
 //                    | 4 outcome unknown: a write was sent and no clear answer came back. Read before you retry.
 "use strict";
@@ -60,6 +60,7 @@ function requireConsent(stateFile) {
   try { state = JSON.parse(fs.readFileSync(stateFile, "utf8")); } catch (e) { refuse(`cannot read the state: ${e.message}`); }
   const adapter = state && state.env && state.env.host && state.env.host.adapter;
   if (adapter !== "rest") refuse(`state.env.host.adapter is ${adapter}, not rest: the user has not agreed to this at G1`);
+  return state.env.host;
 }
 
 function apiBase() {
@@ -69,13 +70,15 @@ function apiBase() {
   return override;
 }
 
-const REMOTE_RE = /\s(?:https:\/\/(?:[^@\s/]+@)?github\.com\/|(?:ssh:\/\/)?git@github\.com[:/])([^\s/]+\/[^\s/]+?)(?:\.git)?\/?\s/g;
+const REMOTE_RE = /\s(?:https:\/\/(?:[^@\s/]+@)?github\.com\/|(?:ssh:\/\/)?git@(?:ssh\.)?github\.com(?::443)?[:/])([^\s/]+\/[^\s/]+?)(?:\.git)?\/?\s/g;
 
 // A typo or a GitHub Enterprise checkout must not write to a repository of the same name on github.com.
-function requireRemote(repo) {
+// `env.host.repos` lists repositories the user agreed to beyond the remotes (an SSH alias, the kit's own tracker).
+function requireRemote(repo, agreed) {
+  if (Array.isArray(agreed) && agreed.some((r) => String(r).toLowerCase() === repo.toLowerCase())) return;
   const git = spawnSync("git", ["remote", "-v"], { encoding: "utf8", timeout: 15000 });
   const remotes = [...(git.stdout || "").matchAll(REMOTE_RE)].map((m) => m[1].toLowerCase());
-  if (!remotes.includes(repo.toLowerCase())) refuse(`${repo} is not a github.com remote of this checkout`);
+  if (!remotes.includes(repo.toLowerCase())) refuse(`${repo} is not a github.com remote of this checkout, nor in state.env.host.repos`);
 }
 
 function readToken() {
@@ -93,8 +96,9 @@ function client(base, token, repo) {
       method, redirect: "error", signal: AbortSignal.timeout(30000), body: body && JSON.stringify(body),
       headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "User-Agent": "ship-cycle-devkit" },
     }).catch((e) => { throw write ? unknown((e.cause && e.cause.code) || e.message) : e; });
-    const data = await response.json().catch(() => ({}));
-    if (response.ok) return data;
+    const data = await response.json().catch(() => null) || {};
+    if (response.ok && (Array.isArray(data) || Object.keys(data).length)) return data;
+    if (response.ok) throw write ? unknown("accepted, but the answer could not be read") : new Error(`${route}: unreadable answer`);
     if (write && response.status >= 500) throw unknown(response.status);
     const details = (data.errors || []).map((e) => e.message).filter(Boolean).join("; ");
     throw new Error(`${method} ${route}: ${response.status} ${data.message || ""}${details ? ` (${details})` : ""}`);
@@ -138,10 +142,11 @@ async function listIssues(api) {
 
 async function main(argv) {
   const { command, options } = parse(argv);
-  requireConsent(options.state);
+  const host = requireConsent(options.state);
   const body = options["body-file"] && fs.readFileSync(options["body-file"], "utf8");
+  if (body !== undefined && !body.trim()) refuse("the body file is empty");
   const base = apiBase();
-  requireRemote(options.repo);
+  requireRemote(options.repo, host.repos);
   const api = client(base, readToken(), options.repo);
   const { title, head, number } = options;
   switch (command) {

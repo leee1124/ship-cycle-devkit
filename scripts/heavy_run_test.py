@@ -122,6 +122,10 @@ def test_info_is_removed_and_nesting_runs(lock):
     assert not Path(f"{lock}.1.info").exists()
 
 
+def test_no_command_is_not_a_pass(lock):
+    assert run(lock).returncode == 98
+
+
 def test_limit_off(lock):
     assert run(lock, "bash", "-c", "sleep 1.2; exit 4", HEAVY_MAX="0").returncode == 4
 
