@@ -21,6 +21,8 @@ jobs:
         run: python3 scripts/gate_stats_test.py
       - name: Test the state writer
         run: python3 scripts/cycle_state_test.py
+      - name: Test the guard hook
+        run: python3 scripts/guard_hook_test.py
       - name: Test the heavy-work wrapper
         run: python3 scripts/heavy_run_test.py
       - name: Test the REST code-host adapter
@@ -41,6 +43,8 @@ jobs:
         run: python scripts/gate_stats_test.py
       - name: Test the state writer
         run: python scripts/cycle_state_test.py
+      - name: Test the guard hook
+        run: python scripts/guard_hook_test.py
       - name: Test the heavy-work wrapper
         run: python scripts/heavy_run_test.py
       - name: Test the REST code-host adapter

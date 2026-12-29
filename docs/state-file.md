@@ -40,7 +40,7 @@ the mechanics that only matter when something unusual happens to its name or its
   "designReview": { "rounds": [{ "round": 2, "mode": "delta", "why": null,
                                    "snapshot": "<artifact dir>/design.r2.md", "diffFrom": "<artifact dir>/design.r1.md",
                                    "changedShare": 0.12,
-                                   "objections": [{ "id": "O3", "text": "<short>", "status": "resolved",
+                                   "objections": [{ "id": "O3", "text": "<short>", "severity": "medium", "status": "resolved",
                                                     "answer": "fixed: §Data model", "where": "§Data model" }],
                                    "decisionQuestions": [] }],
                     "decisions": [{ "id": "D1", "decision": "<short>", "by": "owner", "words": "<the owner's words>" }] },
@@ -106,7 +106,8 @@ the mechanics that only matter when something unusual happens to its name or its
               "review": "opus", "review.wave": "sonnet", "qa": "sonnet", "ship": "sonnet" },
   "effort": { "design": "xhigh", "tdd": "medium", "implement": "low",
               "review": "high", "review.wave": "medium", "qa": "medium", "ship": "low" },
-  "lowOnlyPass": { "gate": "G8", "at": "<iso>", "verifiedBy": "<agent id>" },
+  "leftovers": { "low": "continue", "medium": "fix-verify", "by": "user" },
+  "fixVerify": { "G8": { "at": "<iso>", "verifiedBy": "<agent id>" } },
   "kitVersion": "0.3.51",
   "findings": { "file": "<path of the findings list>", "fixing": ["F1", "F4"] },
   "identityOk": true,
@@ -275,10 +276,10 @@ themselves stay in `models` and `effort`. A change after G1 logs a `route` row n
 `effort.<k>` keys it changed; lowering a row needs the user's re-confirmation. Absent on a cycle started before 0.3.23.
 
 `designReview` (written by sc-design from each **finished** critic report — never before the critic
-returns) is append-only, one entry per round: `round` (numbered on across loop-backs), `mode` (`full` or
-`delta`) with `why` (the reason a later round ran full, else `null`), the `snapshot` the critic read and the
+returns) is append-only, one entry per round: `round` (numbered on across loop-backs), `mode` (`full`,
+`delta` or `verify`) with `why` (the reason a later round ran full, else `null`), the `snapshot` the critic read and the
 one it was diffed from (`diffFrom`, `null` on a full round), `changedShare` (added + deleted lines over the
-larger snapshot's line count, `null` on round 1), the round's `objections` — `status` as the critic ruled
+larger snapshot's line count, `null` on round 1), the round's `objections` — a `severity`, and `status` as the critic ruled
 (`open`, `resolved` or `withdrawn`) and the architect's `answer` (`fixed: <where>` or `disputed: <evidence>`,
 input to the next round) — and `decisionQuestions` (a confirmed decision the critic asked the user to
 reopen, with the answer). `designReview.decisions` lists what the user confirmed during design, written
@@ -410,8 +411,9 @@ itself. They are claims to check, not evidence that anything is running: no gate
 `null` between stages. Absent on a cycle started before 0.3.43, which reads as "unknown owner".
 Rules: §`${CLAUDE_PLUGIN_ROOT}/docs/cycle-ownership.md`.
 
-`lowOnlyPass` (written by sc-review before the one low-only fix pass; read before any other) marks that pass as
-used, so a resume cannot take a second. Absent until used. Rules: §convergence.md.
+`leftovers` (written at G1; read at the G8 cap) is the user's answer about small leftovers. `fixVerify`
+(written by sc-design or sc-review before the pass; read before any other) marks a gate's one pass as used, so a resume
+cannot take a second; before 0.3.54 it was `lowOnlyPass`, G8 only. Rules: §convergence.md.
 
 `reviewJobs[].processes` (written by sc-review at launch and at job end; read by sc-ship at G13) lists the OS
 processes the reviewer started; G13 stops only these (#169). `env.host.mergeMethod` (written by sc-ship before
@@ -784,7 +786,7 @@ header; every transition after that appends **one row**:
   cover, and the PR body carries the reason.
 - **evidence** — a short pointer, never the evidence itself: a path, a test id, a tree id prefix, a job id,
   a CI link; `—` when there is none. A G2/G3 row written after a finished critic round names the round and
-  its mode: `critic round <n> · delta|full · <k> open` (§sc-design — Repeated critic rounds).
+  its mode: `critic round <n> · delta|full|verify · <k> open` (§sc-design — Repeated critic rounds).
 
 <!-- gate-log-cell-escaping -->
 **Cell escaping — one rule, applied exactly once, by whoever writes a cell from raw text:** first each

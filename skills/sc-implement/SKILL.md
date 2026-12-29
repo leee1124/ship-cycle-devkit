@@ -258,9 +258,7 @@ datastore check in §sc-qa — Write targets (#167): starting the app can write.
   item, §G6 above); else `pass`. A `checklist` sets `gateTrees[<gate>]` to that
   `treeAfter`; with no report entry at all (every nature deferred), `gateTrees[<gate>]` is the tree
   identity taken after every implementer has reported (step 1), equal to the tree the build ran on.
-- **No false-red either: a check that errored is not a failing result.** The opposite polarity of the
-  above, and the more expensive one, because it sends you to fix code that was already correct. When the
-  probe itself fails to run — a stale handle, a driver that died, a helper that raised before reaching the
+- **No false-red either: a check that errored is not a failing result.** When the probe itself fails to run — a stale handle, a driver that died, a helper that raised before reaching the
   thing under test — the honest outcome is **undetermined**, not *failed*. Three states, never two.
   - **The runner already separates them; read that, not the prose** (§core 2): `<failure>` vs `<error>` in
     JUnit/surefire XML, `FAILED` vs `ERROR` in pytest. Where a runner doesn't, the test is the **exception

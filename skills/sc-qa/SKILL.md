@@ -56,10 +56,8 @@ The existing reachability-blocked QA rule (#21) stays as is.
   dedup/merge, pagination, generated-key linking) is invisible when you exercise just one.
 - **Written ≠ run — integration/seam tests must EXECUTE against the real dependency (or an equivalent) and
   pass.** A test that only **compiles** is not coverage: a DB integration test can compile green and fail on
-  first real execution — a sequence/identity key `useGeneratedKeys` never populated (so the test binds
-  `null`), a NOT-NULL column left unseeded, a migration not applied. `@Disabled`, a suite skipped because
-  DDL/seed/auth wasn't provisioned, or "it builds" all read as *done* while covering nothing — the same
-  false-green class as a masked exit code (§core 2). Require the actual **run log** (executed count > 0,
+  first real execution (an unpopulated generated key, an unseeded NOT-NULL column, a migration not applied). `@Disabled`, a suite skipped because
+  DDL/seed/auth wasn't provisioned, or "it builds" all read as *done* while covering nothing (§core 2). Require the actual **run log** (executed count > 0,
   all green) as evidence; a **zero-executed or skipped** suite is a FAIL/deferral, not a pass. If the env
   genuinely can't run them, take the honest degrade below (contract-level + log the deferral) — never bank a
   compiled-but-unrun suite as verified.
@@ -100,16 +98,12 @@ The existing reachability-blocked QA rule (#21) stays as is.
   fake a pass** — degrade G9 to **contract-level seam verification** (assert the front↔back DTO shapes
   match by reading both sides) and **log the deferral**. Contract verification catches the most common
   multi-stack defect (field/type drift) even without a running system.
-- **Reachability precheck — "the record exists but *this* user can't get to it" is a first-class outcome,
-  not a skip.** A live backend + auth is not enough: an owner/writer/role-gated feature needs the test user
-  to actually own or be permitted to reach the target record, or the detail endpoint returns empty/not-found
-  and the affordance never renders — so the flow **cannot be driven live** no matter how healthy the stack
-  is. Before driving a flow, check the precondition (can this user reach the record/affordance the change
-  touches?). If not: **name it "reachability-blocked"**, degrade that criterion to contract/review-only
+- **Reachability precheck.** An owner/writer/role-gated feature needs a test user who may reach the target
+  record, or the affordance never renders and the flow cannot be driven live, however healthy the stack is.
+  Before driving a flow, check once, mechanically, that this user can reach the record/affordance the change
+  touches. If not: **name it "reachability-blocked"**, degrade that criterion to contract/review-only
   verification, and record *why* (which ownership/role/flag gate blocked it) — carried into sc-ship's claim
-  map as a **review-only** label. Do this **once, mechanically**, instead of improvising a "review-verified"
-  note by hand every cycle. The blocked state is honest and expected for owner-gated features; hiding it as
-  a clean pass is the failure.
+  map as a **review-only** label, never hidden as a clean pass.
 - **Device-only UI, no emulator**: when a change's real behavior is visual/native (timer tick, chart/ring
   render, gesture, navigation) with **no front↔back seam**, and no device/emulator is available, automated
   QA = **full-suite regression + integration checks** (real i18n/store/data resolution — not mocks) +

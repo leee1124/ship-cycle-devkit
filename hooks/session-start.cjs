@@ -21,7 +21,8 @@
 // Usage:  node session-start.cjs [--host claude|codex]
 //   claude (default): JSON {hookSpecificOutput:{hookEventName,additionalContext}},
 //                     state dir .claude/ship-cycle
-//   codex:            plain text, state dir .codex/ship-cycle
+//   codex:            plain text, state dir .codex/ship-cycle; without that state file, .claude/ship-cycle (the
+//                     skills still write there on Codex)
 // Opt-out: SHIP_CYCLE_HOOK=off (also 0 / false / no / disabled).
 "use strict";
 
@@ -180,7 +181,7 @@ function loopsText(loops) {
   return parts.length ? parts.join(" ") : null;
 }
 
-function render(host, branch, state) {
+function render(host, hostDir, branch, state) {
   const stage = state.stage;
   const parked = stage === PARKED;
   let skill = stage;
@@ -196,7 +197,7 @@ function render(host, branch, state) {
   const gate = skill ? nextGate(skill, state.gates) : null;
   const gateText = gate ? `next gate ${gate}` : "stage gates recorded - advance per the pipeline";
   const loops = loopsText(state.loops);
-  const dir = `${host === "codex" ? ".codex" : ".claude"}/ship-cycle/`;
+  const dir = `${hostDir}/ship-cycle/`;
   const named = BRANCH_RE.test(branch);
   const on = named ? `on branch \`${branch}\`` : "(state file for the current branch)";
   let head;
@@ -227,14 +228,11 @@ function main(argv) {
 
   let start = null;
   let version = null;
-  // Codex's stdin contract is unverified (docs/runtime-adapters.md), so it is not read there.
-  if (host === "claude") {
-    let input = null;
-    try { input = stdinInput(); } catch (_) { input = null; }
-    try { start = usableCwd(input); } catch (_) { start = null; }
-    if (input && input.source === "compact") {
-      try { version = versionLine(); } catch (_) { version = null; }
-    }
+  let input = null; // Codex 0.179 sends the same `cwd` and `source` fields (#206)
+  try { input = stdinInput(); } catch (_) { input = null; }
+  try { start = usableCwd(input); } catch (_) { start = null; }
+  if (input && input.source === "compact") {
+    try { version = versionLine(); } catch (_) { version = null; }
   }
   let cycle = null;
   try { cycle = cycleText(host, start || process.cwd()); } catch (_) { cycle = null; } // e.g. malformed JSON
@@ -266,8 +264,9 @@ function cycleText(host, cwd) {
   if (!branch) return null;
   const slug = branch.split("/").join("-"); // exactly `tr '/' '-'` (docs/state-file.md - The slug)
 
-  const hostDir = host === "codex" ? ".codex" : ".claude";
-  const statePath = path.join(found.top, hostDir, "ship-cycle", `${slug}.json`);
+  const fileIn = (dir) => path.join(found.top, dir, "ship-cycle", `${slug}.json`);
+  const hostDir = host === "codex" && statOrNull(fileIn(".codex")) !== null ? ".codex" : ".claude";
+  const statePath = fileIn(hostDir);
   const raw = readSmallFile(statePath, MAX_STATE_BYTES);
   if (raw === null) return null;
   const state = JSON.parse(raw);
@@ -275,7 +274,7 @@ function cycleText(host, cwd) {
   // Collision guard: a file whose recorded branch is another branch (lossy slug) is not this cycle's.
   if (typeof state.branch === "string" && state.branch !== branch) return null;
 
-  return render(host, branch, state);
+  return render(host, hostDir, branch, state);
 }
 
 let out = null;

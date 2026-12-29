@@ -15,7 +15,8 @@ orchestrator carries only what it needs at resolve time.
   `{"top":"opus","high":"opus","mid":"sonnet","low":"haiku"}`. PREFLIGHT resolves each stage's tier into
   `state.models` and every agent call passes `model = state.models[<stage>]`. Without a tierMap, PREFLIGHT
   still writes `state.models`: it maps each tier onto a model the host offers, uses that mapping for every
-  stage, and G1 shows it for the user to confirm (§Shown at G1).
+  stage, and G1 shows it for the user to confirm (§Shown at G1); on Codex, the parent's own model and effort
+  (`${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md`).
 - **Bigger levers than tier choice**: prompt caching (cache the repo/diff/design doc), the effort dial, and
   "cheap path first" for implementation — mid tier, verify, escalate only the failing fix. Exception: for
   inherently complex work (novel algorithms, intricate SVG/canvas UI) start at the higher tier, where
@@ -110,9 +111,7 @@ planning to group requests by shared area and verification setup, with a reason 
 
 ## Cost readout (post-run)
 
-Model routing is this kit's efficiency claim, and enforcement is not measurement: a per-stage tier that is
-pinned but never counted leaves the claim unfalsifiable on *your* repo, and leaves `tierMap`/`effortMap`
-tunable only by intuition. So the cycle reports what it spent.
+The cycle reports what it spent, so that `tierMap`/`effortMap` can be tuned on numbers from *your* repo.
 
 - **Accumulate as you go.** When a stage sets its gate in state, it appends to
   `state.telemetry.stages[<stage>]` the resolved tier, model and effort plus whatever usage the host
@@ -128,9 +127,7 @@ tunable only by intuition. So the cycle reports what it spent.
   (§`${CLAUDE_PLUGIN_ROOT}/docs/red-gate.md`); the readout prints one line per failure, so a loop spent
   re-testing the same cause shows as such.
 - **Never invent a number.** Most hosts expose no per-agent token count. Record `null` and print
-  `unavailable` for what you cannot measure; the resolved tier/effort per stage is always recordable and is
-  itself the useful half. A fabricated cost table is worse than an honest gap — it is the same false-green
-  class as a scraped exit code.
+  `unavailable` for what you cannot measure; the resolved tier/effort per stage is always recordable.
 - **Emit before anything in G13 deletes anything.** The state file lives in the cycle's working directory,
   which is the worktree itself when PREFLIGHT created one, so removing the worktree destroys `telemetry`
   just as surely as deleting the file. sc-ship emits the readout after the epic handoff and before cleanup,
@@ -147,5 +144,4 @@ Keep the higher review tier even for a tiny diff when cost-of-being-wrong is hig
 expensive: build/release config, **dependency/lockfile changes**, API/data contracts, data-loss paths,
 security. Tier by cost-of-being-wrong × verification-difficulty, not by diff size — a 10-line dependency
 bump can silently waste an expensive cloud rebuild, so its review earns the high tier though it looks
-trivial. (Real run: a high-tier review of exactly such a bump caught a stale-lockfile defect a cheaper pass
-would likely have missed.)
+trivial.

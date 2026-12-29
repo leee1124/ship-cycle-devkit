@@ -28,8 +28,7 @@ Produce a design doc, not an implementation:
 - **Verify contracts, never assume them** (hard rule): for any API/DTO/entity the change integrates with,
   read the **actual** endpoint/entity/serialized response and record the real field names/types — do not
   guess from a plausible-looking shape. Assumed contracts silently propagate to the implementer and
-  surface as runtime crashes (a real dogfood run passed `{exerciseName,weight}` when the endpoint
-  returned a JPA entity `{exerciseId,estimated1rm}` → the widget crashed). If the backend returns a raw
+  surface as runtime crashes. If the backend returns a raw
   entity, flag it (constitution #6) and design the frontend against the *actual* serialization.
   This is the per-feature guard; for a **first cross-surface integration or a large/ahead-of-backend
   surface**, run the macro sweep (`sc-audit`) first — a whole surface can drift on assumed contracts and
@@ -63,8 +62,7 @@ full-stack change, run **N architects in parallel, partitioned by axis** — e.g
 slice** and each required to **state the seam contract** it exposes to the others (function names,
 input/output types). Then **one** critic reviews the **union** of their docs (it must, so it catches
 *inter-axis* contradictions — mismatched seam signatures, one axis's "no schema change" colliding with
-another's "persist a new field"). This is the design-stage analogue of `sc-implement`'s partitioning:
-same "exclusive slices + explicit seams" discipline, applied to the read-only design. Keep it to one
+another's "persist a new field"). Keep it to one
 architect for a single-axis change — splitting there is pure overhead.
 
 ### Bake-off — N candidates competing on the same problem (optional, the user decides)
@@ -107,7 +105,9 @@ A separate agent attacks the design (the **union** of all architect docs when th
   stack/axis PREFLIGHT didn't classify — a mobile-only design that turns out to need a backend endpoint —
   that is a **re-classification event, not an in-stage patch**: tell the orchestrator to re-run change-nature
   + model routing (Stage 0.4) and add the missing implementer axis, then finish the design for the true scope.
-- Return a list of objections. Iterate design ↔ review until the list is **empty**.
+- Return a list of objections, each with a severity (Critical, High, Medium, Low). Iterate design ↔ review until the
+  list is **empty**. Only Medium and Low left → one fix-verify pass instead of another round
+  (`${CLAUDE_PLUGIN_ROOT}/docs/convergence.md` — Small leftovers).
 
 ### Repeated critic rounds — the delta mode
 A late owner answer different from its default reopens sc-design in delta mode for that decision only.
@@ -159,8 +159,8 @@ against the section it points to.
   it reads only changed sections and cited lines.
 - **G3 reads the last finished round**: zero `open` objections in the critic's own output — an architect's
   `fixed` or `disputed` answer that no later round ruled on is still `open`.
-- **Log every finished round** as a G2/G3 row whose evidence is `critic round <n> · delta|full · <k> open`:
-  `pass` at zero, otherwise `fail (loop n/3)`, counted against the gate's loop cap as before
+- **Log every finished round** as a G2/G3 row whose evidence is `critic round <n> · delta|full|verify · <k> open`:
+  `pass` at zero, otherwise `fail (loop n/3)`, counted against the gate's loop cap (a `verify` round is not)
   (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log).
 
 ## Gate G2/G3 (to advance to `sc-tdd`)

@@ -3,9 +3,8 @@
 Part of the `sc-implement` skill, kept here so that the skill stays short. Read it when the nature declares `coverage`, or G6 records coverage as n/a or deferred.
 
 <!-- part:begin (validate.py reads the text below in place of the marker in the skill) -->
-- **G6 coverage — measured from the report, or recorded as n/a, never skipped.** "Core coverage ≥80%"
-  with no named command, report or core set gets skipped silently, which is §core 2 failing quietly. This
-  bullet is the whole rule; the field docs are in `${CLAUDE_PLUGIN_ROOT}/docs/ship-cycle.config.schema.json`.
+- **G6 coverage — measured from the report, or recorded as n/a, never skipped.**
+  This bullet is the whole rule; the field docs are in `${CLAUDE_PLUGIN_ROOT}/docs/ship-cycle.config.schema.json`.
   Per nature in `state.nature`, write one `state.coverage[<nature>]` entry:
   - **Not configured** (no overlay `changeNature[].coverage`): the string `"n/a: no coverage config"`.
     `gates.G6 = pass` with that entry is valid; sc-ship states it in the PR body.

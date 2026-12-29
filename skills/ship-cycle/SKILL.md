@@ -18,8 +18,7 @@ and otherwise a `general-purpose` agent briefed with that role's prompt from
 
 ## Delegate vs act inline (orchestrator)
 
-Spawning a subagent isn't free — it boots, gets re-briefed and **re-reads** the files — so delegating a
-trivial edit costs more than doing it inline. Delegate when it buys **independence** (sc-design's critic,
+Delegating a trivial edit costs more than doing it inline. Delegate when it buys **independence** (sc-design's critic,
 sc-review's lenses and sc-qa are separate agents — §core), **tier savings** (work mechanical enough that a
 cheaper-tier executor beats the orchestrator's session-fixed model), **context hygiene** (hand off what
 would otherwise dump into this long-lived context), or **parallelism**. Otherwise act inline: the line is
@@ -39,7 +38,7 @@ rule whose rationale you understand generalizes to cases it never named. Dial ce
    (surefire/JUnit XML, runner JSON), not scraped stdout. `cmd | grep | tail` returns the *tail's* status,
    so a failed build reads green. It runs the other way too: a check that **errored before reaching the
    thing under test** says nothing about it, so the states are passed / failed / **undetermined**, never
-   two. Factual traps, not discipline problems — see sc-implement G5/G6.
+   two. See sc-implement G5/G6.
 3. **Test-first for logic, judgment elsewhere.** For anything with a contract — a function, an endpoint, a
    state machine — write the failing test first; it is the cheapest way to find out the contract is wrong.
    For layout, copy, config and most UI tweaks the meaningful verification is running the thing, so a
@@ -95,7 +94,7 @@ park the cycle and ask the user, who decides the next step, `sc-design` included
 `sc-design` then grows to `run`, §Route plan). This is the one cap rule; sc-implement's routes follow it
 (§sc-implement — Route the implementer's status). Parking and resuming do not reset it
 (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking). A defect class seen twice gets a sweep instead of a
-point fix, and the cap question also offers **reduce scope**; what happens when only Low findings remain is
+point fix, and the cap question also offers **reduce scope**; what happens when only small ones remain is
 there too: `${CLAUDE_PLUGIN_ROOT}/docs/convergence.md` (#163).
 
 Between every stage, artifacts pass through the state-file handoff rule below.
@@ -181,6 +180,8 @@ The narrow async variant exception in visual-check.md step 2 also applies here.
 - **Code-host adapter, when it is not a ready CLI or MCP.** When `state.env.host.adapter` is `manual` or `rest`,
   or its status is not `ok`, the plan names the adapter sc-ship's PR step and sc-retro's filing will use
   (§Stage 0.7), so the user consents once at G1, not at G12. `rest` appears only as an opt-in the user picks.
+- **Small leftovers at the G8 cap.** Ask here once what to do with Low and Medium ones and record `state.leftovers`
+  (`${CLAUDE_PLUGIN_ROOT}/docs/convergence.md`, #197).
 - **Model and effort per stage, shown at G1.** PREFLIGHT resolved `state.models` and `state.effort`
   before the criteria existed; the route plan shows them, so the one G1 confirmation covers who runs each
   stage too. Each row carries the tier, the concrete model, the effort and a one-line reason tied to the
@@ -244,7 +245,7 @@ Set gates and stages with `${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs`, not b
 Each stage **writes its output to a file** (design doc, test results, review findings) under the run's
 artifact dir; the next stage **reads that file**. The orchestrator passes only **pointers (paths)**, tracked
 in state — it never carries a full artifact through its own context. This is plumbing (code + files), not an
-LLM step: files carry artifacts whole, with no summarizing, token spend or drift, where a summarizing pass
+LLM step: files carry artifacts whole, while a summarizing pass
 can silently drop an unresolved critic objection, a gate blocker or failing evidence. Put a model in a
 handoff only for a genuine transformation (extract acceptance criteria, reformat for the next tool), priced
 for that transformation's difficulty.
@@ -313,7 +314,7 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
    A detached HEAD (empty `git branch --show-current`) has no cycle key — refuse and ask for a named
    branch, since state is keyed by branch.
 2. **Change-size tier (S/M/L), then worktree isolation.** Pick the tier first and out loud — it is the dial
-   every later stage reads, and leaving it implicit is how a one-line fix pays Tier-L ceremony. Record it
+   every later stage reads, so never leave it implicit. Record it
    as `state.size`; for **S** record the corroborating sites in `state.sizeEvidence: ["path:line", ...]`. S
    with fewer than two recorded sites is M: the party benefiting from S certifies it, so the evidence is
    the check. Print it here and with the routing (§Stage 0.7).
@@ -388,7 +389,7 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
 7. **Resolve per-stage models *and effort* now (not per-spawn)**: resolve each stage's tier → a concrete
    model via overlay `modelRouting.tierMap` (base pyramid + any risk upgrade; with no `tierMap`, through a
    tier → model mapping chosen here from the host's models, the same one for every stage, which G1 shows
-   for confirmation) and its work-kind → an effort
+   for confirmation; on Codex the parent's own model and effort, `${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md`) and its work-kind → an effort
    level via `effortMap`, scaled by `state.size` (§Effort). Write both to state and print them with the
    size tier, e.g. `size=S · review→sonnet/medium, implement→sonnet/low`; record which risk upgrades fired
    in `telemetry.upgrades`. Every stage then spawns with `state.models[<stage>]` and `state.effort[<stage>]`
@@ -467,7 +468,7 @@ release valve, §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking) — and
 | G6 | no failures **new vs `state.baseline`**, from a fresh `state.testReports` entry per nature (`unrunnableHere` suites are neither pass nor regression; `baseline.flaky` cases are not exempt; under `ci-status-only` every failure blocks unless its suite is in `run.rechecked`); core coverage from the **report** clears its floor, or `"n/a: no coverage config"`; ci-deferred coverage or a deferred test-report nature / id list → `checklist` (§sc-implement G6) | debugger → sc-implement, red-gate protocol (undetermined → fix the coverage run) |
 | G7 | (if an artifact ships) real build succeeds | build-fixer, red-gate protocol |
 | G7b | (if the nature declares `bootCheck`) full-context **eager** boot/context-load smoke passes on a non-inert change | build-fixer, red-gate protocol (env can't load → checklist) |
-| G8 | 0 Critical/High (authz, paywall, anemic, N+1); every finding has a disposition (fixed-here / filed `#NN` / security reported privately); every `state.unverifiable` item dispositioned; no pending `post-gate-change` decision; every removed or loosened guard accounted for (§sc-review); no `reviewJobs` entry still `running`/`launching`, `gitFreeze` released; no merged overlapping sibling guard PR outside HEAD's history (§Stage 0.9); UI → designer passes | → sc-implement (design flaw → sc-design) |
+| G8 | 0 Critical/High (authz, paywall, anemic, N+1); every finding has a disposition (fixed-here / filed `#NN` / security reported privately / Low `declined` with a reason, never a floor item); every `state.unverifiable` item dispositioned; no pending `post-gate-change` decision; every removed or loosened guard accounted for (§sc-review); no `reviewJobs` entry still `running`/`launching`, `gitFreeze` released; no merged overlapping sibling guard PR outside HEAD's history (§Stage 0.9); UI → designer passes | → sc-implement (design flaw → sc-design) |
 | G9 | 0 new defects in integration/E2E vs `state.baseline` (ignoring `unrunnableHere`; `flaky` not exempt; under `ci-status-only` every defect blocks unless its suite is in `run.rechecked`); seams reproduced; ITs that **can** run here actually ran; release-artifact smoke when `appliesTo` is touched (§sc-qa Release-artifact smoke); write-blocked flows as sole criterion coverage → `degrade`; flagged OFF==base required: difference → `fail`, cannot run → `degrade` (§sc-qa) | → sc-implement, red-gate protocol |
 | G10 | docs matching the change exist + cross-artifact check `clear` or `n/a` (§`${CLAUDE_PLUGIN_ROOT}/docs/cross-artifact-check.md`) | writer (a hit outside the docs globs → sc-implement) |
 | G11 | every claim mapped 1:1 to a test/build/QA log or qualifying `deferred-until-flag-on` ledger item; a UI nature's looks → `state.visualCheck`: appearance only; not stale; `ownerPresent` true (owner-confirmed on a profile; otherwise the pre-merge manual gate), except: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact; profile, staleness and restore rules still apply. required sources missing → `undetermined`, never `pass` (§Route plan) | rework |
@@ -510,7 +511,7 @@ change as much as a Tier L one, because they are outcomes rather than ceremony.
 
 On **Tier S** (§Stage 0.2) brainstorm/design/review collapse into one check, heavy suites give way to
 self-tests/link checks, and model tiers and effort drop with them. The security lens stays even at
-one-lens breadth — its `securityReviewModel` pin means nothing if the lens can be dialed away. Build/test
+one-lens breadth. Build/test
 verification, the pre-PR review, root-cause analysis, triage and the conflict check still run — and the
 release-artifact smoke when the diff touches a nature's `releaseSmoke.appliesTo` (§sc-qa). With no
 sc-design, sc-tdd writes the review focus itself, at most two entries
