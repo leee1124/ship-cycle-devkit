@@ -1,9 +1,8 @@
 # Wave check — one cheap read at each wave barrier (#88)
 
-Waved work lands in steps, and each step is built on the one before. A design-level defect in wave 1 — a
-wrong interface, a boundary drawn in the wrong place, a shared contract that misreads the criteria — is
-otherwise built on by waves 2..N before any lens sees it, and G8 then finds it under every later wave's
-edits. One cheap reviewer at the barrier catches it while it is still one wave's worth of code. It does not
+Contents: Record
+
+One cheap reviewer reads each wave at its barrier, before later waves build on it. It does not
 replace G8: G8 stays the gate and runs its full fleet whatever the wave checks found.
 
 <!-- wave-check-trigger -->

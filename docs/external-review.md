@@ -1,5 +1,8 @@
 # External reviewer: launch, freeze, wait, fallback
 
+Contents: Git-write freeze while a reader is on the live tree (fail-closed) ·
+When the tree moves after the snapshot (#149) · When the external job never lands
+
 Part of the `sc-review` skill, kept here so that the skill stays short. Read it when overlay `externalReviewers` is declared, a `reviewJobs` entry exists or `state.gitFreeze` is active.
 
 <!-- part:begin (validate.py reads the text below in place of the marker in the skill) -->

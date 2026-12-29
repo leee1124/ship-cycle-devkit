@@ -1,5 +1,8 @@
 # Runtime adapters — the same lifecycle on Claude Code and Codex
 
+Contents: Roles and independence · Config and state: one convention, two locations · Session-start hook ·
+Guard hook · Known gaps (0.3.0) · Keeping the two distributions honest · Prompt triage hook · Code-host adapter
+
 The lifecycle is host-neutral: gates, tiers, the bright line, the engineering constitution and every stage
 skill say the same thing wherever they run. Four things are not neutral — where bundled files live, how a
 subagent is spawned, where config and state go, and how the user invokes it.

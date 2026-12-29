@@ -27,6 +27,10 @@ CLAUDE_MANIFEST = Path(".claude-plugin/plugin.json")
 CODEX_MANIFEST = Path(".codex-plugin/plugin.json")
 CHANGELOG = Path("CHANGELOG.md")
 STATE_SHAPE_DOC = Path("docs/state-file.md")
+STATE_RESUME_DOC = Path("docs/state-resume.md")
+GATE_LOG_DOC = Path("docs/gate-log.md")
+# The three docs that declare the state: none of them counts as a consumer of a field.
+STATE_DOCS = (STATE_SHAPE_DOC, STATE_RESUME_DOC, GATE_LOG_DOC)
 OVERLAY_SCHEMA = Path("docs/ship-cycle.config.schema.json")
 OVERLAY_EXAMPLE = Path("docs/ship-cycle.config.example.json")
 SKILLS_DIR = Path("skills")
@@ -87,9 +91,15 @@ PART_RE = re.compile(r"^[ ]*<!-- part: (docs/[a-z0-9-]+\.md) -->\n", re.M)
 PART_BEGIN_RE = re.compile(r"^<!-- part:begin [^\n]*-->\n", re.M)
 # Skill bodies return to the context in full after a compaction, so each has a byte budget: about 5% above its
 # size when the budget was set. Over it, move a conditional section to a part doc before raising the number.
-SKILL_BUDGET = {"ship-cycle": 50_000, "sc-ship": 41_000, "sc-review": 34_000, "sc-implement": 29_500,
+SKILL_BUDGET = {"ship-cycle": 46_000, "sc-ship": 41_000, "sc-review": 34_000, "sc-implement": 29_500,
                 "sc-qa": 23_000, "sc-design": 22_500, "sc-coordinate": 6_000}
 SKILL_BUDGET_DEFAULT = 14_000
+# Anthropic's authoring limits (#204).
+SKILL_MAX_LINES = 500
+CONTENTS_OVER_LINES = 100
+CONTENTS_WITHIN_LINES = 12
+# "Contents: A · B", optionally wrapped once after a separator.
+CONTENTS_RE = re.compile(r"^Contents: (.*(?:(?<=\u00b7)\n.*)?)$", re.M)
 # All instruction text together (DOC_DIRS), so text moved from a skill to a doc still counts (#188). Set at the size
 # it had then: a new rule replaces or shortens an old one. Lower this when text goes away; do not raise it to fit.
 TOTAL_BUDGET = 546_000
@@ -203,13 +213,13 @@ def check_state_producers_consumers(root: Path, f: Findings) -> None:
     documented = state_shape_fields(root, f)
     if not documented:
         return
-    shape_doc = (root / STATE_SHAPE_DOC).resolve()
+    state_docs = {(root / doc).resolve() for doc in STATE_DOCS}
     referenced: set[str] = set()
     for path in markdown_files(root):
-        # The shape doc is where the field is *declared*; prose about a field in the same file is not a
+        # The state docs are where the field is *declared*; prose about a field there is not a
         # consumer. Counting it made this check pass for any field documented with a sentence beside it,
         # which is how fields are actually added.
-        if path.resolve() == shape_doc:
+        if path.resolve() in state_docs:
             continue
         text = read(path)
         referenced.update(STATE_FIELD_RE.findall(text))
@@ -292,19 +302,19 @@ def check_gate_summary(root: Path, f: Findings) -> None:
     #70: stage/gate passage lived only in the state file G13 deletes, so nothing after the merge showed the
     cycle was followed. The rule is prose, so the cheap mechanical part is that both halves still exist.
     """
-    doc = root / STATE_SHAPE_DOC
+    doc = root / GATE_LOG_DOC
     if doc.is_file():
         doc_text = read(doc)
         if GATE_LOG_HEADING not in doc_text:
-            f.error(shown(STATE_SHAPE_DOC), f"no '{GATE_LOG_HEADING}' section documenting the gate log")
+            f.error(shown(GATE_LOG_DOC), f"no '{GATE_LOG_HEADING}' section documenting the gate log")
         # One escaping rule for every cell: an unescaped `|` or newline in free text breaks the table.
         m = GATE_LOG_ESCAPING_RE.search(doc_text)
         if not m:
-            f.error(shown(STATE_SHAPE_DOC), "no <!-- gate-log-cell-escaping --> rule for gate-log cells")
+            f.error(shown(GATE_LOG_DOC), "no <!-- gate-log-cell-escaping --> rule for gate-log cells")
         else:
             for token in GATE_LOG_ESCAPING_TOKENS:
                 if token not in m.group(1):
-                    f.error(shown(STATE_SHAPE_DOC), f"gate-log cell-escaping rule does not state {token!r}")
+                    f.error(shown(GATE_LOG_DOC), f"gate-log cell-escaping rule does not state {token!r}")
     orchestrator = root / SKILLS_DIR / "ship-cycle" / "SKILL.md"
     if orchestrator.is_file():
         # The summary is rendered at PR open and goes stale; G12 is where it is re-checked before merge.
@@ -980,7 +990,8 @@ FIELD_FEEDBACK_TOKENS = {
     Path("docs/model-routing.md"): ("## Fallback model and unavailable agents (#146)", "log a `route` row"),
     Path("docs/heavy-work.md"): ("never hold the lock while waiting", "waiting-owner", "tab-title marker"),
     Path("docs/cross-artifact-check.md"): ("**Fix cycles (#159)**",),
-    Path("docs/state-file.md"): ("**Before G12 (#154):**", "**red-skipped G4** (#157)"),
+    Path("docs/state-file.md"): ("**Before G12 (#154):**",),
+    Path("docs/gate-log.md"): ("**red-skipped G4** (#157)",),
 }
 
 
@@ -994,7 +1005,8 @@ FIELD_FEEDBACK_2 = {
         "Stop a process only when the pid still matches", "**Something has to wake the watcher (#200).**",
         "| alive | nothing new for `stallMinutes` |", "`<artifactDir>/handback-<n>.md` first",
         "**A completion notice without a hand-back means"),
-    "docs/state-file.md": ("**Reverting a merged item (#208)**", "`\"revertedBy\": \"P<n>\"`", "becomes `obsolete`, with that decision's id", "**Do both with one call (#196)**"),
+    "docs/state-file.md": ("**Reverting a merged item (#208)**", "`\"revertedBy\": \"P<n>\"`", "becomes `obsolete`, with that decision's id"),
+    "docs/gate-log.md": ("**Do both with one call (#196)**",),
     "skills/ship-cycle/SKILL.md": ("**One live owner per cycle, checked before you call it running** (#161, #162)",
                                    "**Every cycle knows who runs it (#161):**", "It also offers `reduce scope`",
                                    "**A standalone review that turns into fixes** (#175)"),
@@ -1106,6 +1118,28 @@ def check_skill_parts(root: Path, f: Findings) -> None:
         rel = f"docs/{doc.name}"
         if PART_BEGIN_RE.search(doc.read_text(encoding="utf-8")) and used.count(rel) != 1:
             f.error(rel, f"is a skill part but {used.count(rel)} SKILL.md marker(s) name it, expected 1")
+
+
+def check_authoring_limits(root: Path, f: Findings) -> None:
+    """#204: a SKILL.md stays under 500 lines, and a docs file over 100 lines opens with a contents list that names
+    its `##` headings in order (its `###` headings when it has no `##`)."""
+    for skill in sorted((root / SKILLS_DIR).glob("*/SKILL.md")):
+        count = len(skill.read_text(encoding="utf-8").splitlines())
+        if count >= SKILL_MAX_LINES:
+            f.error(shown(skill.relative_to(root)), f"has {count} lines; a SKILL.md stays under {SKILL_MAX_LINES}")
+    for doc in sorted((root / "docs").glob("*.md")):
+        text = doc.read_text(encoding="utf-8")
+        if len(text.splitlines()) <= CONTENTS_OVER_LINES:
+            continue
+        where = f"docs/{doc.name}"
+        prose = FENCE_RE.sub("", text)
+        headings = re.findall(r"^## (.+?)\s*$", prose, re.M) or re.findall(r"^### (.+?)\s*$", prose, re.M)
+        listed = CONTENTS_RE.search("\n".join(text.splitlines()[:CONTENTS_WITHIN_LINES]))
+        if not listed:
+            f.error(where, f"is over {CONTENTS_OVER_LINES} lines and has no contents list in its first "
+                           f"{CONTENTS_WITHIN_LINES}")
+        elif [item.strip() for item in listed.group(1).replace("\n", " ").split("\u00b7")] != headings:
+            f.error(where, f"contents list does not match its headings: {' \u00b7 '.join(headings)}")
 
 
 def check_total_size(root: Path, f: Findings) -> None:
@@ -1426,6 +1460,11 @@ TEST_REPORT_KEYS = ("result", "report", "runStartedAt", "reportMtime", "treeBefo
                     "method", "missing", "deferred")
 
 
+def _read_if(path: Path) -> str:
+    """The file's text, or empty when it is missing (the check then reports the clause it needed)."""
+    return read(path) if path.is_file() else ""
+
+
 def _paragraph(text: str, head: str) -> str:
     """The blank-line-bounded paragraph that starts with `head`, or ''."""
     i = text.find(head)
@@ -1483,8 +1522,8 @@ def check_test_report_freshness(root: Path, f: Findings) -> None:
                          r"of the nature or names one not in `baseline\.unrunnableHere`, a `pass` with a `\"deferred: …\"` string entry or a non-empty `deferred` id "
                          r"list, or a `checklist` with neither \(except a G6 whose `coverage` entry is `undetermined \(ci-deferred\)`\) — .*"
                          r"with no `testReports` key at all \|.*\| clear the gate and continue at `sc-implement`; "
-                         r"only a wholly absent `testReports` key is report only \|$", text, re.M):
-            f.error(shown(STATE_SHAPE_DOC), "resume reconcile has no testReports row")
+                         r"only a wholly absent `testReports` key is report only \|$", _read_if(root / STATE_RESUME_DOC), re.M):
+            f.error(shown(STATE_RESUME_DOC), "resume reconcile has no testReports row")
     status = root / "commands" / "status.md"
     if status.is_file() and not all(s in read(status) for s in ("**Test reports** from `testReports`", "Print any `undetermined` loudly, flag an entry whose",
                                                                     "when `gates[G]` is `pass` or `checklist`")):
@@ -1588,14 +1627,14 @@ def check_manual_gate_loopback(root: Path, f: Findings) -> None:
                       "Entries are never cleared by the reconcile", "stale `passed` back to `pending`"):
             if token not in para:
                 f.error(shown(STATE_SHAPE_DOC), f"manualGate paragraph does not state {token!r}")
-        whole = " ".join(text.split())
+        whole = _flat(_read_if(root / GATE_LOG_DOC))
         if "`manual-gate` for a pre-merge manual-gate item's outcome" not in whole:
-            f.error(shown(STATE_SHAPE_DOC), "gate log format has no manual-gate row")
+            f.error(shown(GATE_LOG_DOC), "gate log format has no manual-gate row")
         if not re.search(r"^\| a `manualGate` entry `passed` or `waived` whose `tree` differs.*\| set it back to `pending`",
-                         text, re.M):
-            f.error(shown(STATE_SHAPE_DOC), "resume reconcile has no manualGate stale row")
+                         _read_if(root / STATE_RESUME_DOC), re.M):
+            f.error(shown(STATE_RESUME_DOC), "resume reconcile has no manualGate stale row")
         if "**Manual-gate rows** (gate `manual-gate`) are not a gate" not in whole:
-            f.error(shown(STATE_SHAPE_DOC), "gate log does not skip manual-gate rows")
+            f.error(shown(GATE_LOG_DOC), "gate log does not skip manual-gate rows")
     status = root / "commands" / "status.md"
     if status.is_file():
         text = flat(status)
@@ -1655,8 +1694,8 @@ def check_design_delta(root: Path, f: Findings) -> None:
             if not isinstance(decisions, list) or not decisions or not all(
                     k in decisions[0] for k in ("by", "words")):
                 f.error(shown(STATE_SHAPE_DOC), "designReview lacks 'decisions' with by/words")
-        if "A G2/G3 row written after a finished critic round" not in read(doc):
-            f.error(shown(STATE_SHAPE_DOC), "Gate log does not say a G2/G3 row names the critic round")
+        if "A G2/G3 row written after a finished critic round" not in _read_if(root / GATE_LOG_DOC):
+            f.error(shown(GATE_LOG_DOC), "Gate log does not say a G2/G3 row names the critic round")
     status = root / "commands" / "status.md"
     if status.is_file() and "`designReview`" not in read(status):
         f.error("commands/status.md", "does not show the critic rounds (`designReview`)")
@@ -2463,7 +2502,7 @@ WAVE_SKILL_TOKENS = {
 
 def shape_reconcile_missing(root: Path) -> bool:
     """True when the reconcile's subagents-running row does not name the wave check."""
-    path = root / STATE_SHAPE_DOC
+    path = root / STATE_RESUME_DOC
     row = re.search(r"^\| subagents running when the session died(.*)$", read(path), re.M) \
         if path.is_file() else None
     return not row or "a wave check is rerun" not in row.group(1) or \
@@ -2522,7 +2561,7 @@ def check_wave_check(root: Path, f: Findings) -> None:
     if adapters.is_file() and "Two-pass agents without live messaging" not in read(adapters):
         f.error("docs/runtime-adapters.md", "does not state the two-agent fallback for two-pass rules")
     if shape_reconcile_missing(root):
-        f.error(shown(STATE_SHAPE_DOC), "reconcile's subagents-running row does not rerun a wave check")
+        f.error(shown(STATE_RESUME_DOC), "reconcile's subagents-running row does not rerun a wave check")
     if 'models["review.wave"]' not in otext:
         f.error("skills/ship-cycle/SKILL.md", 'PREFLIGHT does not resolve models["review.wave"]')
     erow = re.search(r"^\|\s*\*\*medium\*\*\s*\|(.*)$", otext, re.M)
@@ -2741,9 +2780,10 @@ def check_red_gate(root: Path, f: Findings) -> None:
         repro = entries[0].get("repro")
         if not isinstance(repro, dict) or not all(k in repro for k in ("command", "exit")):
             f.error(shown(STATE_SHAPE_DOC), "debug.repro lacks command/exit")
-    if "**Debug entries survive the reconcile.**" not in shape_text or \
-            "none is ever\npending" not in shape_text:
-        f.error(shown(STATE_SHAPE_DOC), "resume reconcile does not keep `debug` entries (none pending)")
+    resume_text = _read_if(root / STATE_RESUME_DOC)
+    if "**Debug entries survive the reconcile.**" not in resume_text or \
+            "none is ever\npending" not in resume_text:
+        f.error(shown(STATE_RESUME_DOC), "resume reconcile does not keep `debug` entries (none pending)")
     for skill in ("sc-ship", "sc-retro"):
         p = root / SKILLS_DIR / skill / "SKILL.md"
         if p.is_file() and "state.debug" not in read(p):
@@ -2989,7 +3029,7 @@ UV_BLOCK_TOKENS = {
 UV_FORBIDDEN = ("the cold lens may read the spec to settle", "an item is a finding", "items may be dropped",
                 "auto-promoted to a finding", "cannot-verify item", "owner-decision without the owner",
                 "a requirement that lives in unchanged code", "unchanged code,")
-UV_FORBIDDEN_FILES = (UV_DOC, Path("docs/wave-check.md"), Path("docs/claim-evidence.md"), STATE_SHAPE_DOC,
+UV_FORBIDDEN_FILES = (UV_DOC, Path("docs/wave-check.md"), Path("docs/claim-evidence.md"), *STATE_DOCS,
                       Path("skills/sc-review/SKILL.md"), Path("skills/sc-ship/SKILL.md"),
                       Path("skills/sc-implement/SKILL.md"), Path("skills/ship-cycle/SKILL.md"))
 UV_ENTRY_KEYS = ("id", "source", "tree", "item", "where", "needs", "whyNotChecked", "postList", "sameAs",
@@ -3192,7 +3232,7 @@ B1_TOKENS += (
     (Path('docs/state-file.md'), 'Before reuse, sc-implement compares the ruling tree against the current tree identity (§Tree identity):'),
     (Path('docs/state-file.md'), 'The cited test lines, design clause and any G1 criterion it traces to must be unchanged.'),
     (Path('docs/state-file.md'), 'Changed premises require a new ruling with `supersedes: "R<n>"`; the default is `null`.'),
-    (Path('docs/state-file.md'), 'entries remain audit history; reuse requires the tree and criteria snapshot checks above.'),
+    (Path('docs/state-resume.md'), 'entries remain audit history; reuse requires the tree and criteria snapshot checks above.'),
     (Path('skills/ship-cycle/SKILL.md'), '(`**/__snapshots__/**`, `**/*.snap`, `**/goldens/**`) and files named `*ratchet*` or `*allowlist*`,'),
     (Path('skills/ship-cycle/SKILL.md'), "covering the paths of the guard file's own changeNature."),
     (Path('skills/sc-qa/SKILL.md'), 'when the golden update is part of the change'),
@@ -3296,12 +3336,13 @@ def check_b1_rules(root: Path, f: Findings) -> None:
                                                               "counts for its gate only at that gate on the current `baseSha`",
                                                               "G12 always re-runs, so the reconcile has no row for it")),
             ("**Rulings survive the reconcile.**", ("`rulings` is never cleared or trimmed by a resume",))):
-        para = " ".join(_paragraph(text, head).split())
+        doc = STATE_RESUME_DOC if head.startswith("**") else STATE_SHAPE_DOC
+        para = " ".join(_paragraph(_read_if(root / doc), head).split())
         if not para:
-            f.error(shown(STATE_SHAPE_DOC), f"no paragraph starting {head!r}")
+            f.error(shown(doc), f"no paragraph starting {head!r}")
         for token in tokens:
             if para and token not in para:
-                f.error(shown(STATE_SHAPE_DOC), f"paragraph {head!r} does not state {token!r}")
+                f.error(shown(doc), f"paragraph {head!r} does not state {token!r}")
 
 
 
@@ -3382,9 +3423,9 @@ B2_TOKENS = (
     (Path('docs/state-file.md'), '"writable": true, "by": "user" }],'),
     (Path('docs/state-file.md'), '"qaEnv": { "emulator": "<AVD/image running>", "build": "<package + version/hash installed>",'),
     (Path('docs/state-file.md'), '"settings": { "<key>": "<value read before change>" }, "restored": true },'),
-    (Path('docs/state-file.md'), '| a `qaEnv` with `restored` absent or not `true` | environment restore pending or mismatched | report and run restore with read-back before continuing; never clears a gate by itself |'),
-    (Path('docs/state-file.md'), 'coverage report or test file, or a verified required source whose transcript path no longer exists'),
-    (Path('docs/state-file.md'), 'clear the gate; reset that required source to `pending`; continue at its owner'),
+    (Path('docs/state-resume.md'), '| a `qaEnv` with `restored` absent or not `true` | environment restore pending or mismatched | report and run restore with read-back before continuing; never clears a gate by itself |'),
+    (Path('docs/state-resume.md'), 'coverage report or test file, or a verified required source whose transcript path no longer exists'),
+    (Path('docs/state-resume.md'), 'clear the gate; reset that required source to `pending`; continue at its owner'),
 )
 
 def check_b2_rules(root: Path, f: Findings) -> None:
@@ -3445,7 +3486,7 @@ B3_TOKENS = (
     (Path('skills/sc-design/SKILL.md'), 'At the one loop cap, continuing requires a loop-cap extension in `pendingDecisions`; no separate counter.'),
     (Path('skills/sc-design/SKILL.md'), 'A decision-delta reopen is exempt from both the >40% and post-G3 re-entry full-round triggers;'),
     (Path('skills/sc-design/SKILL.md'), 'it reads only changed sections and cited lines.'),
-    (Path('docs/state-file.md'), 'The cap also counts each decision-delta reopen round. A clear means the'),
+    (Path('docs/state-resume.md'), 'The cap also counts each decision-delta reopen round. A clear means the'),
     (Path('skills/sc-ship/SKILL.md'), 'Ledger items are never deleted or renumbered.'),
     (Path('skills/sc-ship/SKILL.md'), 'At G12 of every PR touching a flag ledger, and always on the flip PR, compare it with the base branch copy.'),
     (Path('skills/sc-ship/SKILL.md'), 'Every base item id must still exist with the same `item`; missing or rewritten items fail G12.'),
@@ -3471,7 +3512,7 @@ B3_TOKENS = (
     (Path('docs/state-file.md'), 'It is a map keyed by flag: `{ "<flag>": { result, evidence, baseSha, tree } }`.'),
     (Path('docs/state-file.md'), 'Each `state.offEqualsBase[<flag>].result` is `pass`, `fail` or `degrade`.'),
     (Path('docs/state-file.md'), "Aggregate evidence within each flag's entry; never overwrite an earlier failure with a pass."),
-    (Path('docs/state-file.md'), '`offEqualsBase[<flag>].tree`'),
+    (Path('docs/state-resume.md'), '`offEqualsBase[<flag>].tree`'),
     (Path('skills/sc-qa/SKILL.md'), 'Write `state.offEqualsBase[<flag>]: { result, evidence, baseSha, tree }`; `tree` equals `gateTrees.G9`.'),
     (Path('skills/sc-qa/SKILL.md'), '`state.offEqualsBase[<flag>].evidence`'),
     (Path('commands/status.md'), "Read each flag's own `state.offEqualsBase[<flag>]` entry; no entry or stale evidence is `pending`."),
@@ -3517,9 +3558,9 @@ B3_TOKENS = (
     (Path('docs/state-file.md'), 'Each ledger item is `{ id: "F<n>", item, from: "<PR or branch>", addedAt,'),
     (Path('docs/state-file.md'), 'status: "open"|"passed"|"waived", evidence, by }`. Ids are unique in the ledger and never reused.'),
     (Path('docs/state-file.md'), 'The exact ledger result path is `[<item index>].status`; this is not a branch-state field.'),
-    (Path('docs/state-file.md'), '| stale `offEqualsBase[<flag>].tree` vs `gateTrees.G9` | stale OFF evidence | clear it and G9; never reuse |'),
-    (Path('docs/state-file.md'), '| `pendingDecisions` on resume | owner answers pending or recorded | keep every entry as is |'),
-    (Path('docs/state-file.md'), 'Clearing G9 also clears `state.offEqualsBase`, for every result, including `fail` and `degrade`.'),
+    (Path('docs/state-resume.md'), '| stale `offEqualsBase[<flag>].tree` vs `gateTrees.G9` | stale OFF evidence | clear it and G9; never reuse |'),
+    (Path('docs/state-resume.md'), '| `pendingDecisions` on resume | owner answers pending or recorded | keep every entry as is |'),
+    (Path('docs/state-resume.md'), 'Clearing G9 also clears `state.offEqualsBase`, for every result, including `fail` and `degrade`.'),
     (Path('skills/sc-qa/SKILL.md'), 'Every PR touching a flagged nature runs an `offEqualsBase` step, including Tier S and routed QA skips.'),
     (Path('skills/sc-qa/SKILL.md'), 'Compare the flag-OFF build or render against the base commit using a screenshot or render diff.'),
     (Path('skills/sc-qa/SKILL.md'), 'Write `state.offEqualsBase[<flag>]: { result, evidence, baseSha, tree }`; `tree` equals `gateTrees.G9`.'),
@@ -3631,7 +3672,7 @@ def check_b3_rules(root: Path, f: Findings) -> None:
 
 # 0.3.38 (#127): epic cycles and durable artifacts.
 B4_TOKENS = (
-    ('skills/sc-retro/SKILL.md', '| Gate log |', "| Gate log | live `<state dir>/<branch-slug>.log.md`, or the main checkout's archive (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Lifetime, archive and git), or the epic handoff's `log` (`handoffs[].log` in the epic file, including a recovery copy in `artifactDir`) | always the backbone; check sources in this order |"),
+    ('skills/sc-retro/SKILL.md', '| Gate log |', "| Gate log | live `<state dir>/<branch-slug>.log.md`, or the main checkout's archive (§`${CLAUDE_PLUGIN_ROOT}/docs/gate-log.md` — Lifetime, archive and git), or the epic handoff's `log` (`handoffs[].log` in the epic file, including a recovery copy in `artifactDir`) | always the backbone; check sources in this order |"),
     ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', 'In an epic, if archiving fails, copy the complete gate log into `state.artifactDir`.'),
     ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', 'Keep this recovery copy durable, outside every removable worktree.'),
     ('skills/sc-ship/SKILL.md', 'Cleanup (G13)', "Update the just-written `handoffs` entry's `log` to the recovery copy's actual path."),
@@ -3704,11 +3745,11 @@ B4_TOKENS = (
     ('commands/status.md', '', '- From `state.epic.file`: `Epic: <goal> · P<k>/<n> · carries open N · last log row <minutes> ago`'),
     ('commands/status.md', '', 'or `none`; use the linked plan id and count open carries; report a missing epic file.'),
     ('commands/status.md', '', '- **Artifact dir** from `state.artifactDir`: `Artifact dir: <path>` (or `missing`).'),
-    ('docs/state-file.md', 'Resume reconcile', '| absent `state.artifactDir` (before 0.3.38) | unknown artifact directory | record the directory stages actually used if found; else report |'),
-    ('docs/state-file.md', 'Resume reconcile', '| `state.epic.file` missing on disk | missing epic file | report and park; never recreate silently |'),
+    ('docs/state-resume.md', 'Resume reconcile', '| absent `state.artifactDir` (before 0.3.38) | unknown artifact directory | record the directory stages actually used if found; else report |'),
+    ('docs/state-resume.md', 'Resume reconcile', '| `state.epic.file` missing on disk | missing epic file | report and park; never recreate silently |'),
     ('skills/ship-cycle/SKILL.md', '| G12 |', "Every carry targeting this PR must be `fixed` with evidence in this diff, `retargeted` to a later plan item with a reason, `filed` with an issue link, or `obsolete` with the `E<n>` that removed its subject; any still `open` fails G12. Failure wins. At the final plan item's G12 no carry may remain `open` or target a later item; each must be fixed, filed or `obsolete`. Eligible targets, dropping, reverting and the final item: `${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Epic file."),
     ('skills/ship-cycle/SKILL.md', '| G13 |', 'epic first: append handoff with archive destination, artifactDir + ≤10 lines of notes, mark merged, advance current; only then archive/remove worktrees/delete state, then stop'),
-    ('docs/state-file.md', 'Resume reconcile', '| populated `state.artifactDir` whose directory is missing on disk | missing artifacts | report and clear every gate whose evidence lives there regardless of recorded value (`pass`, `degrade`, `checklist`, `n/a` with evidence); clearing wins |'),
+    ('docs/state-resume.md', 'Resume reconcile', '| populated `state.artifactDir` whose directory is missing on disk | missing artifacts | report and clear every gate whose evidence lives there regardless of recorded value (`pass`, `degrade`, `checklist`, `n/a` with evidence); clearing wins |'),
     ('docs/visual-check.md', '', '`state.artifactDir` using a slugified profile name.'),
     ('skills/sc-ship/SKILL.md', '', '`state.artifactDir` and the epic dir must be outside the feature worktree and every per-stack worktree.'),
     ('skills/sc-ship/SKILL.md', '', 'In the main checkout both must be git-ignored (`git check-ignore -q`); else refuse and use the default.'),
@@ -3809,6 +3850,7 @@ def main(argv: list[str]) -> int:
     check_host_adapter(root, f)
     check_g13_confirmed_merge(root, f)
     check_skill_parts(root, f)
+    check_authoring_limits(root, f)
     check_total_size(root, f)
     check_precedence(root, f)
     check_design_only(root, f)

@@ -1,6 +1,9 @@
 # Visual check — the live loop, visual evidence and the accessibility floor (UI natures)
 
-The gates are shaped for logic: a failing test, then green, then a baseline diff. For UI work the meaningful
+Contents: Live visual loop (inside sc-implement) · Visual evidence (G9, G11) ·
+Accessibility floor — named checks · Design-tool adapter (optional)
+
+For UI work the meaningful
 evidence of *appearance* is the owner looking at the running app on the device they judge on. This file
 states that rule once; sc-implement, sc-design, sc-review, sc-qa and sc-ship point here. Tables and JSON
 one-liners here are exempt from the 110-column prose limit.

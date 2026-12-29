@@ -1,5 +1,8 @@
 # Heavy work — serializing resource-hungry jobs on a small host
 
+Contents: What is heavy · Settings (overlay `env`, all optional) · Running a one-shot heavy job (suite, build) · Long-lived heavy jobs (emulator, dev server, daemons) · Headroom (`heavyHeadroomMB`) ·
+Parallel cycles and the heavy lock · Human preconditions: never hold the lock while waiting (#153) · Rules for the orchestrator · No `flock` (Windows, minimal images) · When `env` is ignored
+
 Several things can run at once and exhaust memory: a test suite with many workers, a release build, an
 emulator, a dev server, a browser, a CI runner on the same box. This file is the single home of the rule;
 the orchestrator, sc-implement, sc-review and sc-qa point here instead of giving ad-hoc advice.

@@ -1,9 +1,8 @@
 # Implementer status — the report contract every implementer ends with
 
-An implementer's doubts and blockers used to arrive as free prose at the end of a long run, where they were
-lost or answered with a blind retry. Some runs ended with "waiting for the test run" and no report at all,
-and the orchestrator only noticed because nothing happened next. The contract below makes the ending
-explicit: every implementer turn ends with one status, and "I stopped without finishing" is a status, not
+Contents: The block the prompts carry · Telemetry entry
+
+Every implementer turn ends with one status, and "I stopped without finishing" is a status, not
 silence. sc-implement routes each status (§sc-implement — Route the implementer's status).
 
 **Who carries it.** Every agent sc-implement dispatches to change code — a stack implementer, a

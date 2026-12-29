@@ -35,7 +35,7 @@ cycle you coordinate, check each open dispatch and the owner:
 |---|---|---|
 | alive | written since the last check, or idle under `stallMinutes` | running |
 | alive | nothing new for `stallMinutes` | "alive, no progress": look at its last output; a permission prompt waiting for the user is a common cause |
-| gone | present | finished or cut off: read it as evidence, not as a result (§state-file.md — Resume reconcile) |
+| gone | present | finished or cut off: read it as evidence, not as a result (§state-resume.md — Resume reconcile) |
 | gone | absent | **not running**: tell the user now, then re-dispatch or resume |
 | the host cannot tell | either | "unknown, last recorded <time>" — never "running" |
 

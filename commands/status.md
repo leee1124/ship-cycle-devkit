@@ -9,7 +9,7 @@ Show the current ship-cycle run status by reading its state file (read-only — 
 !`slug="$(git branch --show-current | tr '/' '-')"; if [ -z "$slug" ]; then echo "NO_BRANCH"; else cat ".claude/ship-cycle/$slug.json" 2>/dev/null || echo "NO_STATE"; fi`
 
 Last rows of this cycle's gate log (append-only history,
-§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log):
+§`${CLAUDE_PLUGIN_ROOT}/docs/gate-log.md`):
 
 !`slug="$(git branch --show-current | tr '/' '-')"; f=".claude/ship-cycle/$slug.log.md"; if [ -n "$slug" ] && [ -f "$f" ]; then tail -n 8 "$f"; else echo "NO_LOG"; m="$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')"; ls -t "$m/.claude/ship-cycle/archive/$slug"-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*.log.md 2>/dev/null | head -n 3; fi`
 

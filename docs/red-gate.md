@@ -1,9 +1,9 @@
 # When a gate goes red — reproduce, one hypothesis at a time, and keep the record
 
-The gate table's "On failure" column used to say only "debugger → sc-implement". When the loop cap ran out
-it was usually not three different fixes that failed but the same guess tried three times: a fix applied
-without reproducing the failure, a rerun until it went green, a resumed session retrying the change the
-previous session had already disproved. This file is the protocol every agent sent to fix a red gate
+Contents: The protocol · A fix that adds structure goes to sc-design first ·
+The record: `state.debug` · Flaky and order-dependent failures
+
+This file is the protocol every agent sent to fix a red gate
 follows. It is stated here once; sc-implement (G5, G6, G7, G7b), sc-qa (G9) and the orchestrator's gate
 table point to it.
 
@@ -48,7 +48,7 @@ restatement of the symptom.
      unless their suite is rechecked, as that doc says).
    - **(c) Not reproducible anywhere.** After the fixed count of runs (§Flaky) on both trees: record the
      runs in `state.debug`, park the cycle and ask the user
-     (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Parking).
+     (§`${CLAUDE_PLUGIN_ROOT}/docs/state-resume.md` — Parking).
 2. **Read the actual error.** The full text of the first failure, from the runner's report where there is
    one (`<failure>` vs `<error>`, `FAILED` vs `ERROR`), not the summary line and not the last error of a
    cascade. N identical infrastructure errors are one broken check.
@@ -166,7 +166,7 @@ cap).
   fix-round report missing it is re-asked once as a context fetch (outside `loops[G]`), never routed as
   `BLOCKED` (no report): the rest of the report is a report.
 - **Consumers.** sc-implement passes the rejected entries for a failure into every later fix brief for it
-  (do not retry); the resume reconcile keeps them (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Resume
+  (do not retry); the resume reconcile keeps them (§`${CLAUDE_PLUGIN_ROOT}/docs/state-resume.md` — Resume
   reconcile), so the rejected entries survive a restart, so no disproved cause is retried by a resumed
   session or a fresh agent; sc-ship's cost readout prints one line per failure; sc-retro reads them for
   loops. None decides a gate.

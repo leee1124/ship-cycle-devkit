@@ -1,10 +1,9 @@
 # Candidate bake-off — N attempts at the same problem, judged
 
-Every other parallelism in this kit is **partition** parallelism: exclusive, non-competing slices —
-worktree-per-stack, file-ownership waves, architects split by axis. Each agent owns a different piece and
-the pieces are meant to fit together.
+Contents: When it earns its cost · The stances must actually differ ·
+Judge on criteria fixed before the candidates exist · Synthesis is where a bake-off usually goes wrong · Record it
 
-A **bake-off** is the opposite shape: N agents attack the *same* problem independently, a judge panel picks
+In a **bake-off**, N agents attack the *same* problem independently, a judge panel picks
 a winner, and the winner is synthesized with whatever the runners-up got right. For most changes the
 single-track pipeline is correct and several times cheaper.
 
@@ -43,7 +42,7 @@ they may trigger a question, never a run. When all three hold, ask once per cycl
   `pendingDecisions` entry: a later yes does not reopen the design.
 - **Record it** in `state.bakeOff.offer` when asking (`answer: null`), then the answer (`yes`, `no`, `none`).
   A resumed cycle asks again only on `null`, and a `yes` without candidates starts the fan-out.
-- Do not offer it when a condition is missing. An offer on every design is noise the user learns to dismiss.
+- Do not offer it when a condition is missing.
 
 **Tier interaction.** A bake-off multiplies the design stage by N; it belongs on Tier L and needs a stated
 reason to appear on Tier M. It never appears on Tier S.
@@ -114,11 +113,7 @@ economize.
 
 ## Synthesis is where a bake-off usually goes wrong
 
-The winner is a starting point, not a verdict. Grafting the runners-up's good ideas is the point of running
-several — and it is also how you end up with a design that no candidate actually validated, assembled from
-parts that each worked in a different context.
-
-So:
+The winner is a starting point, not a verdict.
 
 - **Name every graft explicitly** in the synthesized doc: what was taken, from which candidate, and why it
   survives outside the design that produced it.

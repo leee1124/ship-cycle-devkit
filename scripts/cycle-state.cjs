@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Writes a cycle's state file and its gate-log row in one call, so neither falls behind the other (#196), and applies
-// the epic hand-off after a merge (#202). Shapes and rules: docs/state-file.md. Dependency-free.
+// the epic hand-off after a merge (#202). Shapes and rules: docs/state-file.md, docs/gate-log.md. Dependency-free.
 //
 //   node cycle-state.cjs gate   --state F --gate G6 --result pass --tree <id> [--evidence T]
 //   node cycle-state.cjs gate   --state F --gate G8 --result fail --tree <id> [--loop count|keep|none]
@@ -21,7 +21,7 @@ const path = require("path");
 const GATES = ["G1", "G2", "G3", "G4", "G5", "G6", "G7", "G7b", "G8", "G9", "G10", "G11", "G12", "G13"];
 const TREE_GATES = new Set(["G5", "G6", "G7", "G7b", "G8", "G9"]);
 const STAGES = ["sc-brainstorm", "sc-design", "sc-tdd", "sc-implement", "sc-review", "sc-qa", "sc-ship",
-  "complete", "failed", "cancelled"]; // `parked` has its own steps (docs/state-file.md - Parking)
+  "complete", "failed", "cancelled"]; // `parked` has its own steps (docs/state-resume.md - Parking)
 const RESULTS = ["pass", "fail", "degrade", "checklist", "skip"];
 const LOOP_CAP = 3;
 const CELL_MAX = 200;
@@ -96,14 +96,14 @@ function splitDesignKey(state) {
 
 function openLog(stateFile, state) {
   const file = stateFile.replace(/\.json$/, ".log.md");
-  if (file === stateFile || !fs.existsSync(file)) refuse(`no gate log at ${file}: create it as in docs/state-file.md`);
+  if (file === stateFile || !fs.existsSync(file)) refuse(`no gate log at ${file}: create it as in docs/gate-log.md`);
   const text = fs.readFileSync(file, "utf8");
   const header = /^<!-- ship-cycle gate log · branch: (.+?) · goal:/.exec(text);
   if (header && state.branch && header[1] !== state.branch) refuse(`the gate log belongs to branch ${header[1]}`);
   return { file, text };
 }
 
-// Order matters: newlines, then the cut, then the escape (docs/state-file.md - Cell escaping).
+// Order matters: newlines, then the cut, then the escape (docs/gate-log.md - Cell escaping).
 function cell(raw) {
   let text = String(raw || "").replace(/\r\n|\r|\n/g, " ").trim();
   if (Array.from(text).length > CELL_MAX) text = `${Array.from(text).slice(0, CELL_MAX - 1).join("")}…`;

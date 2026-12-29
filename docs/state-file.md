@@ -1,7 +1,10 @@
 # Cycle state file — shape, naming, collisions, migration
 
-The per-cycle state file is `.claude/ship-cycle/<branch-slug>.json` (§ship-cycle — State). This file holds
-the mechanics that only matter when something unusual happens to its name or its predecessor.
+The per-cycle state file is `.claude/ship-cycle/<branch-slug>.json` (§ship-cycle — State). Resume, parking and
+the reconcile: `${CLAUDE_PLUGIN_ROOT}/docs/state-resume.md`; the gate log: `${CLAUDE_PLUGIN_ROOT}/docs/gate-log.md`.
+
+Contents: Shape · Tree identity · Epic file · The slug · Where it lives, and why `/status` must run there ·
+Collision guard · Stage values · Migration (PREFLIGHT-only, one-time) · Per-role tiers
 
 ## Shape
 
@@ -219,45 +222,10 @@ bare case id (captured at PREFLIGHT) or `{ "case", "capturedAt": "<stage>" }` (a
 Shape and rules: `${CLAUDE_PLUGIN_ROOT}/docs/test-baseline.md`.
 
 `gateTrees[G]` is the **tree identity** of the worktree a tree-dependent gate (G5, G6, G7, G7b, G8, G9) was
-judged on, written with its `pass` (or `checklist`/`degrade`) by the stage that sets it. It is a tree, not
-`HEAD`, because the code stays uncommitted until sc-ship: a `HEAD` sha would not change when the judged code
-did. A pass without a tree cannot be shown to cover the tree that ships, so the reconcile treats it as
+judged on, written with its `pass` (or `checklist`/`degrade`) by the stage that sets it. A pass without a tree cannot be shown to cover the tree that ships,
+so the reconcile treats it as
 evidence gone. `gitFreeze.releasedBy` names who released the freeze: `"self"`, or the branch of another
-cycle that released it (§Parking).
-
-### Tree identity
-
-**Before G12 (#154):** any difference outside the docs globs after G9 ran (UI or contract files are typical), including
-base-merge conflict resolutions, invalidates G9 even when the merge was clean; sc-ship checks this
-mechanically before opening the PR and clears G9 so QA re-runs.
-
-Stage everything — tracked, modified and untracked, minus ignored files and this run's state — into a
-throwaway index and write it as a tree. The real index is never touched, and the pathspecs are anchored at
-the repo root so the id does not depend on the current directory:
-
-```bash
-idx="$(mktemp -d)/index"
-GIT_INDEX_FILE="$idx" git read-tree HEAD &&
-GIT_INDEX_FILE="$idx" git add -A -- ':/' &&
-GIT_INDEX_FILE="$idx" git rm -r -q --cached --ignore-unmatch -- ':(top).claude/ship-cycle' &&
-GIT_INDEX_FILE="$idx" git write-tree      # → the tree id
-rm -rf "$(dirname "$idx")"
-```
-
-The state dir is dropped with `rm --cached` rather than an `:(exclude)` pathspec: when it is gitignored, an
-exclude naming it makes `git add` exit 1 and the chain yields no id. Treat an empty id as a failed check, never
-as a match. The writer and the reconcile run exactly this, so equal ids mean an equal worktree. Committing does
-not change the id (with the state dir untracked, a clean worktree's id is `HEAD^{tree}`), so sc-ship's
-commits keep every recorded tree valid. The one allowed difference is the docs sc-ship adds at G10: a recorded tree still holds when
-
-```bash
-git diff --quiet <recorded tree> <current tree> -- ':/' <one ':(exclude,top)<glob>' per docs glob>
-```
-
-exits 0, with the docs globs from overlay `changeNature`'s docs rule, anchored at the root (no overlay:
-`README.md`, `CHANGELOG.md` and `docs/` only — a bare `*.md` would also excuse edits to markdown that *is*
-code, such as skill files). Any other difference clears the gate. Ignored, untracked files (`.env`, build
-output) are outside the id by design: changing only those does not invalidate a gate.
+cycle that released it (§state-resume.md — Parking).
 
 `route` is the plan confirmed at G1 (§ship-cycle — Route plan): one entry per stage after sc-brainstorm,
 `"run"` or `"skip: <reason>"`; `sc-implement`, `sc-review` and `sc-ship` are always `"run"`, and `sc-tdd`
@@ -441,41 +409,6 @@ started before 0.3.48.
 `state.epic.file` is the epic JSON path; `state.epic.pr` is this cycle's plan id, `P<n>`.
 Absent on a cycle started before 0.3.38. Rules: §ship-cycle — Epic coordination.
 
-### Epic file
-
-The file is `<epic dir>/epic.json`; overlay `epic.dir` overrides the default epic directory:
-`${XDG_CACHE_HOME:-~/.cache}/ship-cycle/epic-<slug>/`, outside every checkout and session scratchpad.
-The epic directory follows the artifact directory rule above.
-The G1 writer creates it on confirmation; each PR reads it, and sc-ship updates carries and handoffs.
-
-```json
-{ "goal": "<epic goal>",
-  "plan": [{ "id": "P1", "title": "...", "status": "active", "branch": "...", "pr": "...",
-             "dependsOn": [] }],
-  "current": "P1",
-  "decisions": [{ "id": "E1", "text": "...", "by": "...", "at": "<iso>" }],
-  "carries": [{ "id": "K1", "from": "P1", "finding": "...", "target": "P2", "status": "open",
-                "evidence": "..." }],
-  "handoffs": [{ "from": "P1", "at": "<iso>", "log": "<archived gate log>",
-                 "artifactDir": "<path>", "notes": "..." }],
-  "stallMinutes": 60 }
-```
-
-Plan status is `planned` | `active` | `merged` | `dropped`; `dependsOn` is an array of plan ids.
-Carry target is `P<n>` | `issue:<n>` | null; status is `open` | `fixed` | `retargeted` | `filed` | `obsolete`.
-Ids (`P<n>`, `E<n>`, `K<n>`) are unique and never reused; plan items and carries are never deleted.
-Change their status instead. `current` names the current plan item.
-Decisions bind later PRs: each later G1 lists them.
-Contradicting a decision needs the user's words and a new `E<n>` whose text supersedes it.
-Plan edits (split, add, drop) need user confirmation, an active cycle `route` row and a new `decisions` entry.
-Retarget only to a later plan item whose status is `planned` or `active`; never `dropped` or `merged`.
-Before dropping a plan item, resolve every carry targeting it: fix, retarget to an eligible item, file, or mark `obsolete`.
-The final plan item is the last item not `dropped`.
-**Reverting a merged item (#208)** is a new plan item with its own cycle and PR, backed by a `decisions` entry
-in the user's words. The original keeps `merged`; the new item names it in `"reverts": "P<k>"`,
-and at the revert's G13 the original gets `"revertedBy": "P<n>"`.
-A carry whose subject was removed becomes `obsolete`, with that decision's id in `evidence`; nothing else may use it.
-
 `offEqualsBase` (written by sc-qa; read by G9, resume and `/status`) records the OFF-path comparison.
 It is a map keyed by flag: `{ "<flag>": { result, evidence, baseSha, tree } }`.
 Each `state.offEqualsBase[<flag>].result` is `pass`, `fail` or `degrade`.
@@ -571,8 +504,9 @@ A check counts for its gate only at that gate on the current `baseSha`; G12
 always re-runs, so the reconcile has no row for it. Absent on a cycle started before 0.3.35. Rules:
 §ship-cycle — Stage 0.9.
 
-`parked` is `null` unless `stage` is `parked` (§Parking). `reconcile` is append-only, one entry per resume
-(§Resume reconcile).
+`parked` is `null` unless `stage` is `parked` (§state-resume.md — Parking).
+`reconcile` is append-only, one entry per resume
+(§state-resume.md — Resume reconcile).
 
 `coverage` (written at G6) and `baseline.coverage` (written at PREFLIGHT) hold one entry per nature;
 values and rules are in sc-implement G6.
@@ -594,6 +528,75 @@ in `deviceRestore`, the prototype `cleanup` check, and capture paths in `state.a
 
 `visualCheck[<nature>].restored` is `true` or `"mismatch: <key>"`, beside `deviceRestore`, never inside it.
 It is absent while pending; read-back covers only the saved values in `deviceRestore`.
+
+## Tree identity
+
+**Before G12 (#154):** any difference outside the docs globs after G9 ran (UI or contract files are typical), including
+base-merge conflict resolutions, invalidates G9 even when the merge was clean; sc-ship checks this
+mechanically before opening the PR and clears G9 so QA re-runs.
+
+Stage everything — tracked, modified and untracked, minus ignored files and this run's state — into a
+throwaway index and write it as a tree. The real index is never touched, and the pathspecs are anchored at
+the repo root so the id does not depend on the current directory:
+
+```bash
+idx="$(mktemp -d)/index"
+GIT_INDEX_FILE="$idx" git read-tree HEAD &&
+GIT_INDEX_FILE="$idx" git add -A -- ':/' &&
+GIT_INDEX_FILE="$idx" git rm -r -q --cached --ignore-unmatch -- ':(top).claude/ship-cycle' &&
+GIT_INDEX_FILE="$idx" git write-tree      # → the tree id
+rm -rf "$(dirname "$idx")"
+```
+
+The state dir is dropped with `rm --cached` rather than an `:(exclude)` pathspec: when it is gitignored, an
+exclude naming it makes `git add` exit 1 and the chain yields no id. Treat an empty id as a failed check, never
+as a match. The writer and the reconcile run exactly this, so equal ids mean an equal worktree. Committing does
+not change the id (with the state dir untracked, a clean worktree's id is `HEAD^{tree}`), so sc-ship's
+commits keep every recorded tree valid. The one allowed difference is the docs sc-ship adds at G10: a recorded tree still holds when
+
+```bash
+git diff --quiet <recorded tree> <current tree> -- ':/' <one ':(exclude,top)<glob>' per docs glob>
+```
+
+exits 0, with the docs globs from overlay `changeNature`'s docs rule, anchored at the root (no overlay:
+`README.md`, `CHANGELOG.md` and `docs/` only — a bare `*.md` would also excuse edits to markdown that *is*
+code, such as skill files). Any other difference clears the gate. Ignored, untracked files (`.env`, build
+output) are outside the id by design: changing only those does not invalidate a gate.
+
+## Epic file
+
+The file is `<epic dir>/epic.json`; overlay `epic.dir` overrides the default epic directory:
+`${XDG_CACHE_HOME:-~/.cache}/ship-cycle/epic-<slug>/`, outside every checkout and session scratchpad.
+The epic directory follows the artifact directory rule above.
+The G1 writer creates it on confirmation; each PR reads it, and sc-ship updates carries and handoffs.
+
+```json
+{ "goal": "<epic goal>",
+  "plan": [{ "id": "P1", "title": "...", "status": "active", "branch": "...", "pr": "...",
+             "dependsOn": [] }],
+  "current": "P1",
+  "decisions": [{ "id": "E1", "text": "...", "by": "...", "at": "<iso>" }],
+  "carries": [{ "id": "K1", "from": "P1", "finding": "...", "target": "P2", "status": "open",
+                "evidence": "..." }],
+  "handoffs": [{ "from": "P1", "at": "<iso>", "log": "<archived gate log>",
+                 "artifactDir": "<path>", "notes": "..." }],
+  "stallMinutes": 60 }
+```
+
+Plan status is `planned` | `active` | `merged` | `dropped`; `dependsOn` is an array of plan ids.
+Carry target is `P<n>` | `issue:<n>` | null; status is `open` | `fixed` | `retargeted` | `filed` | `obsolete`.
+Ids (`P<n>`, `E<n>`, `K<n>`) are unique and never reused; plan items and carries are never deleted.
+Change their status instead. `current` names the current plan item.
+Decisions bind later PRs: each later G1 lists them.
+Contradicting a decision needs the user's words and a new `E<n>` whose text supersedes it.
+Plan edits (split, add, drop) need user confirmation, an active cycle `route` row and a new `decisions` entry.
+Retarget only to a later plan item whose status is `planned` or `active`; never `dropped` or `merged`.
+Before dropping a plan item, resolve every carry targeting it: fix, retarget to an eligible item, file, or mark `obsolete`.
+The final plan item is the last item not `dropped`.
+**Reverting a merged item (#208)** is a new plan item with its own cycle and PR, backed by a `decisions` entry
+in the user's words. The original keeps `merged`; the new item names it in `"reverts": "P<k>"`,
+and at the revert's G13 the original gets `"revertedBy": "P<n>"`.
+A carry whose subject was removed becomes `obsolete`, with that decision's id in `evidence`; nothing else may use it.
 
 ## The slug
 
@@ -620,7 +623,7 @@ clobber another cycle.
 
 Reusing one branch for a **new** goal overwrites its prior completed file. That is acceptable: state is
 gitignored run-state, and the PR plus git history hold the real record. The same guard applies to the gate
-log (§Gate log): its header names the exact `branch`, and a log whose header names a different branch is
+log (§gate-log.md): its header names the exact `branch`, and a log whose header names a different branch is
 not appended to.
 
 ## Stage values
@@ -638,229 +641,6 @@ and `cancelled` are terminal.
 
 `branchCreated` is `true` only when PREFLIGHT created the branch; absent (a pre-0.3.13 or migrated file) is
 treated as `false`, so a cancel cleanup keeps the branch.
-
-## Resume and selection
-
-Read `.claude/ship-cycle/<current-branch-slug>.json`:
-
-- a mid-pipeline `stage` → resume that cycle (reconcile first, §Resume reconcile);
-- `parked` → **ask "resume or replace?"** — PREFLIGHT with a new goal never resumes it silently and never
-  overwrites it silently, because the file is the only record of where the cycle paused. `/resume` is the
-  explicit "resume";
-- `complete` / `failed` / `cancelled` / absent → a fresh cycle for this branch (init a new file).
-
-## Parking
-
-Users re-prioritise mid-cycle — sc-brainstorm waiting on answers is the common case — and without a state
-for "paused on purpose" the operator tracks it by hand. Park from **any** non-terminal stage, on the user's
-request:
-
-1. **Stop in-process work.** Let stage subagents finish or stop them; they die with the session anyway, and
-   a stopped one's output is not a result (§Resume reconcile).
-2. **Settle review jobs.** Poll each `running` or `launching` `reviewJobs` entry once (a `launching` one with
-   no id is resolved as sc-review's orphan rule says). A **live-tree** job (`snapshot: false`) holds the
-   freeze for as long as it runs, and a parked branch may sit for days — so **refuse to park** while one is
-   active: supersede or cancel it, or re-launch it on a snapshot and release the freeze, first. A
-   snapshot-mode job reads a copy, not the branch, so it may stay running and be held.
-3. **Record what is still live.** Name every still-`running`/`launching` job in `parked.holds.reviewJobs`,
-   and set `holds.gitFreeze: true` if the freeze is still `active` (it can only be a snapshot-mode freeze
-   mid-capture; a stale one is released here). A cycle must not park with a live job or an active freeze
-   that `holds` does not name — an unrecorded hold is invisible to every other cycle's freeze scan.
-4. Write `parked = { reason, resumeStage: <the stage being left>, at, holds }`, then `stage = "parked"`,
-   and append a `parked` line to the gate log (§Gate log).
-
-A held freeze stays binding while parked, for this cycle and for every other cycle's freeze scan — with one
-release valve, because nobody may be around to release it: **another cycle may release a parked cycle's
-freeze** once every held job is terminal or older than overlay `maxWaitMinutes`. It sets `releasedAt` and
-`releasedBy: <its own branch>` in the parked file and touches nothing else there. Re-read that file
-immediately before writing, and abort if its `stage` or `gitFreeze` changed since the check — the owner may
-have resumed, and a release racing a resume frees a branch its owner is about to freeze again.
-
-Parking is not a gate outcome: it records nothing in `gates`, and it **does not reset `loops`** — a pause is
-not a fresh attempt, so the cap survives it.
-
-## Resume reconcile
-
-When a session ends, in-process subagents die and the state file outlives them, so the file can claim more
-or less than the worktree shows. `/resume` and PREFLIGHT's resume path run this before continuing.
-
-The **recorded stage** is `parked.resumeStage` when `stage` is `parked`, else `stage`. The reconcile
-compares worktree evidence with it and with `gates`:
-
-| evidence | mismatch it reports | effect |
-|---|---|---|
-| a tree-dependent gate (G5–G9) with any value — `pass`, `degrade`, `checklist`, `fail`, or a diff-dependent `n/a` such as `n/a: Tier S — <reason>` — whose `gateTrees[G]` is missing, or differs from the current tree identity outside the docs globs (§Tree identity). Only a config-based `n/a` (e.g. `n/a: no releaseSmoke config`) and, with `route.kind = "design-only"`, `n/a: route — design-only route` are exempt | the gate judged a different tree | clear the gate (clearing G9 also clears every `releaseSmoke` entry, `"n/a"` included — applicability depends on the diff); continue at its owner |
-| populated `state.artifactDir` whose directory is missing on disk | missing artifacts | report and clear every gate whose evidence lives there regardless of recorded value (`pass`, `degrade`, `checklist`, `n/a` with evidence); clearing wins |
-| absent `state.artifactDir` (before 0.3.38) | unknown artifact directory | record the directory stages actually used if found; else report |
-| `state.epic.file` missing on disk | missing epic file | report and park; never recreate silently |
-| stale `offEqualsBase[<flag>].tree` vs `gateTrees.G9` | stale OFF evidence | clear it and G9; never reuse |
-| `owner` naming another agent, or a `dispatches` entry with `endedAt` null | who is alive (§cycle-ownership.md — Liveness); settled before this reconcile writes anything | the token in your brief → it is you; owner alive → stop, one owner per cycle; gone → take over and close the entry; unknown → ask |
-| a non-null `checkpoint` | work cut off inside a stage | compare its files, locks and pids with the machine (§cycle-ownership.md — Checkpoint); never clears or passes a gate by itself |
-| `pendingDecisions` on resume | owner answers pending or recorded | keep every entry as is |
-| uncommitted or untracked files (`git status --porcelain`) | changes while the recorded stage is before `sc-tdd` | report only — tree-dependent gates are judged by the row above |
-| commits since the base (`git log <base>..HEAD`) | code committed while the recorded stage is before `sc-tdd` (not on a design-only route, whose commits are design docs); a G4/G5 `pass` with no change at all | report; clear a pass that lost its evidence |
-| test files in the diff vs the base | **tests exist but G4 not recorded** | continue at `sc-tdd`, which confirms Red (against the base if code is already there) before recording G4 |
-| a recorded `pass` whose other evidence is gone — a missing artifact path, coverage report or test file, or a verified required source whose transcript path no longer exists | the gate and what vanished | clear the gate; reset that required source to `pending`; continue at its owner |
-| a `qaEnv` with `restored` absent or not `true` | environment restore pending or mismatched | report and run restore with read-back before continuing; never clears a gate by itself |
-| a `manualGate` entry `passed` or `waived` whose `tree` differs from the current tree in a file under its `covers` (all files when absent) | an outcome on a tree that has since changed | set it back to `pending` and write a `manual-gate` row; never clear the entry |
-| a G5/G6 `pass` or `checklist` with a `testReports[G]` nature entry that is not `pass`, `n/a: <reason>` or (`checklist` only) `deferred: …`, a nature in `state.nature` with no entry, a `treeAfter` that differs from `gateTrees[G]`, a `"deferred: …"` string that does not name every suite of the nature or names one not in `baseline.unrunnableHere`, a `pass` with a `"deferred: …"` string entry or a non-empty `deferred` id list, or a `checklist` with neither (except a G6 whose `coverage` entry is `undetermined (ci-deferred)`) — while `testReports` exists; or with no `testReports` key at all | a pass on a stale, raced or missing test report; no key at all (a cycle started before 0.3.32 has none) | clear the gate and continue at `sc-implement`; only a wholly absent `testReports` key is report only |
-| a gate recorded `pass` for a stage **after** the recorded stage (G8 `pass` while it reads `sc-tdd`) | a pass the pipeline could not have produced yet | clear the gate |
-| subagents running when the session died — the recorded stage, `bakeOff` candidates without a `docPath`, `reviewJobs` still `running`/`launching`, a wave check whose barrier qualifies — `route.waveCheck` is `"run"`, a later wave exists, the `waveBarriers` entry is `tier` `L` and not superseded, and no `waveReviews` entry has that barrier's `tree` | their output is lost: partial files are evidence to inspect, not results | their stage is not done; a review job is polled, never relaunched (`/resume` step 6); a wave check is rerun — cheap and idempotent |
-
-**Inference only ever lowers.** The reconcile may move the stage earlier and clear a `pass` (to `—`); it
-never turns a `route` entry from `run` to `skip` (a missing `route` stays missing, §Shape); it
-never records a `pass` and never continues later than the recorded stage, however finished the worktree
-looks — a gate passes only when its stage produces the evidence. Continue from the earliest stage any row
-points at.
-
-**Debug entries survive the reconcile.** `debug` is never cleared or trimmed by a resume, whatever it
-clears: the rejected entries survive a restart, so no disproved cause is retried by the next session or
-agent. Entries are written from a finished report only, so none is ever
-pending; a round that died without reporting left no entry, and its hypothesis is simply untested.
-
-**Rulings survive the reconcile.** `rulings` is never cleared or trimmed by a resume, like `debug`:
-entries remain audit history; reuse requires the tree and criteria snapshot checks above.
-
-**A clear does not count against `loops`.** The cap also counts each decision-delta reopen round. A clear
-means the evidence for a past attempt is gone, not that the work failed — counting it would let a
-crashed session spend a cycle's retries.
-
-Output, printed and appended to `reconcile`: `recordedStage`, `continueFrom`, each mismatch with its
-evidence (path, sha, missing file), and the gates it `cleared` — or `no mismatches`. The gate log gets one
-`cleared` line per cleared gate and one `resume` line (§Gate log).
-
-Clearing G9 also clears `state.offEqualsBase`, for every result, including `fail` and `degrade`.
-
-## Gate log
-
-The state file says where a cycle **is**; nothing in it says how it got there, and G13 deletes it. A
-reviewer, a hook or the user who wants to check that the cycle was actually followed needs a record that
-survives the merge. That record is an **append-only gate log** in the host's state directory, beside the
-state file: `<state dir>/<branch-slug>.log.md`, where the state dir is `.claude/ship-cycle/` on Claude Code
-and `.codex/ship-cycle/` on Codex (§`${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md`; same slug, same
-working directory, §The slug). The rest of this section writes the Claude path; read it as the host's.
-
-**The state file stays authoritative.** The log is a history for humans, sc-ship's PR summary and
-`/resume`'s explanation; no gate, loop count, reconcile row or stage choice is ever *decided* from it. When
-the two disagree, the state file wins and the disagreement is reported — the log is not evidence for a
-`pass` (§Resume reconcile: inference only lowers).
-
-### Format
-
-PREFLIGHT's init creates the file with a header line naming the exact `branch` and `goal` and a table
-header; every transition after that appends **one row**:
-
-```markdown
-<!-- ship-cycle gate log · branch: feat/rate-limit · goal: add rate limiting to login -->
-| at (UTC) | stage | gate | result | evidence |
-|---|---|---|---|---|
-| 2026-11-04T09:02:11Z | sc-brainstorm | — | enter | PREFLIGHT: size M, nature backend, risk auth |
-| 2026-11-04T09:20:40Z | sc-brainstorm | G1 | pass | acceptance criteria: <artifact dir>/criteria.md |
-| 2026-11-04T09:20:41Z | sc-brainstorm | route | confirmed | stages.sc-design: skip |
-| 2026-11-04T09:21:05Z | sc-design | G2/G3 | n/a: route — config bump, nothing to design | — |
-| 2026-11-04T10:02:13Z | sc-implement | G6 | fail (loop 1/3) | 2 new failures: RateLimitTest#burst |
-| 2026-11-04T10:40:56Z | sc-implement | G6 | pass | coverage 84.2% ≥ floor 78.1 · tree 4b1e… |
-| 2026-11-04T11:15:00Z | parked | — | parked | waiting on product for the limits · resume sc-review |
-| 2026-11-05T08:00:12Z | sc-review | G8 | cleared | reconcile: tree changed since G8 |
-```
-
-- **at** — UTC ISO-8601 with `Z`, second precision.
-- **stage** — the stage recorded in state when the line is written (one of §Stage values).
-- **gate** — the gate id as the gate table writes it (`G7b`, `G2/G3`), `—` for a stage change, or `route`
-  for a route-plan change (written by sc-brainstorm at G1, and by whoever grows or re-confirms the route —
-  the orchestrator, a stage's "Route first" check, sc-tdd finding a contract), or `cross-artifact` for a run
-  of the cross-artifact check (result `clear`, `blocked` or `n/a: <reason>`), or `manual-gate` for a
-  pre-merge manual-gate item's outcome (result `pending`, `passed`, `failed (loop n/3)` or `waived`;
-  evidence: the item's `id`).
-- **result** — exactly the value written to `gates` (`pass`, `fail`, `degrade`, `checklist`, `skip`,
-  `n/a: <reason>` with the reason verbatim), plus `(loop n/3)` on a `fail`; for a stage change `enter`,
-  `parked`, `resume` or the terminal value; for a `route` row `confirmed`, `grew` or `reconfirmed`
-  (evidence: the `state.route` keys it changed, e.g. `stages.sc-design: run · loop cap G8`, or for a
-  routing change the `models.<k>` / `effort.<k>` keys); `cleared` for
-  a reconcile clear; `deferred: <part>` for each manual-gate deferral as it is recorded.
-- **post-hoc G4** — work adopted into a cycle after code already existed (§ship-cycle Entry triage, late
-  entry) cannot show a Red that was never seen: the G4 row is `pass` with evidence
-  `post-hoc: Red not observed before code · <tests or sha>`, and sc-ship's summary shows it as written.
-- **red-skipped G4** (#157) — tests written first but the failing run not executed: the G4 row is `pass` with
-  evidence `red-skipped: <reason>`; sc-ship's G11 claim map shows it automatically for the claims those tests
-  cover, and the PR body carries the reason.
-- **evidence** — a short pointer, never the evidence itself: a path, a test id, a tree id prefix, a job id,
-  a CI link; `—` when there is none. A G2/G3 row written after a finished critic round names the round and
-  its mode: `critic round <n> · delta|full|verify · <k> open` (§sc-design — Repeated critic rounds).
-
-<!-- gate-log-cell-escaping -->
-**Cell escaping — one rule, applied exactly once, by whoever writes a cell from raw text:** first each
-newline (CR, LF or CRLF) → one space, then cut to **200 characters** (a cut cell ends with `…`), **then**
-`|` → `\|`. Cutting before escaping means a cut never splits a `\|`. The log writer applies it when it
-appends a row, so a log cell is already escaped: sc-ship's Gate summary **copies log cells as they are**
-and escapes only the cells it sources from `gates` itself (`log≠state` and `(no log row)` rows) —
-escaping a log cell again would turn `\|` into `\\|`. Free text (an n/a reason, a parked reason, an
-evidence pointer) is the only thing that can break a row; an unescaped `|` shifts every later column and a
-newline ends the row early. "Verbatim" for a reason carried into a cell (G12's n/a reasons included)
-means verbatim up to the cap.
-<!-- /gate-log-cell-escaping -->
-
-**Route rows** (gate `route`) are not a gate: the Gate summary and the reconcile skip them, and sc-ship
-renders the latest one as a line under the summary table. **Cross-artifact rows** (gate `cross-artifact`,
-one per run of the check — `${CLAUDE_PLUGIN_ROOT}/docs/cross-artifact-check.md`) are not a gate either and
-are skipped the same way; the gate they feed reads `state.crossArtifact`. **Manual-gate rows** (gate `manual-gate`) are not a gate
-either and are skipped the same way; the Manual gate line reads `state.manualGate`, and a failed item's
-gate `fail` and G12 `fail` get their own rows after it (§sc-ship).
-
-**Sub-check rows.** sc-ship's release checklist (overlay `releaseChecklist`) appends one row per item
-with `gate` = `G12` and evidence `releaseChecklist.<id>: exit 0 · tree <prefix>`. These are sub-check rows,
-not the G12 value: the Gate summary and the reconcile take the latest G12 row whose evidence does not
-start with `releaseChecklist.`. A failing item sets `gates.G12 = fail` first, then appends its row.
-
-### Who appends
-
-**Whoever writes a gate value or a stage change appends its line in the same step** — the stage skill
-setting `gates.<G>`, PREFLIGHT entering the first stage, a stage handing over to the next, the loop-back
-that records a `fail`, parking (§Parking step 4), a resume (one `resume` line plus one `cleared` line per
-gate the reconcile cleared), and a terminal `stage`. Write the state first, then the line: a crash between
-the two leaves the log one row short, never ahead of the state. The one exception is G13 (§Lifetime).
-
-**Do both with one call (#196)**: `node "${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs" gate --state <state file> --gate G6
---result pass --tree <tree id> --evidence "<pointer>"`. It also has `clear`, `stage`, `route` and `check`; it counts the
-loop of a `fail`, escapes the cells and refuses a bad value without writing anything. The script's header lists the
-options. `fail` counts a loop on G1–G9 and is bare on G10–G13; `--loop keep` writes the stored count again (a manual-gate
-item at the cap). By hand as above: parking, `manual-gate`, `cross-artifact`, `deferred:` and checklist rows, and
-everything when there is no `node`. If `CLAUDE_PLUGIN_ROOT` is unset in your shell, write the plugin's path out.
-
-**Never rewrite, reorder or delete a past line** — a cleared gate is a new `cleared` row, a retry is a new
-row, a corrected mistake is a new row that says so. The log is the only place a cleared or retried pass is
-still visible after the state moved on.
-
-A cycle started before 0.3.7 has no log. Do not reconstruct one from the state; create the file at the next
-transition with a first row `| <at> | <stage> | — | resume | log started mid-cycle (pre-0.3.7 state) |`.
-
-### Lifetime, archive and git
-
-The log sits in the state dir, which is gitignored run-state like the state file — never commit it (the PR
-body's Gate summary is the committed, reviewable record). It is outside the tree identity for the same
-reason the state file is (§Tree identity), so appending never invalidates a gate.
-
-**Archiving** — the one procedure, used at G13 and at init:
-
-1. Target dir: the **main checkout's** `<state dir>/archive/` — the main checkout is the first entry of
-   `git worktree list`, because a cycle's worktree is removed with its live log inside it. Create it with
-   `mkdir -p`.
-2. Name: `<branch-slug>-<YYYY-MM-DD>.log.md`, the date in **UTC**. If that name exists, add `-2`, `-3`, … —
-   an archive is never overwritten. The existence check and the move are not atomic; two archivers racing
-   for one name is accepted, because only one cycle owns a slug at a time (§Collision guard).
-3. **Move** the live log there (do not copy and leave it).
-
-**At G13** sc-ship archives the log **before** it removes the worktree. G13's own outcome is then written
-**only** to the archived copy — the final row goes to the archive *instead of* to the state file, because
-the state file is deleted in the same step and nothing would read it.
-
-**At init**, when PREFLIGHT replaces a state file — a fresh cycle on a branch whose previous file is
-terminal, or a parked one the user chose to replace (§Resume and selection) — it archives any existing live
-log for that slug first, then creates the new one. A new goal never appends to the previous goal's log;
-the `goal` in the header is what tells the two apart in the archive.
-
-The kit **never prunes** `archive/`; it lives until the user deletes it. The freeze scan and `/status`'s
-cycle list read `*.json` only, so neither a live log nor an archive is ever mistaken for a cycle.
 
 ## Migration (PREFLIGHT-only, one-time)
 

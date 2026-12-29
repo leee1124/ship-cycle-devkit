@@ -2,8 +2,7 @@
 
 Read this when PREFLIGHT (§Stage 0.2) hits one of two states: the worktree path already exists, or a
 `worktree add` timed out and left an `index.lock` behind. Both have a recovery order that a plain recursive
-delete gets wrong. Everything here is operational bookkeeping, not judgment — the order matters because the
-wrong one destroys state belonging to *other* cycles.
+delete gets wrong.
 
 ## Before any removal or `prune`
 

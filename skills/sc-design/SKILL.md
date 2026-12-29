@@ -161,7 +161,7 @@ against the section it points to.
   `fixed` or `disputed` answer that no later round ruled on is still `open`.
 - **Log every finished round** as a G2/G3 row whose evidence is `critic round <n> · delta|full|verify · <k> open`:
   `pass` at zero, otherwise `fail (loop n/3)`, counted against the gate's loop cap (a `verify` round is not)
-  (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log).
+  (§`${CLAUDE_PLUGIN_ROOT}/docs/gate-log.md`).
 
 ## Gate G2/G3 (to advance to `sc-tdd`)
 - G2: interfaces are specified concretely, and `state.reviewFocus` is written (`[]` when checked and empty).

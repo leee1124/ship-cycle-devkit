@@ -2,8 +2,8 @@
 
 A decision often has to land in several artifacts at once: the requirements, the design notes, a generated
 table or column comment, the Q&A record, the README, an i18n string. A delegated agent that syncs them and
-reports "done" can leave wording in some of them that says the opposite (a real run: a rule stated one way in
-the design notes and the reverse in a table comment). Nothing downstream re-reads all of them together, so
+reports "done" can leave wording in some of them that says the opposite.
+Nothing downstream re-reads all of them together, so
 the contradiction ships unless the stage that made the change checks before it reports done.
 
 <!-- cross-artifact-rule -->

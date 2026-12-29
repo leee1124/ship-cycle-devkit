@@ -2,10 +2,8 @@
 
 A reader that cannot settle a doubt from what it may read — a cold lens blind to the spec, a delta pass that
 sees only the fix, a wave check that sees one wave — meets questions its inputs cannot answer: an intent only
-the spec states, a behaviour that spans tasks or waves, a fact only a running system shows. Left alone, such a
-doubt goes one of two wrong ways — the reader inflates it into a finding to be safe, or drops it because it
-cannot evidence it. The first floods triage with guesses; the second loses the defect a blind lens exists to
-see. So such a reader has a third output, and the orchestrator — who holds the spec — settles each item
+the spec states, a behaviour that spans tasks or waves, a fact only a running system shows. Such a reader has a third output,
+and the orchestrator — who holds the spec — settles each item
 before G8. This file states the rule once; sc-review, the wave check, sc-ship and sc-retro point here.
 
 <!-- unverifiable-bucket -->
