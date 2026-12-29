@@ -86,6 +86,80 @@ def test_commit_let_through(tmp):
         assert bash(r.top, command) is None, command
 
 
+def test_a_directory_it_cannot_read_is_let_through(tmp):
+    r = Repo(tmp, branch="main")
+    wt = r.worktree("feat/y")
+    for command in (f"WT='{wt}'; cd \"$WT\" && git commit -m x", 'git -C "$WT" commit -m x', "cd ~/zzz && git commit -m x",
+                    "cd `pwd`/x && git commit -m x", "cd $(git rev-parse --show-toplevel) && git commit -m x",
+                    "git worktree add new/b -b feat/b && cd new/b && git commit -m x", f"pushd '{wt}' && git commit -m x",
+                    "cd - && git commit -m x", "cd && git commit -m x"):
+        assert bash(r.top, command) is None, command
+    assert bash(r.top, f"cd \"$WT\"; cd '{r.top}' && git commit -m x"), "an absolute path is readable again"
+
+
+def test_the_branch_is_followed_through_a_command(tmp):
+    r = Repo(tmp, branch="main")
+    wt = r.worktree("feat/y")
+    (r.top / "f").write_text("", encoding="utf-8")
+    refs = r.top / ".git" / "refs" / "heads"
+    refs.mkdir(parents=True)
+    for name in ("main", "topic"):
+        (refs / name).write_text("0" * 40, encoding="utf-8")
+    (r.top / ".git" / "packed-refs").write_text(f"{'0' * 40} refs/heads/packed\n", encoding="utf-8")
+    for command in ("git checkout -- f && git commit -m x", "git checkout f && git commit -m x", "git checkout HEAD -- f; git commit -m x",
+                    "git checkout main && git commit -m x", f"(cd '{wt}' && ls); git commit -m x",
+                    f"x=$(cd '{wt}' && ls); git commit -m x", "git switch -c a && git switch main && git commit -m x",
+                    "if git commit -m x; then ls; fi", "env A=1 git commit -m x", "timeout 60 git commit -m x",
+                    "timeout -k 5 60 git commit -m x", "command git commit -m x"):
+        assert bash(r.top, command), command
+    for command in ("git checkout topic && git commit -m x", "git checkout packed && git commit -m x", "git switch topic; git commit -m x",
+                    "git checkout -b n && git commit -m x", "git checkout -B n && git commit -m x", "git switch --create n && git commit -m x",
+                    "git switch - && git commit -m x", "git checkout --detach && git commit -m x", "git checkout remote-one && git commit -m x"):
+        assert bash(r.top, command) is None, command
+    assert bash(wt, "git switch main && git commit -m x")
+
+
+def test_message_text_is_not_a_command(tmp):
+    r = Repo(tmp)
+    wt = r.worktree("feat/y", stage="sc-implement")
+    message = "git commit -m \"$(cat <<'EOF'\nsay \"no\" (now\ngit stash\nit's fine\nEOF\n)\""
+    assert bash(wt, message) is None
+    assert "stash" in (bash(wt, message + " && git stash") or "")
+    assert bash(wt, "cat <<-EOF\n\tx\n\tEOF\ngit stash"), "a <<- body ends at a tab-indented delimiter"
+
+
+def test_harmless_forms_are_let_through(tmp):
+    r = Repo(tmp, branch="main", frozen=True)
+    for command in ("git commit --dry-run", "git commit --help", "git stash --help"):
+        assert bash(r.top, command) is None, command
+    assert bash(r.top, "git commit -n -m x"), "-n is --no-verify on a commit"
+    Repo.head(r.top / ".git", "feat/x")
+    for command in ("git clean -n", "git clean -nfd", "git switch -h", "git push --dry-run", "git worktree prune --dry-run"):
+        assert bash(r.top, command) is None, command
+
+
+def test_default_protected_branches(tmp):
+    r = Repo(tmp)
+    for branch in ("main", "master", "dev"):
+        Repo.head(r.top / ".git", branch)
+        assert bash(r.top, "git commit -m x"), branch
+
+
+def test_terminal_and_parked_cycles(tmp):
+    r = Repo(tmp)
+    for stage, spawn in (("complete", False), ("failed", False), ("cancelled", False), ("parked", False), ("sc-qa", True)):
+        Repo.state(r.top, "feat/x", stage, frozen=True)
+        assert bool(hook(r.top, "Agent", {"prompt": "p"})) == spawn, stage
+        assert bool(bash(r.top, "git reset --hard")) == (stage in ("parked", "sc-qa")), stage
+
+
+def test_network_paths_are_not_followed(tmp):
+    r = Repo(tmp, branch="main")
+    (r.top / ".git" / "commondir").write_text("//server/share/.git\n", encoding="utf-8")
+    assert bash(r.top, "git commit -m x") is None
+    assert hook(Path("//server/share"), "Bash", {"command": "git commit -m x"}) is None
+
+
 def test_protected_branches_come_from_the_overlay(tmp):
     r = Repo(tmp, branch="trunk", overlay={"vcs": {"protectedBranches": ["trunk"], "maintainedBranches": ["rel/1"]}})
     assert bash(r.top, "git commit -m x")
@@ -116,8 +190,21 @@ def test_git_freeze(tmp):
     r = Repo(tmp, frozen=True)
     for command in ("git commit -m x", "git rebase main", "git checkout -b y", "git worktree remove ../a", "git reset --hard"):
         assert "gitFreeze" in (bash(r.top, command) or ""), command
-    for command in ("git status", "git diff", "git worktree list", "git fetch", "git add -A"):
+    for verb in ("commit", "merge", "rebase", "reset", "checkout", "switch", "cherry-pick", "revert", "pull", "am", "stash",
+                 "restore", "clean", "push", "apply", "rm", "mv", "update-ref", "branch -f y HEAD~1", "branch --force y",
+                 "branch -m y", "branch -M y", "worktree move a b", "worktree prune"):
+        assert "gitFreeze" in (bash(r.top, f"git {verb}") or ""), verb
+    for command in ("git status", "git diff", "git worktree list", "git fetch", "git add -A", "git branch --list",
+                    "base=$(git stash create)"):
         assert bash(r.top, command) is None, command
+
+
+def test_a_freeze_elsewhere_binds_worktree_commands_only(tmp):
+    r = Repo(tmp)
+    wt = r.worktree("feat/y", stage="sc-review", frozen=True)
+    for command in (f"git worktree remove --force '{wt}'", "git worktree prune", "git worktree add ../n"):
+        assert "gitFreeze" in (bash(r.top, command) or ""), command
+    assert bash(r.top, "git commit -m x") is None
 
 
 def test_stash_in_a_linked_worktree(tmp):
@@ -125,7 +212,8 @@ def test_stash_in_a_linked_worktree(tmp):
     wt = r.worktree("feat/y", stage="sc-implement")
     for command in ("git stash", "git stash push -u", "git stash pop"):
         assert "stash" in (bash(wt, command) or ""), command
-    assert bash(wt, "git stash list") is None
+    for command in ("git stash list", "git stash show -p", "base=$(git stash create)"):
+        assert bash(wt, command) is None, command
     assert bash(r.top, "git stash") is None
 
 

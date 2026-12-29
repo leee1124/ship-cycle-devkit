@@ -156,7 +156,8 @@ profile, staleness and restore rules still apply.
   merge-preview API. On conflict: `git merge <base>` into the branch, resolve, re-verify, then push. After
   pushing, confirm the host reports the PR **mergeable / clean** (poll its `mergeable` state — it computes
   asynchronously, so treat `null` as "retry", not "clean"). It catches a branch cut before
-  a sibling PR merged, or one that appends to the same files (message bundles, lockfiles).
+  a sibling PR merged, or one that appends to the same files (message bundles, lockfiles). **Re-check open PRs on
+  request**: a sibling merged meanwhile can dirty them.
 - **When shipping continuously (not waiting for merges), also probe sibling *open* PRs, not just the base.**
   The merge-tree check above compares against the base branch only — but two still-open PRs can collide with
   *each other* even though each merges cleanly into base. The classic case: append-only files where every PR
@@ -376,8 +377,8 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   Critical/High (`refutedCarried`) shown as such, routedTo, unresolved count, superseded),
   one line per failure in `state.debug` (gate, failure, hypotheses tested and rejected, the last result),
   and the open `notVerified` items (no `coveredBy`) from G11.
-  **Record `unavailable` for anything the host does not expose — never estimate a number.** The
-  worktree removal below destroys `telemetry` with the state file, so a readout emitted after it reports nothing.
+  **Record `unavailable` for anything the host does not expose — never estimate a number.** Emit
+  it before the worktree or state-file delete: either destroys `telemetry`.
 - **Archive the gate log before the worktree removal**, by the procedure in
   §`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log (Lifetime); G13's final row goes to the archive,
   not to state.
@@ -394,8 +395,7 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   cycle that can destroy state **outside** the worktree, so this order is binding:
   1. **Sweep the whole worktree for links and unlink every hit, before anything is deleted.** Not just
      `node_modules/` at the root: a shared store is just as often linked **per package**
-     (`node_modules/<pkg>` → a store or a sibling package), where a root-only `test -L` returns false and
-     the sweep is the only thing that sees it.
+     (`node_modules/<pkg>` → a store or a sibling package), which a root-only `test -L` misses.
      - POSIX: `find <worktree> -xdev \( -type l -o -xtype l \) -print` — empty output means nothing to
        unlink. Remove each hit with `rm <link>` or `unlink <link>` (**not** `rmdir <link>`, which fails
        with `Not a directory` and leaves the link standing).

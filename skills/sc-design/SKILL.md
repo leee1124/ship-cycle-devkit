@@ -159,8 +159,8 @@ against the section it points to.
   it reads only changed sections and cited lines.
 - **G3 reads the last finished round**: zero `open` objections in the critic's own output — an architect's
   `fixed` or `disputed` answer that no later round ruled on is still `open`.
-- **Log every finished round** as a G2/G3 row whose evidence is `critic round <n> · delta|full · <k> open`:
-  `pass` at zero, otherwise `fail (loop n/3)`, counted against the gate's loop cap as before
+- **Log every finished round** as a G2/G3 row whose evidence is `critic round <n> · delta|full|verify · <k> open`:
+  `pass` at zero, otherwise `fail (loop n/3)`, counted against the gate's loop cap (a `verify` round is not)
   (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Gate log).
 
 ## Gate G2/G3 (to advance to `sc-tdd`)

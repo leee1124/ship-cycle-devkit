@@ -20,7 +20,7 @@
 // Cost: registered for every plugin user, so node starts on each prompt even when disabled (~50-100 ms).
 // Usage:  node prompt-triage.cjs [--session] [--host claude|codex]
 //   claude (default): JSON {hookSpecificOutput:{hookEventName,additionalContext}}
-//   codex:            plain text
+//   codex:            plain text; reads .codex/ship-cycle, and .claude/ship-cycle for a state file not there
 // Opt-in: SHIP_CYCLE_AUTOSTART=on (also 1 / true / yes / enabled). Anything else, or unset: silent.
 "use strict";
 
@@ -157,12 +157,14 @@ function checkout(start) {
   return null;
 }
 
-function activeCycle(top, gitDir, hostDir) {
-  // A non-terminal state file `<hostDir>/ship-cycle/<branch-slug>.json` for the branch checked out at `top`.
+function activeCycle(top, gitDir, host) {
+  // A non-terminal state file `<host dir>/ship-cycle/<branch-slug>.json` for the branch checked out at `top`.
   try {
     const head = /^ref:\s*refs\/heads\/(.+)$/.exec((smallFile(path.join(gitDir, "HEAD"), 4096) || "").trim());
     if (!head) return false;
-    const raw = smallFile(path.join(top, hostDir, "ship-cycle", head[1].split("/").join("-") + ".json"), 1024 * 1024);
+    const fileIn = (dir) => path.join(top, dir, "ship-cycle", head[1].split("/").join("-") + ".json");
+    const own = host === "codex" && fs.existsSync(fileIn(".codex")); // Codex falls back to .claude/
+    const raw = smallFile(fileIn(own ? ".codex" : ".claude"), 1024 * 1024);
     if (raw === null) return false;
     const state = JSON.parse(raw);
     if (!state || typeof state !== "object" || Array.isArray(state)) return false;
@@ -173,19 +175,19 @@ function activeCycle(top, gitDir, hostDir) {
   }
 }
 
-function siblingActive(here, hostDir) {
+function siblingActive(here, host) {
   // The same question for the repo's other checkouts: the main one and every linked worktree.
   const common = smallFile(path.join(here.gitDir, "commondir"), 4096);
   if (common !== null && isNetworkPath(common.trim())) return false;
   const main = common === null ? here.gitDir : path.resolve(here.gitDir, common.trim());
-  if (main !== here.gitDir && path.basename(main) === ".git" && activeCycle(path.dirname(main), main, hostDir)) return true;
+  if (main !== here.gitDir && path.basename(main) === ".git" && activeCycle(path.dirname(main), main, host)) return true;
   let names = [];
   try { names = fs.readdirSync(path.join(main, "worktrees")).slice(0, MAX_WORKTREES); } catch (_) { return false; }
   return names.some((name) => {
     const gitDir = path.join(main, "worktrees", name);
     const link = (smallFile(path.join(gitDir, "gitdir"), 4096) || "").trim(); // <worktree>/.git
     if (!link || isNetworkPath(link) || gitDir === here.gitDir) return false;
-    return activeCycle(path.dirname(path.resolve(gitDir, link)), gitDir, hostDir);
+    return activeCycle(path.dirname(path.resolve(gitDir, link)), gitDir, host);
   });
 }
 
@@ -204,9 +206,8 @@ function reminder(input, host) {
   try {
     if (input && typeof input.prompt === "string" && isNonUserTurn(input.prompt)) return null;
     const here = checkout(hookCwd(input));
-    const hostDir = host === "codex" ? ".codex" : ".claude";
-    if (here && activeCycle(here.top, here.gitDir, hostDir)) return null;
-    if (here && siblingActive(here, hostDir)) return REMINDER_TEXT + SIBLING_TEXT;
+    if (here && activeCycle(here.top, here.gitDir, host)) return null;
+    if (here && siblingActive(here, host)) return REMINDER_TEXT + SIBLING_TEXT;
   } catch (_) { /* fall through */ }
   return REMINDER_TEXT;
 }

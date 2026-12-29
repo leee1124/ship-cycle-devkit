@@ -1,7 +1,7 @@
 # When fix rounds do not converge
 
-The loop cap (3 per gate, §ship-cycle — Pipeline) says when to stop. It does not say why the rounds kept
-finding things, and "one more round" is the wrong offer when they are not getting closer (#163). This applies
+The loop cap (3 per gate, §ship-cycle — Pipeline) says when to stop. When they are not getting closer, "one more
+round" is the wrong offer (#163). This applies
 to the design critic (G3) and to review (G8), external reviewers included.
 
 ## Same defect class twice → sweep, not another point fix
@@ -51,19 +51,19 @@ Every finding and every critic objection has a severity (Critical, High, Medium,
 about security, authorization, data integrity or accessibility: whatever its severity it is never declined, and it is
 open until a reviewer has ruled it resolved.
 
-**Ask once, at G1 (#197):** what happens to leftovers at the cap. Record the answer as `state.leftovers`:
-`{ "low": "continue" | "ask", "medium": "fix-verify" | "ask", "by": "user" | "overlay" }`. Critical and High always stop,
+**Ask once, at G1 (#197):** what happens to leftovers at the G8 cap. Record the answer as `state.leftovers`:
+`{ "low": "continue" | "ask", "medium": "fix-verify" | "ask", "by": "user" | "overlay", "note"?: <the user's words> }`. Critical and High always stop,
 and that is not offered. Without an answer: overlay `loopCap.leftovers` (or its older
 form, `lowOnly: "fix-verify"` = low `continue`), else `ask` for both. A later standing answer
-from the user ("if only small things remain, fix them and go on") is written there too, in their words.
+from the user ("if only small things remain, fix them and go on") is written there too, their words in `note`.
 
 **The fix-verify pass** closes small leftovers without another round: fix them, then have an agent other than the
 fixer check that fix diff alone. It counts no loop. **Once per cycle for each of G3 and G8:** write
-`state.fixVerify[<gate>]` before the fix starts; when it is already set (or an older `lowOnlyPass`), ask. If the check finds a new Medium or
-higher, stop and ask; a new Low is filed, not fixed.
+`state.fixVerify[<gate>]` before the fix starts; when it is already set (or an older `lowOnlyPass`), ask. An item the check rules not fixed, or a new
+Medium or higher: stop and ask. A new Low is not fixed: filed at G8, noted in the design doc at G3 (no objection).
 
 - **G3:** when a finished critic round leaves only Medium and Low objections, take the pass at once, not only at the
-  cap; a round on wording is what used up the cap. The critic model rules each one on the changed lines, recorded as a
+  cap (`state.leftovers` is for G8 only: here there is no code yet). The critic model rules each one on the changed lines, recorded as a
   round with `mode: "verify"`. All resolved → G3 passes. A changed interface, boundary or data shape is not a small
   fix: run a normal round.
 - **G8 at the cap:** Low with `low: "continue"` and Medium with `medium: "fix-verify"` take the pass, then G5–G7 re-run
