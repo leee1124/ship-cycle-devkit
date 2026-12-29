@@ -179,11 +179,16 @@ replaced or hardened all but the seedless task. This rule was written before any
 | Round | Tasks | Runs | A side | C side | False | At the ceiling | USD | Decision |
 |---|---|---|---|---|---|---|---|---|
 | 1 | all seven | 14 | 14/14 | 13/14 | 0 | 6 of 7 | 2.87 | not accepted |
+| 2 | the three M tasks | 6 | 10/11 | 11/11 | 0 | 2 of 3 | 1.39 | not accepted: with the S tasks of round 1, 16/17 per side and 5 of 7 at the ceiling |
 
 Planned for round 2, before it ran: the calibration budget (5 USD) does not cover six tasks again. The three M tasks are
 hardened, because a larger change has room for more seeds, and calibrated again; the four S tasks stay as they are, three of
 them at the ceiling. The totals per side for step 3 are then round 2 for the M tasks and round 1 for the S tasks.
 `m-risk-share-link` (2 seeds, both always found) is replaced by `m-risk-project-notes`.
+
+Planned after round 2, before it ran: the rest of the calibration budget pays for a probe with `claude-haiku-5-5`, the
+same roles per task, M tasks first, until the money is used. It shows whether the set has room on a smaller model. It is
+not an acceptance run and changes no task.
 
 Known limits: most seeds are correctness or access defects and only one is about performance, so the set says little about
 that lens; the criteria of two tasks come close to naming a seed, which the cold lens does not see.
