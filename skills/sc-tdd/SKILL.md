@@ -102,6 +102,7 @@ test-engineer runs at the **mid** tier.
 **Pass `model = state.models['tdd']` and `effort = state.effort['tdd']` on the test-engineer call** (both
 resolved at PREFLIGHT) — never the agent type's defaults (§core 6).
 
+**Record the gate** with `${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs` (state and log row in one call).
 **Telemetry**: when you set `gates.G4` in state, append this stage's row to
 `state.telemetry.stages['tdd']` — the resolved tier, model and effort, plus whatever usage the host
 actually exposed (tokens/cost/wall-clock) and `null` for what it didn't. **Never estimate a figure.** The

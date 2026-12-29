@@ -39,6 +39,8 @@ Otherwise, resume via the `ship-cycle` skill's PREFLIGHT resume path:
    plugin's manifest, or when skill bodies already in this context come from different versions (the version is in
    each skill's base directory path; a compaction can bring back an old body). Reload the stage skill you
    are about to run; rules come from the installed version, while recorded gates and state stay as they are.
+   **Print state/log mismatches**: `node "${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs" check --state <file>`. A log ahead of the state
+   means the state was not kept up; look at commits and artifacts before trusting either.
 2. **Run the resume reconcile** (§`${CLAUDE_PLUGIN_ROOT}/docs/state-file.md` — Resume reconcile): print
    its output, append it to `reconcile`, set `stage` to its `continueFrom`, then clear `parked` to `null`,
    and append the `resume` and `cleared` rows to the gate log.

@@ -377,6 +377,7 @@ Never rely on the agent-type default (§core 6).
 that model**, not `models['review']`. Some models refuse security analysis and a review routed to one
 silently no-ops; this pin guarantees the security lens runs on a model that will actually do it.
 
+**Record the gate** with `${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs` (state and log row in one call).
 **Telemetry**: when you set `gates.G8` in state, append this stage's row to
 `state.telemetry.stages['review']` — the resolved tier, model and effort, plus whatever usage the host
 actually exposed (tokens/cost/wall-clock) and `null` for what it didn't. **Never estimate a figure.** The

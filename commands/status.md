@@ -52,7 +52,7 @@ Otherwise parse the JSON and print a compact, scannable status report:
   its mismatches and cleared gates — a cleared `pass` is a finding, not a footnote.
 - **Recent history** from the gate log: print its last few rows as they are (time, stage, gate, result,
   evidence). The gate table below comes from the state file, which is authoritative; if the latest log row
-  for a gate disagrees with `gates`, say so rather than picking one. `NO_LOG` means the cycle started
+  for a gate disagrees with `gates`, say so rather than picking one (`node "${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs" check --state <file>` lists them). `NO_LOG` means the cycle started
   before 0.3.7, its log is missing, or it was archived — print any archive paths listed under it (the main
   checkout's `.claude/ship-cycle/archive/`, newest first by modification time — each archive's last write
   is its final row, so this orders `DATE.log.md` and its `-2`/`-3` siblings correctly; the glob is anchored

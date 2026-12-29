@@ -384,6 +384,12 @@
           "minimum": 1,
           "description": "Heavy jobs allowed at once (N slot locks); effective value 1 when unset. Without heavyLock it only caps this orchestrator. See docs/heavy-work.md."
         },
+        "heavyMaxMinutes": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 90,
+          "description": "Longest run, in minutes, of one job under heavyLock; past it the wrapper ends that job and the step counts as not run. 0 = no limit. See docs/heavy-work.md."
+        },
         "heavyHeadroomMB": {
           "type": "integer",
           "minimum": 1,

@@ -19,6 +19,12 @@ jobs:
         run: python3 scripts/validate_selftest.py
       - name: Test the gate statistics
         run: python3 scripts/gate_stats_test.py
+      - name: Test the state writer
+        run: python3 scripts/cycle_state_test.py
+      - name: Test the heavy-work wrapper
+        run: python3 scripts/heavy_run_test.py
+      - name: Test the REST code-host adapter
+        run: python3 scripts/code_host_test.py
 
   structure-windows:
     runs-on: windows-latest
@@ -33,3 +39,9 @@ jobs:
         run: python scripts/validate_selftest.py
       - name: Test the gate statistics
         run: python scripts/gate_stats_test.py
+      - name: Test the state writer
+        run: python scripts/cycle_state_test.py
+      - name: Test the heavy-work wrapper
+        run: python scripts/heavy_run_test.py
+      - name: Test the REST code-host adapter
+        run: python scripts/code_host_test.py

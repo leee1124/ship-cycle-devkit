@@ -248,6 +248,7 @@ bake-off candidate, every judge lens and the critic** — both were resolved at 
 upgrade). Never rely on the agent type's defaults (§core 6); in a bake-off an unpinned spawn does not just
 cost the wrong amount, it decides the winner.
 
+**Record the gate** with `${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs` (state and log row in one call).
 **Telemetry**: when you set `gates.G2`/`G3` in state, append this stage's row to
 `state.telemetry.stages['design']` — the resolved tier, model and effort, plus whatever usage the host
 actually exposed (tokens/cost/wall-clock) and `null` for what it didn't. When a bake-off ran, the row also

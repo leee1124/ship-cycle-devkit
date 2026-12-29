@@ -157,25 +157,18 @@ steps (#164):
 Unset or any other value: silent. It is opt-in because it adds text to every prompt; the hook itself is
 registered for every plugin user, so node starts on each prompt (about 50–100 ms) even when it stays silent.
 
-**When the reminder is silent.** On turns the user did not type, and when a non-terminal state file exists for
-the current branch. A `parked` cycle does not silence it (the model must still ask "resume or replace?"). A
-non-user turn is wholly one wrapper tag to its closing tag, plus at most the host's own fixed text: one lead line
-("Another Claude session sent a message:") and one closing paragraph. Claude Code sends a task notification bare
-and a subagent, teammate or cross-session message with both texts; `scripts/prompt_hook_test.py` holds those
-shapes as recorded from real sessions. If the host changes its wording the reminder comes back on such turns,
-which costs a few words and nothing else. A prompt that pastes such a message and adds anything is still triaged.
+**When the reminder is silent.** When a non-terminal state file exists for the current branch (a `parked` cycle does not
+silence it: the model must still ask "resume or replace?"), and on turns the user did not type: a task notification or
+an agent's message, with only the host's own fixed text around it. `scripts/prompt_hook_test.py` holds those shapes as
+recorded from real sessions. A prompt that pastes such a message and adds anything is still triaged.
 
 **Cycles in other worktrees.** A non-terminal cycle in another checkout of the same repo does not silence the
 reminder, because a new request in this checkout still needs triage; it adds one sentence saying that a message
 about that work is a follow-up. An epic between two PRs has no cycle state file and is not detected.
 
-**Contract.** Exit 0 on every path; it reads stdin for at most 300 ms / 256 KB (only to spot a non-user turn and
-the `cwd`), plus HEAD, the repo's worktree entries (at most 32) and their branches' state files. It writes
-nothing, never uses the network or a child process, and its output is a fixed ASCII string — nothing from the
-prompt or the repo reaches the model through it. Claude Code gets `{"hookSpecificOutput": {"hookEventName":
-"UserPromptSubmit" or "SessionStart", "additionalContext": ...}}`; `--host codex` prints the plain text.
+**Contract.** Exit 0 on every path, bounded reads, no network, no child process. The output is a fixed ASCII string, so
+nothing from the prompt or the repo reaches the model through it; `--host codex` prints it as plain text.
 `scripts/prompt_hook_test.py` checks it.
-
 
 ## Code-host adapter
 
@@ -184,4 +177,6 @@ read the merge back, create/list issues) and records `state.env.host` on either 
 `vcs.hostAdapter`, else a host CLI on PATH (`gh`, `glab`) with its auth check, else a connected MCP server
 exposing PR tools, else `manual`. A Codex sandbox often has no CLI or credential, so expect `manual` there:
 the kit prints the PR/issue body for the user to open by hand. `rest` (token from `git credential fill`) is
-an opt-in the user consents to at G1.
+an opt-in the user consents to at G1;
+`${CLAUDE_PLUGIN_ROOT}/scripts/code-host.cjs` implements it for GitHub.com and runs only when the state records that adapter. Its
+`pr-merge` needs the reviewed head's full sha, so a head that moved is refused, and it reads the merge back.

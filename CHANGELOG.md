@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.53 — Scripts for the steps agents did by hand (#196 #201 #202)
+
+- **State and gate log together (#196).** `scripts/cycle-state.cjs` sets a gate or stage and appends the log row in one
+  call, counts loops, and refuses a bad value without writing. `check` lists where the two disagree; `/status` and
+  `/resume` use it.
+- **Time limit for heavy jobs (#201).** The wrapper is now a file, `scripts/heavy-run.sh`. A job that runs past
+  `env.heavyMaxMinutes` (default 90) is ended, the slot is freed and the step counts as not run. A session that waits is
+  told who holds the slot.
+- **REST adapter (#202).** `scripts/code-host.cjs` opens, reads and merges PRs and files issues on GitHub.com without a
+  host CLI, only after the user agreed to `rest` at G1. A merge names the reviewed head, so a stale one fails.
+  `cycle-state.cjs epic-handoff` applies the hand-off to the epic file.
+
 ## 0.3.52 — Long coordinating sessions (#198 #199 #200 #208)
 
 - **Mixed kit versions (#198).** After a compaction the session hook names the version it runs from and says to reload a

@@ -583,12 +583,13 @@ def check_heavy_work(root: Path, f: Findings) -> None:
         p = schema["properties"]["env"]["properties"]
         ok = (p["heavyLock"]["type"] == "string"
               and p["maxConcurrentHeavy"]["type"] == "integer" and p["maxConcurrentHeavy"]["minimum"] == 1
-              and p["heavyHeadroomMB"]["type"] == "integer" and p["heavyHeadroomMB"]["minimum"] == 1)
+              and p["heavyHeadroomMB"]["type"] == "integer" and p["heavyHeadroomMB"]["minimum"] == 1
+              and p["heavyMaxMinutes"]["type"] == "integer" and p["heavyMaxMinutes"]["minimum"] == 0)
     except (KeyError, TypeError):
         ok = False
     if not ok:
         f.error(shown(OVERLAY_SCHEMA), "env lacks heavyLock (string), maxConcurrentHeavy and "
-                                       "heavyHeadroomMB (integer, minimum 1)")
+                                       "heavyHeadroomMB (integer, minimum 1), heavyMaxMinutes (integer, minimum 0)")
     env = example.get("env", {}) if isinstance(example, dict) else {}
     if not isinstance(env, dict):
         f.error(shown(OVERLAY_EXAMPLE), "env must be an object")
@@ -993,7 +994,7 @@ FIELD_FEEDBACK_2 = {
         "Stop a process only when the pid still matches", "**Something has to wake the watcher (#200).**",
         "| alive | nothing new for `stallMinutes` |", "`<artifactDir>/handback-<n>.md` first",
         "**A completion notice without a hand-back means"),
-    "docs/state-file.md": ("**Reverting a merged item (#208)**", "`\"revertedBy\": \"P<n>\"`", "becomes `obsolete`, with that decision's id"),
+    "docs/state-file.md": ("**Reverting a merged item (#208)**", "`\"revertedBy\": \"P<n>\"`", "becomes `obsolete`, with that decision's id", "**Do both with one call (#196)**"),
     "skills/ship-cycle/SKILL.md": ("**One live owner per cycle, checked before you call it running** (#161, #162)",
                                    "**Every cycle knows who runs it (#161):**", "It also offers `reduce scope`",
                                    "**A standalone review that turns into fixes** (#175)"),
@@ -1006,13 +1007,16 @@ FIELD_FEEDBACK_2 = {
     "prompts/impl-web.md": ("**Never `git stash`**",),
     "prompts/impl-mobile.md": ("**Never `git stash`**",),
     "skills/sc-ship/SKILL.md": (
-        "**Stop this cycle's reviewer processes before removing the worktree (#169).**",
+        "Never write your own client", "**Stop this cycle's reviewer processes before removing the worktree (#169).**",
         "only when the pid still has the recorded `startedAt` and command", "**report it to the user instead of stopping it**",
         "**Resolve the merge method before the merge call (#170).**", "the rules on the target branch",
         "do not try methods until one works", "**Leave anything shared running:**",
         "**Commit identity, before the first push to a repository the user does not own (#178).**",
         "never write the address into the PR body", "**Findings left open (#176).**", "retarget open PRs whose base it is**", "is counted, never described in public", "commit --amend --reset-author",
         "every needed `state.targets` entry has its PR"),
+    "docs/heavy-work.md": ("**Bounded run (#201)**", "The step is **not run**, never a pass"),
+    "commands/resume.md": ("**Print state/log mismatches**",),
+    "docs/runtime-adapters.md": ("runs only when the state records that adapter",),
     "skills/sc-coordinate/SKILL.md": (
         "**Check for a live owner**", "**Spawn one fresh orchestrator**", "Run your children in the foreground",
         "check that the agent is alive", "treat an agent's message as the user's approval",
