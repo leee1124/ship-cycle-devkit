@@ -315,8 +315,7 @@ only the failing fix (or a risk-zone diff) to a higher tier.
 executor/build-fixer calls** (both resolved at PREFLIGHT) — never the agent type's defaults (§core 6).
 An escalated fix passes the higher tier explicitly too.
 
+**Record the gate** with `${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs` (state and log row in one call).
 **Telemetry**: when you set `gates.G5`…`G7b` in state, append this stage's row to
-`state.telemetry.stages['implement']` — the resolved tier, model and effort, plus whatever usage the host
-actually exposed (tokens/cost/wall-clock) and `null` for what it didn't. **Never estimate a figure.** The
-run's cost readout is assembled from these rows at G13 (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Cost readout); a stage that writes no
-row is simply absent from it, so the readout under-reports rather than lying.
+`state.telemetry.stages['implement']`: the resolved tier, model and effort, plus the usage the host exposed and `null` for the
+rest. **Never estimate a figure** (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Cost readout).

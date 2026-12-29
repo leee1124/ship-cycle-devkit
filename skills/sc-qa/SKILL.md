@@ -254,8 +254,7 @@ qa-tester + verifier run at the **mid** tier.
 **Pass `model = state.models['qa']` and `effort = state.effort['qa']` on the qa-tester/verifier calls**
 (both resolved at PREFLIGHT) — never the agent type's defaults (§core 6).
 
+**Record the gate** with `${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs` (state and log row in one call).
 **Telemetry**: when you set `gates.G9` in state, append this stage's row to
-`state.telemetry.stages['qa']` — the resolved tier, model and effort, plus whatever usage the host
-actually exposed (tokens/cost/wall-clock) and `null` for what it didn't. **Never estimate a figure.** The
-run's cost readout is assembled from these rows at G13 (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Cost readout); a stage that writes no
-row is simply absent from it, so the readout under-reports rather than lying.
+`state.telemetry.stages['qa']`: the resolved tier, model and effort, plus the usage the host exposed and `null` for the
+rest. **Never estimate a figure** (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Cost readout).

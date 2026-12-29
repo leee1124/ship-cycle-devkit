@@ -470,7 +470,8 @@ Retarget only to a later plan item whose status is `planned` or `active`; never 
 Before dropping a plan item, resolve every carry targeting it: fix, retarget to an eligible item, file, or mark `obsolete`.
 The final plan item is the last item not `dropped`.
 **Reverting a merged item (#208)** is a new plan item with its own cycle and PR, backed by a `decisions` entry
-in the user's words. The original keeps `merged`; at the revert's G13 it gets `"revertedBy": "P<n>"`.
+in the user's words. The original keeps `merged`; the new item names it in `"reverts": "P<k>"`,
+and at the revert's G13 the original gets `"revertedBy": "P<n>"`.
 A carry whose subject was removed becomes `obsolete`, with that decision's id in `evidence`; nothing else may use it.
 
 `offEqualsBase` (written by sc-qa; read by G9, resume and `/status`) records the OFF-path comparison.
@@ -816,6 +817,13 @@ setting `gates.<G>`, PREFLIGHT entering the first stage, a stage handing over to
 that records a `fail`, parking (§Parking step 4), a resume (one `resume` line plus one `cleared` line per
 gate the reconcile cleared), and a terminal `stage`. Write the state first, then the line: a crash between
 the two leaves the log one row short, never ahead of the state. The one exception is G13 (§Lifetime).
+
+**Do both with one call (#196)**: `node "${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs" gate --state <state file> --gate G6
+--result pass --tree <tree id> --evidence "<pointer>"`. It also has `clear`, `stage`, `route` and `check`; it counts the
+loop of a `fail`, escapes the cells and refuses a bad value without writing anything. The script's header lists the
+options. `fail` counts a loop on G1–G9 and is bare on G10–G13; `--loop keep` writes the stored count again (a manual-gate
+item at the cap). By hand as above: parking, `manual-gate`, `cross-artifact`, `deferred:` and checklist rows, and
+everything when there is no `node`. If `CLAUDE_PLUGIN_ROOT` is unset in your shell, write the plugin's path out.
 
 **Never rewrite, reorder or delete a past line** — a cleared gate is a new `cleared` row, a retry is a new
 row, a corrected mistake is a new row that says so. The log is the only place a cleared or retried pass is

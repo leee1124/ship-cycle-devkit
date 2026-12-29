@@ -133,7 +133,7 @@ profile, staleness and restore rules still apply.
   poll, the merge, the merge read-back and issue links; any `gh ...` command below is the `cli:gh` example of
   that capability. When the adapter is `manual` or not `ok`, print the PR body and the exact steps for the
   user to open by hand and report the PR as not opened. `rest` only if the user consented at G1 (never print
-  or log the token). Do not write a REST client the user has not agreed to.
+  or log the token). Never write your own client: use `${CLAUDE_PLUGIN_ROOT}/scripts/code-host.cjs` (#202).
 - **Epic carries:** read the epic file and reconcile carries before passing G12 and again before merge.
   Every carry targeting this PR must be `fixed` with evidence in this diff, `retargeted` to a later plan item
   with a reason, `filed` with an issue link, or `obsolete` with the `E<n>` that removed its subject; any still `open` fails G12. Failure wins.
@@ -349,7 +349,7 @@ it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the
   In an epic, write to `state.epic.file` before state can be removed.
   Append a `handoffs` entry with archive path, `artifactDir: state.artifactDir` and ≤10 lines of notes.
   Set the plan item `merged` and advance `current` to the next non-dropped item (null when none remains).
-  A revert also sets `revertedBy` on the item it undid.
+  A revert also sets `revertedBy` on the item it undid. `cycle-state.cjs epic-handoff` does all of this in one call.
   Only then archive the log, remove worktrees or branches, and delete state. Stop after cleanup.
   `state.artifactDir` and the epic dir must be outside the feature worktree and every per-stack worktree.
   In the main checkout both must be git-ignored (`git check-ignore -q`); else refuse and use the default.

@@ -160,6 +160,7 @@
     "reuseE2EInstall": true,
     "heavyLock": "/tmp/ship-cycle-heavy.lock",
     "maxConcurrentHeavy": 1,
-    "heavyHeadroomMB": 2048
+    "heavyHeadroomMB": 2048,
+    "heavyMaxMinutes": 90
   }
 }
