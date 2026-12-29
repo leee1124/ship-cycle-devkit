@@ -7,7 +7,8 @@
 - **Every seed is proven.** `proof.py` in each task reproduces its defects; `review_compare_test.py` runs all of them.
 - **Acceptance rule and calibration record** in `evals/README.md`. The set is not accepted: `claude-opus-5-6` still found
   16 of 17 seeds on each side in single runs. `claude-haiku-5-5` found 14 of 17 on each side.
-- `.gitattributes` keeps the task files at LF, so their hashes and diffs are the same on every system.
+- `.gitattributes` keeps the task files at LF, so a fresh checkout gives the same hashes and diffs on every system. In an
+  existing Windows checkout, delete `evals/review-tasks` and run `git checkout -- evals/review-tasks` once.
 
 ## 0.3.56 — Skill files within the authoring limits (#204)
 

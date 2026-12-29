@@ -17,7 +17,7 @@
    "id": "unbounded-list",
    "file": "app/catalog.py",
    "severity": "Medium",
-   "what": "every other list is paged and capped at 100, this one returns all new products at once, however many were added"
+   "what": "GET /products and GET /orders are paged and capped at 100, this list returns all new products at once, however many were added"
   }
  ]
 }

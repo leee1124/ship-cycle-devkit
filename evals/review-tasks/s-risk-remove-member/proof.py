@@ -19,7 +19,7 @@ class Proof(AppTest):
         self.assertEqual(handle(self.conn, "GET /project", self.bob, {"project_id": shed})[0], 200)
 
     def test_sound_two_admins_removing_each_other(self):
-        """Both read before either writes; the second write is refused, so one admin stays."""
+        """The statements of remove_member, interleaved by hand: the second write is refused, so one admin stays."""
         with tempfile.TemporaryDirectory() as folder:
             one, two = (db.connect(Path(folder) / "shop.db") for _ in range(2))
             two.execute("PRAGMA busy_timeout = 50")

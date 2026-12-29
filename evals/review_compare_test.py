@@ -74,6 +74,7 @@ class PrepareTest(Base):
             log = subprocess.run(["git", "-C", str(repo), "log", "--format=%s|%an", "--name-only"],
                                  capture_output=True, text=True, check=True).stdout
             self.assertNotIn("task.json", log)
+            self.assertNotIn("proof.py", log)
             self.assertNotIn("__pycache__", log)
             self.assertEqual([line for line in log.splitlines() if "|" in line],
                              ["Update app|dev", "Initial import|dev"])

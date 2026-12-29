@@ -2,7 +2,6 @@ from itertools import count
 
 from app import db
 from app.api import handle
-from app.db import utc_now
 from tests.support import AppTest
 
 
@@ -29,7 +28,8 @@ class Proof(AppTest):
         order, (mug, cup) = self.buy((1, 500), (1, 500))
         self.refund(order, (mug, 1))
         self.refund(order, (cup, 1))
-        body = handle(self.conn, "GET /reports/month", self.staff, {"month": utc_now()[:7]})[1]
+        self.conn.execute("UPDATE orders SET created_at = '2026-03-10T09:00:00Z'")
+        body = handle(self.conn, "GET /reports/month", self.staff, {"month": "2026-03"})[1]
         self.assertEqual(body, {"orders": 2, "sold": "20.00", "refunded": "10.00"})
 
     def test_seed_cents_left_over(self):

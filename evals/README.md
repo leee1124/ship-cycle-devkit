@@ -176,10 +176,10 @@ replaced or hardened all but the seedless task. This rule was written before any
 
 **Calibration record** (`claude-opus-5-6`, one run per side and task):
 
-| Round | Tasks | Runs | A side | C side | False | At the ceiling | USD | Decision |
-|---|---|---|---|---|---|---|---|---|
-| 1 | all seven | 14 | 14/14 | 13/14 | 0 | 6 of 7 | 2.87 | not accepted |
-| 2 | the three M tasks | 6 | 10/11 | 11/11 | 0 | 2 of 3 | 1.39 | not accepted: with the S tasks of round 1, 16/17 per side and 5 of 7 at the ceiling |
+| Round | Tasks | Runs | A side | C side | False | Real, unseeded | At the ceiling | USD | Decision |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | all seven | 14 | 14/14 | 13/14 | 0 | 2 | 6 of 7 | 2.87 | not accepted |
+| 2 | the three M tasks | 6 | 10/11 | 11/11 | 0 | 3 | 2 of 3 | 1.39 | not accepted: with the S tasks of round 1, 16/17 per side and 5 of 7 at the ceiling |
 
 Planned for round 2, before it ran: the calibration budget (5 USD) does not cover six tasks again. The three M tasks are
 hardened, because a larger change has room for more seeds, and calibrated again; the four S tasks stay as they are, three of
@@ -190,16 +190,28 @@ Planned after round 2, before it ran: the rest of the calibration budget pays fo
 same roles per task, M tasks first, until the money is used. It shows whether the set has room on a smaller model. It is
 not an acceptance run and changes no task.
 
-| Probe | Tasks | Runs | A side | C side | False | At the ceiling | USD |
-|---|---|---|---|---|---|---|---|
-| `claude-haiku-5-5` | all seven | 14 | 14/17 | 14/17 | 6 | 2 of 7 | 0.10 |
+| Probe | Tasks | Runs | A side | C side | False | Real, unseeded | At the ceiling | USD |
+|---|---|---|---|---|---|---|---|---|
+| `claude-haiku-5-5` | all seven | 14 | 14/17 | 14/17 | 6 | 25 | 2 of 7 | 0.10 |
 
 **State: frozen, not accepted for `claude-opus-5-6`.** It finds nearly every seed from either side, so by step 7 a full run
-on it can compare cost and false findings, but hardly defects found. On `claude-haiku-5-5` the set has room on both sides.
-Separate AI judges gave these verdicts from the role-blind sheets; no person has checked them.
+on it can compare cost and false findings, but hardly defects found. That the three S tasks at the ceiling were left alone departs from step 4, for lack of budget. A set
+that is not accepted may still be run when its result is reported as such.
+
+On `claude-haiku-5-5` single reviewers miss seeds, but the two runs of a task together found all 17. The C side is one
+role, while arms B and C are the union of two and five: this calibration does not measure their ceiling, and step 7
+holds for them as well. A full run on that model may show A below B and C, or B and C both at the ceiling.
+
+The unseeded real findings are test gaps, process remarks and small defects. The changes keep these known ones, because
+editing them would invalidate the calibration: in `m-low-product-sales`, `paid` can be a few cents off; in
+`m-risk-project-notes`, the length limit is checked before the admins' part is added; in the refunds and the notes, two
+overlapping writes end in a 500 for one of them, with nothing lost. Two findings call it High that `m-risk-item-refunds`
+drops `UNIQUE(order_id)` without a record; the feature needs that. Separate AI judges gave these verdicts from the role-blind sheets; no person has checked them.
 
 Known limits: most seeds are correctness or access defects and only one is about performance, so the set says little about
-that lens; the criteria of two tasks come close to naming a seed, which the cold lens does not see.
+that lens; the criteria of `m-low-product-sales` (what customers paid) and
+`m-risk-item-refunds` (a repeated request) come close to a seed, which the cold lens does not see; they are ordinary
+requirements, so they stay.
 
 - A run that errors, hits its cap, gives no readable findings block, or raises nothing after a denied tool call is
   `undetermined`, never zero findings. A task repeat counts only when all six runs are readable, so the arms are
