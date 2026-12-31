@@ -94,13 +94,8 @@ a route (`${CLAUDE_PLUGIN_ROOT}/docs/visual-check.md`).
   diff** — NOT the design doc, canonical spec, or acceptance criteria — and is told to *assume nothing the
   author claims* and find what's wrong from first principles, hunting hardest in the real-world states above
   (legacy rows, N≥2, unsaved-id, re-run). It may read repo and dependency code and official docs to
-  evidence its claims, but still not the spec, design doc or author narrative. Every other lens is anchored
-  to the author's plan (right for
-  "built the right thing"); this one exists because **an author's own reviewers inherit the author's blind
-  spots** — a wrong assumption baked into the spec gets rated "as-designed" by every spec-anchored lens, and
-  only a reviewer with **no stake in the framing** catches it. When an outside reviewer keeps finding what your
-  review waved through, name this lens in the overlay. **Review focus, after the blind pass**: the list is never in the cold lens's blind-pass brief, and
-  every blind pass is a fresh agent with no prior compare in its context. When `state.reviewFocus` holds
+  evidence its claims, but still not the spec, design doc or author narrative.
+  **Review focus, after the blind pass**: the list is never in the cold lens's blind-pass brief, and every blind pass is a fresh agent with no prior compare in its context. When `state.reviewFocus` holds
   entries, the cold lens's findings are frozen verbatim into the review artifact first; only then does it
   receive the list and report, per entry, whether it had raised it and whether the pinned test covers it
   (recorded as the entry's `cold`; findings it adds then are `postList: true`).
@@ -128,7 +123,7 @@ The budget merge above overrides one-agent-per-lens dispatch; every named checkl
 Lens names are **roles, not fixed agent types**. Map each to whatever your environment provides, and
 **verify the agent type exists before spawning** — and treat a lens that errored, was never spawned, or
 returned nothing as **undetermined, not clean**: zero findings counts toward G8 only from a lens that
-actually ran, or a crashed lens silently reads as a pass on the gate that blocks the PR (§core 2).
+actually ran (§core 2).
  If no dedicated reviewer exists for a lens (many setups
 have no `performance-reviewer`/`algorithm-reviewer`), spawn a `general-purpose` (or `code-reviewer`) agent
 with that lens's anti-patterns pasted in as the focus — **never skip the lens or abort on a missing agent
@@ -138,11 +133,11 @@ prompt carries that rule. No `heavyLock` on a small host: run heavy-launching le
 whose lock wait times out is **not run** (like a killed lens), never a pass.
 This parallel default yields to the host: once it has **killed a background job for memory**, run the
 remaining lenses **sequentially**, and **never auto-relaunch a job the host killed** — report it and let the
-user decide, since the pressure that killed it has not gone away. A killed lens counts as **not run**: G8
+user decide. A killed lens counts as **not run**: G8
 is not met until it has run to completion or the user has explicitly waived it.
 
 **Pin the model on every lens spawn (§core 6):** read `state.models.review` and pass it as `model=` on each call,
-never a name from memory and never the agent type's default.
+never a name from memory and never the agent type's default. Before fanning out, say that model in one line.
 
 ## External / foreign-agent review — async (overlay-declared, opt-in)
 A **different agent or model** run out of process: it takes tens of minutes and is polled, not awaited.

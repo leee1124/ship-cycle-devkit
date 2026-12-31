@@ -19,6 +19,7 @@ the resolved values.
   still writes `state.models`: it maps each tier onto a model the host offers, uses that mapping for every
   stage, and G1 shows it for the user to confirm (§Shown at G1); on Codex, the parent's own model and effort
   (`${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md`).
+- **Bigger levers than tier**: prompt caching (repo, diff, design doc) and effort.
 - **Cheap path first** for implementation: mid tier, verify, escalate only the failing fix. Inherently complex work
   (novel algorithms, intricate SVG/canvas UI) starts at the higher tier.
 

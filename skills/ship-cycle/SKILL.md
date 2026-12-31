@@ -188,7 +188,8 @@ Set gates and stages with `${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs`, not b
 Each stage **writes its output to a file** (design doc, test results, review findings) under the run's
 artifact dir; the next stage **reads that file**. The orchestrator passes only **pointers (paths)**, tracked
 in state — it never carries a full artifact through its own context, and never a summary in its place: a summary
-can silently drop an unresolved critic objection, a gate blocker or failing evidence.
+can silently drop an unresolved critic objection, a gate blocker or failing evidence. Put a model in a handoff only for
+a genuine transformation (extract acceptance criteria, reformat), priced for its difficulty.
 
 ## Epic coordination
 

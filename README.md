@@ -146,7 +146,8 @@ It supplies:
 - **`vcs`** — provider, `repo`, `defaultBase`, protected branches, `maintainedBranches` (other long-lived branches that may need the same fix), optional issue tracker/board.
 - **`changeNature`** — path globs → nature, with the `tests`/`build` commands and `reviews` lenses to
   run. This is what routes a `.java` change to JUnit + a security review, a `.tsx` change to Playwright
-  + a designer review, etc.
+  + a designer review, etc. Size and risk already pick the reviewers, so name a lens here only if that nature needs
+  it on every change.
 - **`i18n`** — optional path to an i18n-parity config (the i18n hook ships separately).
 - **`audit`** — optional inputs for the à-la-carte `sc-audit` skill: the `sourceOfTruth` contract, the
   consumer `surfaces` checked against it, domain `modules`, and `reportDir`. Omit to derive from `changeNature`.
