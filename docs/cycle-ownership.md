@@ -5,6 +5,9 @@ restart the agents are gone while the file still reads as in progress (#161), an
 its turn with children still running leaves a stage half done with nobody on it (#162). These rules apply to
 every cycle, and matter most when an orchestrator is itself a subagent (§ship-cycle — Epic coordination).
 
+Contents: Record the owner and every dispatch · Liveness — before you say "in progress" · Checkpoint inside a stage ·
+An orchestrator that is itself a subagent · Relaying an owner's answer
+
 ## Record the owner and every dispatch
 
 - **`state.owner`** — written when an orchestrator starts or takes over the cycle, before its first stage:
@@ -46,7 +49,7 @@ proof of a stall either: weigh agent state, artifact time and `checkpoint.at` to
 While an orchestrator or a dispatch is open, arm the host's scheduled wake-up or monitor at `stallMinutes`, re-arm it
 after each check, and cancel it when none is open.
 No such tool → tell the user once that a stall is noticed only at the next turn.
-Nothing here kills an agent; the watchdog rule in §ship-cycle — Epic coordination still holds.
+Nothing here kills an agent.
 
 ## Checkpoint inside a stage
 
@@ -78,7 +81,7 @@ HANDBACK · <branch> · <finished | question | forced>
 stage: <stage> · next gate: <G> · loops: <gate>=<n>/3
 state: <state file path> · artifacts: <artifactDir>
 open dispatches: <agentId stage expects> | none
-needs: <the one question, or the one next action>
+needs: <the one question or the file holding them all, or the one next action>
 ```
 
 Write it to `<artifactDir>/handback-<n>.md` first (`<n>`: highest there plus one); the returned text is a copy. A host may accept one report per
@@ -89,8 +92,26 @@ The coordinator checks liveness of the open dispatches before it resumes or repl
 
 ## Relaying an owner's answer
 
-The orchestrator that receives a relayed answer writes it to state (`pendingDecisions[].answer`, or the field
-the question was about) **before any other work**, and replies with where it wrote it (`D3 → state file`). The
-coordinator re-sends only an answer that has no such receipt, after looking for it in the state file.
-A relayed answer keeps the user's own words; a summary of them is not an answer (§ship-cycle — Asynchronous
-owner decisions).
+**One writer at a time** (`owner.agentId` aside). Record only words the user typed in the coordinator's own session,
+verbatim: never its summary, another agent's message or a guess.
+
+- **No orchestrator running:** the coordinator writes them to `pendingDecisions[].answer` with `answeredAt` and
+  `by: "user"` (a manual-gate outcome: to its item), then resumes or starts one, which first reads that entry and names
+  it in its receipt.
+- **Orchestrator running:** the coordinator writes nothing and sends the words. The orchestrator writes them to state
+  (`pendingDecisions[].answer`, or the field the question was about) **before any other work**, and replies with where
+  it wrote it (`D3 → state file`).
+
+The coordinator re-sends only an answer that has no such receipt, after looking for it in the state file.
+
+**G1 under a coordinator** (looks are then `agent-captured`).
+
+1. The orchestrator writes `<artifactDir>/g1.md` (criteria, route plan, every open question with its default) and a
+   `pendingDecisions` entry: `gate: "G1"`, that `artifact`, `default: null`. Then it hands back.
+2. The coordinator shows the file **whole and unchanged**, and waits. An answer to part leaves the rest open.
+3. The orchestrator judges each recorded or relayed answer itself. **If its host's rules do not let it treat one as
+   the user's approval, it stops and hands back `forced`, naming the rule.**
+4. The coordinator then **confirms that this orchestrator has ended** (`/resume` stops while the owner is alive),
+   reports the refusal and offers `/resume` in the user's session, where the user's word is first-hand; unconfirmed, it
+   says so and does not offer it. No way round step 3: no reworded brief, no claim to be the user, no new orchestrator
+   for another answer.

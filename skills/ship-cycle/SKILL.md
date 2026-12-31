@@ -206,7 +206,7 @@ or this branch's state file skips it, and then the cycle runs here; otherwise lo
 started outside a cycle follows §sc-start **Late entry** on every route in, the typed command included; a change with a `<branch-slug>.simple.md` note follows **Coming up from
 Simple** instead.
 
-**Auto-start, opt-in.** With `SHIP_CYCLE_AUTOSTART=on` the plugin's hook (`hooks/prompt-triage.cjs`) asks for that triage; it
+**Auto-start, opt-in.** With `SHIP_CYCLE_AUTOSTART=on` (or `coordinate`, §sc-start) the plugin's hook (`hooks/prompt-triage.cjs`) asks for that triage; it
 decides nothing (§`${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md` — Prompt triage hook).
 
 ## Work planning — several requests at once
@@ -273,8 +273,8 @@ sc-tdd and sc-review. An open PR is updated, never opened twice. Delete the note
    carve-out: a file that parses whose only problem is a schema-invalid `env` block — an opportunistic cost
    knob whose fallback is "spin up fresh" (see sc-qa) — emits `SC-DEGRADE-ENV` naming the section and
    fallback, ignores `env`, and continues. `env` alone, because it cannot touch a correctness floor. Say both
-   fallbacks: spin up fresh; and, only if the raw `env` had `heavyLock`/`maxConcurrentHeavy`, the lock
-   and `heavyHeadroomMB` are gone, so run heavy work sequentially, one job at a time (`${CLAUDE_PLUGIN_ROOT}/docs/heavy-work.md`).
+   fallbacks: spin up fresh, and any lost heavy lock
+   (`${CLAUDE_PLUGIN_ROOT}/docs/heavy-work.md`).
    With `env.heavyLock` / `maxConcurrentHeavy` set, tag heavy work (full suite, release build, device QA) and
    queue one-shot jobs under the lock (long-lived ones go by headroom), and paste the lock path, slots, wait bound and the overlay's worker caps into
    every agent prompt that may run it — subagents do not inherit the rule; see that doc.

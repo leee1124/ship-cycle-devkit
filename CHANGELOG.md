@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.61 — Opt-in coordinator start (#207)
+
+- **New value `SHIP_CYCLE_AUTOSTART=coordinate`.** The hook then also sends Standard and Advanced work to
+  `sc-coordinate`: your session spawns an orchestrator, relays your answers and merges. `on` and its synonyms behave
+  as before; on Codex `coordinate` behaves as `on`.
+- **What it costs, and what is not shown.** One more agent and at least one relay per Standard change. The relay of a
+  G1 answer has not been proven in a live run, and some hosts may refuse it; the cycle then continues with `/resume`.
+- **A G1 answer is never assumed.** The G1 entry has `default: null`, which passes no gate; only words you typed are
+  recorded, verbatim; an orchestrator whose host does not accept the record stops and says so.
+- `sc-coordinate` now also takes a single Standard or Advanced change and the start of an epic. An orchestrator never
+  coordinates again.
+- Text stated in full elsewhere was removed to stay within the size budget.
+- Two eval scenarios, not yet run.
+
 ## 0.3.60 — sc-start and the Simple path (#209)
 
 - **New skill `sc-start`, the entry point.** Before a code change it triages the request and picks the mode by risk:

@@ -25,7 +25,7 @@ Composable skills — a thin orchestrator that chains one short skill per stage 
 | `sc-review` | `skills/sc-review/` | Independent review sized by risk: one combined reviewer, added lenses, or the full set with a spec-blind cold lens |
 | `sc-qa` | `skills/sc-qa/` | Integration/E2E + front↔back seam contracts |
 | `sc-ship` | `skills/sc-ship/` | Docs + evidence verify + PR + branch/worktree cleanup |
-| `sc-coordinate` (à la carte) | `skills/sc-coordinate/` | Short skill for a session that only coordinates an epic or several cycles: spawn, relay, merge, watch for stalls |
+| `sc-coordinate` (à la carte) | `skills/sc-coordinate/` | Short skill for a session that only coordinates one Standard or Advanced change, several, or an epic: spawn, relay, merge, watch for stalls |
 | `sc-audit` (à la carte) | `skills/sc-audit/` | Cross-surface parity audit: gap matrix + risks + cutover/ship verdict (not in the default chain) |
 | `sc-retro` (à la carte) | `skills/sc-retro/` | Post-cycle diagnosis from log + transcript: cited kit friction, redacted issue drafts filed only on approval (never a gate) |
 | Engineering constitution | `docs/engineering-constitution.md` | The rules the gates enforce (SOLID/OWASP/DDD/TDD/…) |
@@ -39,7 +39,7 @@ Composable skills — a thin orchestrator that chains one short skill per stage 
 | Impl prompt templates | `prompts/impl-{backend,web,mobile}.md` | Stack-specific implementation prompts (adapt to your stack) |
 | Overlay config + schema | `docs/ship-cycle.config.{example,schema}.json` | The per-project config and its JSON Schema |
 | Observability commands | `commands/` | User-invokable `/status` · `/resume` · `/ship` slash commands (read-only by default) |
-| Prompt triage (opt-in) | `hooks/` | `SessionStart` + `UserPromptSubmit` hook: with `SHIP_CYCLE_AUTOSTART=on`, asks for a one-line entry triage (mode, standalone skill or no cycle, and why) — full text once per session, a short reminder per typed prompt; silent otherwise (node still starts per prompt) |
+| Prompt triage (opt-in) | `hooks/` | `SessionStart` + `UserPromptSubmit` hook: with `SHIP_CYCLE_AUTOSTART=on` (or `coordinate`), asks for a one-line entry triage (mode, standalone skill or no cycle, and why) — full text once per session, a short reminder per typed prompt; silent otherwise (node still starts per prompt) |
 | Session-start reminder | `hooks/` | Optional `SessionStart` hook: after startup/`/clear`/compaction, states an active or parked cycle on this branch in three quiet lines, and after a compaction names the kit version it runs from (silent otherwise; `SHIP_CYCLE_HOOK=off` disables) |
 | Guard (opt-in) | `hooks/` | `PreToolUse` hook: with `SHIP_CYCLE_GUARD=on` and a cycle running, denies a commit on a protected branch, an agent without an explicit `model`, git moves during a freeze, and `git stash` in a linked worktree (reads command text; spawn rule sees only the session's branch; no PowerShell) |
 
@@ -50,7 +50,8 @@ Any change that ends in a commit for review goes through `sc-start` — it says 
 already started outside a cycle (stopped and restarted, or adopted with a `post-hoc` G4 row). Small is
 cheap, not exempt: a change without risk runs in Simple mode, and in a cycle Tier S and the route plan
 (confirmed at G1) drop the stages a change does not need.
-`SHIP_CYCLE_AUTOSTART=on` makes the plugin's hook add that triage instruction at session start, with a short reminder per prompt;
+`SHIP_CYCLE_AUTOSTART=on` makes the plugin's hook add that triage instruction at session start, with a short reminder per prompt
+(`coordinate`: see [Modes](#modes));
 unset, triage runs only when the skill is consulted.
 Work planning groups several requests before PREFLIGHT, with a reason per group; parallelize only to save time.
 
@@ -63,6 +64,19 @@ Work planning groups several requests before PREFLIGHT, with a reason per group;
 | **Simple** | no risk tag, one module, no new or changed interface, no open design choice, no epic item, nothing that blocks today removed or loosened, no visible UI change beyond the wording of existing text, no datastore outside the run's own throwaway one, and no overlay rule that needs the full cycle (the list is in `skills/sc-start/SKILL.md`) | `sc-start` alone: agreed criteria, test first, tests and build, coverage where declared, one independent reviewer (plus the lenses the nature lists in `reviews`), PR; merge only on your go |
 | **Standard** | anything else | the `ship-cycle` lifecycle |
 | **Advanced** | a full-set risk tag, or too wide for one module | the `ship-cycle` lifecycle with the full reviewer set |
+
+### Coordinator start (opt-in)
+
+With `SHIP_CYCLE_AUTOSTART=coordinate` the session's hook also sends Standard and Advanced work to `sc-coordinate`:
+your session only spawns an orchestrator, relays your answers and merges. `on` and its synonyms behave as before, and
+on Codex `coordinate` behaves as `on`. It does not apply when you ask for `ship-cycle`, want to settle looks on the
+running app, or a change moved up from Simple, and a direct cycle already in flight stays direct.
+
+Know before you turn it on:
+- it costs one more agent and at least one relay per Standard change;
+- the relay of your G1 answer to the orchestrator **has not been proven in a live run**;
+- some hosts may refuse a relayed answer as your approval. The orchestrator then stops, and you continue the cycle
+  with `/resume` in your own session.
 
 **Nothing mechanical enforces the Simple path.** It writes no state file and no gate log, only a note,
 `.claude/ship-cycle/<branch-slug>.simple.md`. `/status` lists that note (and prints the current branch's) but shows no stage or gate for
@@ -80,6 +94,7 @@ only in some cases are not counted):
 | Simple, main | `skills/sc-start/SKILL.md`, `docs/review-routing.md` | 16,200 |
 | Simple, reviewer | `docs/review-checklists.md`, `docs/review-routing.md` | 17,000 |
 | Standard, to G1 | `skills/sc-start/SKILL.md`, `skills/ship-cycle/SKILL.md`, `docs/state-file.md`, `docs/gate-log.md`, `docs/cycle-ownership.md`, `docs/review-routing.md`, `skills/sc-brainstorm/SKILL.md`, `docs/model-routing.md`, `docs/sibling-guards.md` | 137,000 |
+| Coordinating, main | `skills/sc-start/SKILL.md`, `docs/review-routing.md`, `skills/sc-coordinate/SKILL.md`, `docs/epic-coordination.md`, `docs/cycle-ownership.md` | 31,500 |
 
 ## Install
 

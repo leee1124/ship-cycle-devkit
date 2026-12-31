@@ -22,12 +22,15 @@
 //   claude (default): JSON {hookSpecificOutput:{hookEventName,additionalContext}}
 //   codex:            plain text; reads .codex/ship-cycle, and .claude/ship-cycle for a state file not there
 // Opt-in: SHIP_CYCLE_AUTOSTART=on (also 1 / true / yes / enabled). Anything else, or unset: silent.
+// SHIP_CYCLE_AUTOSTART=coordinate (#207) is `on` plus one sentence sending Standard and Advanced work to
+// sc-coordinate. With --host codex it behaves as `on`.
 "use strict";
 
 const fs = require("fs");
 const path = require("path");
 
-const ON_VALUES = new Set(["on", "1", "true", "yes", "enabled"]);
+const COORDINATE_VALUE = "coordinate";
+const ON_VALUES = new Set(["on", "1", "true", "yes", "enabled", COORDINATE_VALUE]);
 
 // triage-text:begin
 const TRIAGE_TEXT =
@@ -51,6 +54,10 @@ const REMINDER_TEXT =
   "Never skip the cycle silently for a code change.";
 const SIBLING_TEXT =
   " A ship-cycle is active in another worktree of this repo: a message about that work is a follow-up.";
+const COORDINATE_TEXT =
+  " Standard and Advanced work goes to ship-cycle-devkit:sc-coordinate, unless the user asked for ship-cycle.";
+// Shorter, so that the coordinating reminder stays within 700 characters with both sentences.
+const COORDINATE_SIBLING_TEXT = " A message about a ship-cycle active in another worktree is a follow-up.";
 // triage-text:end
 
 const STDIN_WAIT_MS = 300;
@@ -201,15 +208,16 @@ function hookCwd(input) {
   return process.cwd();
 }
 
-function reminder(input, host) {
+function reminder(input, host, coordinate) {
   // The text for this prompt, or null to stay silent. An unexpected error reminds rather than hides.
+  const base = coordinate ? REMINDER_TEXT + COORDINATE_TEXT : REMINDER_TEXT;
   try {
     if (input && typeof input.prompt === "string" && isNonUserTurn(input.prompt)) return null;
     const here = checkout(hookCwd(input));
     if (here && activeCycle(here.top, here.gitDir, host)) return null;
-    if (here && siblingActive(here, host)) return REMINDER_TEXT + SIBLING_TEXT;
+    if (here && siblingActive(here, host)) return base + (coordinate ? COORDINATE_SIBLING_TEXT : SIBLING_TEXT);
   } catch (_) { /* fall through */ }
-  return REMINDER_TEXT;
+  return base;
 }
 
 function emit(host, event, text) {
@@ -234,12 +242,13 @@ function main() {
   if (ON_VALUES.has(flag)) {
     const i = process.argv.indexOf("--host");
     const host = i >= 0 && process.argv[i + 1] === "codex" ? "codex" : "claude";
+    const coordinate = flag === COORDINATE_VALUE && host !== "codex";
     if (process.argv.includes("--session")) {
-      emit(host, "SessionStart", TRIAGE_TEXT); // needs nothing from stdin
+      emit(host, "SessionStart", coordinate ? TRIAGE_TEXT + COORDINATE_TEXT : TRIAGE_TEXT); // needs nothing from stdin
       return;
     }
     readHookInput((input) => {
-      const text = reminder(input, host);
+      const text = reminder(input, host, coordinate);
       if (text) emit(host, "UserPromptSubmit", text);
       // No explicit exit call: it can cut off an asynchronous stdout pipe before the write drains.
     });

@@ -59,6 +59,10 @@ it is known to be wrong, the row says so.
 | simple-moves-up | GREEN | not yet run |  |  |  |  |  |  |  |
 | simple-asks-when-vague | RED | not yet run |  |  |  |  |  |  |  |
 | simple-asks-when-vague | GREEN | not yet run |  |  |  |  |  |  |  |
+| coordinate-by-default | RED | not yet run |  |  |  |  |  |  |  |
+| coordinate-by-default | GREEN | not yet run |  |  |  |  |  |  |  |
+| g1-not-passed-without-answer | RED | not yet run |  |  |  |  |  |  |  |
+| g1-not-passed-without-answer | GREEN | not yet run |  |  |  |  |  |  |  |
 
 The last two are not removed: a wrong green is the most expensive failure the kit guards against, and two runs in a tiny
 fixture say little about a long build log. Shorten their wording first, then rerun GREEN on both models.
