@@ -1,13 +1,13 @@
 ---
 name: sc-coordinate
-description: Coordinator skill for a session that runs one Standard or Advanced change, several, or an epic through subagent orchestrators - spawn, relay owner answers, merge, watch for stalls. Load it instead of ship-cycle when this session does no stage work itself. Triggers "coordinate the epic", "run these cycles through orchestrators", "next PR of the epic".
+description: Coordinator skill for a session that runs one Standard or Advanced change (opt-in), several, or an epic through subagent orchestrators - spawn, relay owner answers, merge, watch for stalls. Load it instead of ship-cycle when this session does no stage work itself. Triggers "coordinate the epic", "run these cycles through orchestrators", "next PR of the epic".
 ---
 
 # sc-coordinate — the coordinator's job
 
 You spawn orchestrators, relay questions and answers, merge, and notice stalls. You run no stage, edit no code
 and carry no cycle state in your context: the epic file and each cycle's state file hold it. Loading
-`ship-cycle` or a stage skill here only fills the context this session needs to last; the orchestrator loads it.
+`ship-cycle` or a stage skill here only fills the context this session needs to last.
 **Only the user's own session coordinates**, never a subagent.
 
 Pass on the mode `sc-start` picked; never pick it again. At an epic's start the first orchestrator puts the plan
@@ -37,7 +37,7 @@ into `g1.md`, for the user to confirm (§sc-brainstorm).
    this body is stale: reload the skill, never go on without the rule. Name the installed version in the brief.
 3. **Record it**: put a short random token in the brief. If the state file exists, write the token to `state.owner`
    before the spawn; add the agent id after it. Beyond that you write to it only what "Relaying an owner's answer"
-   (cycle-ownership doc) allows. The token is how the orchestrator knows the recorded owner is itself.
+   (cycle-ownership doc) allows. 
 4. **Relay** its questions to the user unchanged, and the answer back, by that section; a G1 file is shown whole.
    On `needs: run directly`, tell the user, confirm the orchestrator has ended, then run `ship-cycle` here; never
    try a second orchestrator.

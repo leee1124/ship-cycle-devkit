@@ -273,7 +273,7 @@ sc-tdd and sc-review. An open PR is updated, never opened twice. Delete the note
    carve-out: a file that parses whose only problem is a schema-invalid `env` block — an opportunistic cost
    knob whose fallback is "spin up fresh" (see sc-qa) — emits `SC-DEGRADE-ENV` naming the section and
    fallback, ignores `env`, and continues. `env` alone, because it cannot touch a correctness floor. Say both
-   fallbacks: spin up fresh, and any lost heavy lock
+   fallbacks: spin up fresh, and any lost heavy lock (then one heavy job at a time)
    (`${CLAUDE_PLUGIN_ROOT}/docs/heavy-work.md`).
    With `env.heavyLock` / `maxConcurrentHeavy` set, tag heavy work (full suite, release build, device QA) and
    queue one-shot jobs under the lock (long-lived ones go by headroom), and paste the lock path, slots, wait bound and the overlay's worker caps into

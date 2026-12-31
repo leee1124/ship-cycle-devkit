@@ -2040,8 +2040,18 @@ COORDINATE_RULES = (
                     "`forced`, naming the rule.**"),
     (OWNERSHIP_DOC, "**confirms that this orchestrator has ended**"),
     (OWNERSHIP_DOC, "unconfirmed, it says so and does not offer it"),
-    (OWNERSHIP_DOC, "no reworded brief, no claim to be the user, no new orchestrator for another answer"),
+    (OWNERSHIP_DOC, "no reworded brief, no claim to be the user, no resumed or new orchestrator for another answer"),
     ("docs/owner-decisions.md", "`default: null` never passes a gate: it waits for the answer."),
+    (OWNERSHIP_DOC, "**No orchestrator running:** the coordinator writes them to `pendingDecisions[].answer`"),
+    (OWNERSHIP_DOC, "`answeredAt`, once every question there is answered"),
+    (OWNERSHIP_DOC, "Until all are answered, append to `answer` and keep `answeredAt` null."),
+    (OWNERSHIP_DOC, "A manual-gate outcome is written only this way, from the user's turn, to its item"),
+    (OWNERSHIP_DOC, "A manual-gate outcome is not sent: it waits."),
+    (OWNERSHIP_DOC, "offers `/resume` from the cycle's directory"),
+    (OWNERSHIP_DOC, "The coordinator re-sends only an answer that has no such receipt, after looking for it in the state file."),
+    (COORDINATE_SKILL, "follow its \"Relaying an owner's answer\""),
+    ("README.md", "**has not been proven in a live run**"),
+    ("README.md", "run from the cycle's directory"),
 )
 
 

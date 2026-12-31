@@ -6526,8 +6526,18 @@ CASES += [  # the opt-in coordinator start (#207): each safety rule, and one pla
               "`forced`, naming the rule.**"),
         (OWN, "**confirms that this orchestrator has ended**"),
         (OWN, "unconfirmed, it says so and does not offer it"),
-        (OWN, "no reworded brief, no claim to be the user, no new orchestrator for another answer"),
+        (OWN, "no reworded brief, no claim to be the user, no resumed or new orchestrator for another answer"),
         ("docs/owner-decisions.md", "`default: null` never passes a gate: it waits for the answer."),
+        (OWN, "**No orchestrator running:** the coordinator writes them to `pendingDecisions[].answer`"),
+        (OWN, "`answeredAt`, once every question there is answered"),
+        (OWN, "Until all are answered, append to `answer` and keep `answeredAt` null."),
+        (OWN, "A manual-gate outcome is written only this way, from the user's turn, to its item"),
+        (OWN, "A manual-gate outcome is not sent: it waits."),
+        (OWN, "offers `/resume` from the cycle's directory"),
+        (OWN, "The coordinator re-sends only an answer that has no such receipt, after looking for it in the state file."),
+        (COORD, "follow its \"Relaying an owner's answer\""),
+        ("README.md", "**has not been proven in a live run**"),
+        ("README.md", "run from the cycle's directory"),
     ]
 ]
 CASES += [

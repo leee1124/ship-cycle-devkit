@@ -318,6 +318,7 @@ Absent on a cycle started before 0.3.37. Rules: §sc-ship — PR (G12).
 records `id: "D<n>"`, `question`, `options`, `default`, `artifact`, `askedAt`, `gate`,
 `answeredAt: null`, `answer: null`, `by: null`; `artifact` is the file holding options, mockups included.
 Answers live only at `state.pendingDecisions[].answer`, with `answeredAt` and `by: "user"` on that entry.
+The coordinator writes answers too; `answeredAt` waits until every question is answered (cycle-ownership.md).
 An entry is pending while `answeredAt` is null; resume keeps every entry as is.
 An optional `kind: "post-gate-change"` (#150, owner-decisions.md) marks a change to a confirmed G1 decision or G3 design
 rule; only such an entry blocks G8 while pending.

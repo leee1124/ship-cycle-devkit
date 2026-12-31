@@ -65,19 +65,6 @@ Work planning groups several requests before PREFLIGHT, with a reason per group;
 | **Standard** | anything else | the `ship-cycle` lifecycle |
 | **Advanced** | a full-set risk tag, or too wide for one module | the `ship-cycle` lifecycle with the full reviewer set |
 
-### Coordinator start (opt-in)
-
-With `SHIP_CYCLE_AUTOSTART=coordinate` the session's hook also sends Standard and Advanced work to `sc-coordinate`:
-your session only spawns an orchestrator, relays your answers and merges. `on` and its synonyms behave as before, and
-on Codex `coordinate` behaves as `on`. It does not apply when you ask for `ship-cycle`, want to settle looks on the
-running app, or a change moved up from Simple, and a direct cycle already in flight stays direct.
-
-Know before you turn it on:
-- it costs one more agent and at least one relay per Standard change;
-- the relay of your G1 answer to the orchestrator **has not been proven in a live run**;
-- some hosts may refuse a relayed answer as your approval. The orchestrator then stops, and you continue the cycle
-  with `/resume` in your own session.
-
 **Nothing mechanical enforces the Simple path.** It writes no state file and no gate log, only a note,
 `.claude/ship-cycle/<branch-slug>.simple.md`. `/status` lists that note (and prints the current branch's) but shows no stage or gate for
 it, the session-start reminder and the prompt hook do not read it, and the opt-in guard is inactive unless
@@ -95,6 +82,19 @@ only in some cases are not counted):
 | Simple, reviewer | `docs/review-checklists.md`, `docs/review-routing.md` | 17,000 |
 | Standard, to G1 | `skills/sc-start/SKILL.md`, `skills/ship-cycle/SKILL.md`, `docs/state-file.md`, `docs/gate-log.md`, `docs/cycle-ownership.md`, `docs/review-routing.md`, `skills/sc-brainstorm/SKILL.md`, `docs/model-routing.md`, `docs/sibling-guards.md` | 137,000 |
 | Coordinating, main | `skills/sc-start/SKILL.md`, `docs/review-routing.md`, `skills/sc-coordinate/SKILL.md`, `docs/epic-coordination.md`, `docs/cycle-ownership.md` | 31,500 |
+
+### Coordinator start (opt-in)
+
+With `SHIP_CYCLE_AUTOSTART=coordinate` the session's hook also sends Standard and Advanced work to `sc-coordinate`:
+your session only spawns an orchestrator, relays your answers and merges. `on` and its synonyms behave as before, and
+on Codex `coordinate` behaves as `on`. It does not apply when you ask for `ship-cycle`, want to settle looks on the
+running app, or a change moved up from Simple, and a direct cycle already in flight stays direct.
+
+Know before you turn it on:
+- it costs one more agent and at least one relay per Standard change;
+- the relay of your G1 answer to the orchestrator **has not been proven in a live run**;
+- some hosts may refuse a relayed answer as your approval. The orchestrator then stops, and you continue the cycle
+  with `/resume` in your own session, run from the cycle's directory (usually its worktree).
 
 ## Install
 
