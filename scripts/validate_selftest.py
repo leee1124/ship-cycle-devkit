@@ -3896,7 +3896,7 @@ CASES = [
     ),
     (
         "route routing (#111): a routing row loses belowTier",
-        lambda r: mutate(r / "docs" / "state-file.md", '"upgrade": "schema", "belowTier": null',
+        lambda r: mutate(r / "docs" / "state-file.md", '"upgrade": "migration", "belowTier": null',
                          '"upgrade": "schema"'),
         "lacks ['belowTier']",
     ),
