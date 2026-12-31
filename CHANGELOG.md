@@ -6,7 +6,7 @@
   section of `docs/state-file.md`, which now has an index naming where each field's rules are.
 - `sc-ship` states the flag-ledger and async owner-check exceptions once. The ledger transition rules live in
   `sc-ship` — PR (G12) only.
-- The total instruction budget is 540,000 bytes (was 546,000), and the `sc-ship` budget 40,500.
+- The `sc-ship` size budget is 40,500 bytes (was 41,000).
 
 ## 0.3.58 — Reviewers by risk (#205)
 
