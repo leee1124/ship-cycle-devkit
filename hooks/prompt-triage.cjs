@@ -35,19 +35,19 @@ const TRIAGE_TEXT =
   "task notification, a subagent message or a cross-session message, if a ship-cycle is already active on this " +
   "branch, or if this message answers a question you asked, continue without a new triage line. Otherwise, before acting, " +
   "classify the request - " +
-  "(a) a code change that ships as a PR -> start a cycle with the ship-cycle-devkit:ship-cycle skill (PREFLIGHT); " +
-  "(b) work that ends in a design document -> start a cycle and propose the design-only route at G1; " +
+  "(a) a code change that ships as a PR -> load the ship-cycle-devkit:sc-start skill, which picks the mode by risk; " +
+  "(b) work that ends in a design document -> the same skill, design-only route; " +
   "(c) one stage's job (review this branch, critique a design, parity audit) -> run that skill standalone; " +
   "(d) a question, a status check, an approval, research or writing -> no cycle and no triage line. " +
   "Handing code edits to a subagent is a code change too: triage before dispatching it. " +
   "For (a), (b) and (c) state the result first, in one line the user can override: " +
-  "'triage: <code change|design-only|one stage> -> <cycle|standalone <skill>|no cycle> - <reason>'. " +
+  "'triage: <code change|design-only|one stage> -> <simple|standard|advanced|standalone <skill>|no cycle> - <reason>'. " +
   "Never skip the cycle silently for a code change.";
 const REMINDER_TEXT =
   "ship-cycle triage reminder (SHIP_CYCLE_AUTOSTART): if this is a new request typed by the user that changes code, " +
   "ends in a design document or is one stage's job, state one line before acting - 'triage: <code change|design-only|" +
-  "one stage> -> <cycle|standalone <skill>|no cycle> - <reason>' - and start with the ship-cycle-devkit:ship-cycle " +
-  "skill or that stage's skill. A question, a status check, an approval or a follow-up on running work: no triage line. " +
+  "one stage> -> <simple|standard|advanced|standalone <skill>|no cycle> - <reason>' - and start with ship-cycle-devkit:sc-start " +
+  "or that stage's skill. A question, a status check, an approval or a follow-up on running work: no triage line. " +
   "Never skip the cycle silently for a code change.";
 const SIBLING_TEXT =
   " A ship-cycle is active in another worktree of this repo: a message about that work is a follow-up.";

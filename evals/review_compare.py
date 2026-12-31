@@ -3,7 +3,7 @@
 
 `prepare` builds the repo a reviewer sees, `run` asks one `claude -p` agent per role to review it, `judge`
 writes a role-blind sheet of the findings, and `report` scores three arms composed from the same runs.
-Prompts come from skills/sc-review/SKILL.md at run time. Stdlib only. Live runs cost money and are never
+Prompts come from docs/review-checklists.md at run time. Stdlib only. Live runs cost money and are never
 part of CI; review_compare_test.py drives this file with a fake `claude`. See evals/README.md.
 """
 
@@ -28,7 +28,7 @@ from typing import NamedTuple
 
 KIT = Path(__file__).resolve().parent.parent
 TASKS_DIR = KIT / "evals" / "review-tasks"
-SKILL = KIT / "skills" / "sc-review" / "SKILL.md"
+SKILL = KIT / "docs" / "review-checklists.md"
 DEFAULT_RUNS = Path.home() / ".cache" / "ship-cycle" / "review-compare"
 
 SPEC_LENSES = ("security", "quality", "performance", "algorithm")

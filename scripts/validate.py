@@ -986,11 +986,12 @@ def check_design_only(root: Path, f: Findings) -> None:
 
 PROMPT_HOOK_SCRIPT = Path("hooks/prompt-triage.cjs")
 PROMPT_HOOK_OPT_IN = "SHIP_CYCLE_AUTOSTART"
-ENTRY_TRIAGE_TOKENS = ("## Entry triage", "before PREFLIGHT", "**code change**", "**design-only**",
+ENTRY_POINTER_TOKENS = ("## Entry triage", "before PREFLIGHT", "`ship-cycle-devkit:sc-start`", "otherwise load `sc-start` now",
+                        "**Coming up from Simple**", "No gate is recorded from it", "prompt-triage.cjs", PROMPT_HOOK_OPT_IN)
+ENTRY_TRIAGE_TOKENS = ("## Entry triage", "**code change**", "**design-only**",
                        "**question / research / writing**", "**one stage's job**",
-                       "`triage: <class> → <cycle|standalone <skill>|no cycle> — <reason>`",
-                       "Never a silent skip", "not a reason to skip", "prompt-triage.cjs", PROMPT_HOOK_OPT_IN,
-                       "handing code edits to a subagent is a code change",
+                       "`triage: <class> → <simple|standard|advanced|standalone <skill>|no cycle> — <reason>`",
+                       "Never a silent skip", "not a reason to skip", "Handing code edits to a subagent is a code change too",
                        "**Late entry.**", "`post-hoc`", "never adopted silently")
 
 
@@ -1064,8 +1065,8 @@ FIELD_FEEDBACK_2 = {
     "docs/state-file.md": ("**Reverting a merged item (#208)**", "`\"revertedBy\": \"P<n>\"`", "becomes `obsolete`, with that decision's id"),
     "docs/gate-log.md": ("**Do both with one call (#196)**",),
     "skills/ship-cycle/SKILL.md": ("**One live owner per cycle, checked before you call it running** (#161, #162)",
-                                   "**Every cycle knows who runs it (#161):**", "It also offers `reduce scope`",
-                                   "**A standalone review that turns into fixes** (#175)"),
+                                   "**Every cycle knows who runs it (#161):**", "It also offers `reduce scope`"),
+    "skills/sc-start/SKILL.md": ("**A standalone review that turns into fixes** (#175)",),
     "skills/sc-qa/SKILL.md": (
         "**Schema scripts and app start are data-changing steps too (#167).**", "resolve the effective datastore",
         "not confirmed → `write-blocked`", "schedulers, queue consumers and startup jobs off", "**Every QA subagent brief repeats the non-writable targets by name**",
@@ -1257,12 +1258,12 @@ def check_entry_triage(root: Path, f: Findings) -> None:
     that the script is opt-in on SHIP_CYCLE_AUTOSTART, reads stdin only bounded (#145) and never uses the network, and the docs. Behaviour is
     scripts/prompt_hook_test.py's.
     """
-    orchestrator = root / SKILLS_DIR / "ship-cycle" / "SKILL.md"
-    if orchestrator.is_file():
-        text = read(orchestrator)
-        for token in ENTRY_TRIAGE_TOKENS:
+    for name, tokens in (("sc-start", ENTRY_TRIAGE_TOKENS), ("ship-cycle", ENTRY_POINTER_TOKENS)):
+        skill = root / SKILLS_DIR / name / "SKILL.md"
+        text = " ".join(read(skill).split()) if skill.is_file() else ""
+        for token in tokens:
             if token not in text:
-                f.error(shown(orchestrator.relative_to(root)), f"Entry triage does not state {token!r}")
+                f.error(shown(skill.relative_to(root)), f"Entry triage does not state {token!r}")
     hooks = load_json(root, HOOKS_JSON, f)
     entries = hooks.get("hooks", {}).get("UserPromptSubmit") if isinstance(hooks, dict) and \
         isinstance(hooks.get("hooks"), dict) else None

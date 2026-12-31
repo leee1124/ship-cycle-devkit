@@ -20,9 +20,9 @@ from pathlib import Path
 DEFAULT_HOOK = Path(__file__).resolve().parent.parent / "hooks" / "prompt-triage.cjs"
 TIME_BUDGET_S = 4.0
 MARKERS = ("ship-cycle entry triage", "code change", "design-only", "standalone", "no cycle", "triage:",
-           "ship-cycle-devkit:ship-cycle", "already active on this branch", "one stage's job",
+           "ship-cycle-devkit:sc-start", "already active on this branch", "one stage's job",
            "one line the user can override", "Never skip the cycle silently", "code edits to a subagent")
-REMINDER_MARKERS = ("ship-cycle triage reminder", "typed by the user", "triage: <", "ship-cycle-devkit:ship-cycle",
+REMINDER_MARKERS = ("ship-cycle triage reminder", "typed by the user", "triage: <", "ship-cycle-devkit:sc-start",
                     "no triage line", "Never skip the cycle silently")
 SIBLING_MARKER = "active in another worktree"
 REMINDER_MAX = 700  # bytes of context added per prompt; the full text (about 1.2 KB) goes in once per session

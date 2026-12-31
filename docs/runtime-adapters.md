@@ -165,7 +165,7 @@ other and the newest CHANGELOG heading, and that both point at the same skills d
 ## Prompt triage hook
 
 **What it does.** With `SHIP_CYCLE_AUTOSTART=on` (also `1`, `true`, `yes`, `enabled`) in the environment
-or a settings `env` block, `hooks/prompt-triage.cjs` asks for entry triage (§ship-cycle — Entry triage) in two
+or a settings `env` block, `hooks/prompt-triage.cjs` asks for entry triage (§sc-start — Entry triage) in two
 steps (#164):
 
 - **`SessionStart` (`startup`, `clear`, `compact`), run with `--session`:** the full instruction, once — classify

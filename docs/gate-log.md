@@ -47,7 +47,7 @@ header; every transition after that appends **one row**:
   (evidence: the `state.route` keys it changed, e.g. `stages.sc-design: run · loop cap G8`, or for a
   routing change the `models.<k>` / `effort.<k>` keys); `cleared` for
   a reconcile clear; `deferred: <part>` for each manual-gate deferral as it is recorded.
-- **post-hoc G4** — work adopted into a cycle after code already existed (§ship-cycle Entry triage, late
+- **post-hoc G4** — work adopted into a cycle after code already existed (§sc-start — Entry triage, late
   entry) cannot show a Red that was never seen: the G4 row is `pass` with evidence
   `post-hoc: Red not observed before code · <tests or sha>`, and sc-ship's summary shows it as written.
 - **red-skipped G4** (#157) — tests written first but the failing run not executed: the G4 row is `pass` with

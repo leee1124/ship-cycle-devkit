@@ -29,7 +29,7 @@ severity. Change no code.
 ## When the review turns into fixes
 
 **The first request to fix a finding is a code change: run entry triage and start a cycle at PREFLIGHT.** Do not go on
-in the review's context without one. If fixes were already made, that is a late entry (§ship-cycle — Entry triage).
+in the review's context without one. If fixes were already made, that is a late entry (§sc-start — Entry triage).
 
 - The findings list is the cycle's input. G1 names which `F<n>` this cycle fixes; record the path and those ids as
   `state.findings`.

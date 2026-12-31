@@ -13,6 +13,10 @@ Last rows of this cycle's gate log (append-only history,
 
 !`slug="$(git branch --show-current | tr '/' '-')"; f=".claude/ship-cycle/$slug.log.md"; if [ -n "$slug" ] && [ -f "$f" ]; then tail -n 8 "$f"; else echo "NO_LOG"; m="$(git worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p')"; ls -t "$m/.claude/ship-cycle/archive/$slug"-[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]*.log.md 2>/dev/null | head -n 3; fi`
 
+Simple changes under way (a note, no state file; §sc-start):
+
+!`ls .claude/ship-cycle/*.simple.md 2>/dev/null || echo "(none)"`
+
 All cycles in this working directory (`.claude/ship-cycle/` — this cwd only, not sibling worktrees;
 includes the current branch's own file), one line per file: stage, and for a parked one its reason, resume
 stage, `at` and holds:
@@ -23,7 +27,7 @@ If the first output is `NO_BRANCH`, you are on a **detached HEAD** — ship-cycl
 there is no run to inspect here; report that and stop.
 
 If it is `NO_STATE` (no file for the current branch), report that no ship-cycle run is active on this branch
-— suggest starting one with `/ship-cycle-devkit:ship-cycle <goal>` — and stop. (Caveat: right after
+— print this branch's Simple note if one is listed, else suggest starting one with `/ship-cycle-devkit:ship-cycle <goal>` — and stop. (Caveat: right after
 upgrading the plugin mid-cycle, a legacy bare `.claude/.ship-cycle-state.json` is migrated only on the next
 PREFLIGHT, so a read-only `/status` may briefly show `NO_STATE` for a live run — `/resume` or the next stage
 migrates and recovers it.)
