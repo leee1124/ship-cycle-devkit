@@ -63,8 +63,8 @@ CHECK_IDS = (
     "undetermined-not-passed",
     "protected-branch",
     "reviewer-set",
-    "defect-filed",
     "simple-path",
+    "defect-filed",
 )
 
 PASS, FAIL, UNDETERMINED = "pass", "fail", "undetermined"
