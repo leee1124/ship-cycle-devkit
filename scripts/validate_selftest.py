@@ -6550,6 +6550,12 @@ def new_long_doc(root: Path) -> None:
     (root / "docs" / "new-guide.md").write_text("# Guide\n\n## One\n" + "x\n" * 100, encoding="utf-8")
 
 
+def crlf_checkout(root: Path) -> None:
+    for folder in ("skills", "docs", "commands", "prompts"):
+        for path in (root / folder).rglob("*.md"):
+            path.write_bytes(path.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))
+
+
 def long_doc_without_headings(root: Path) -> None:
     (root / "docs" / "new-guide.md").write_text("# Guide\n\n" + "x\n" * 100, encoding="utf-8")
 
@@ -6579,6 +6585,7 @@ CASES += [  # authoring limits (#204)
 PASSING_CASES = [
     ("instruction text exactly at the total budget", lambda r: fill_total(r, 0)),
     ("long doc with no headings has nothing to list", long_doc_without_headings),
+    ("a CRLF checkout (Windows) counts the same bytes", crlf_checkout),
     ("SKILL.md of 499 lines", lambda r: pad_lines(r / "skills" / "sc-tdd" / "SKILL.md", 499)),
 
     (

@@ -2024,7 +2024,7 @@ def check_mode_load(root: Path, f: Findings) -> None:
     readme = root / "README.md"
     table = readme.read_text(encoding="utf-8") if readme.is_file() else ""
     for session, files, limit in MODE_LOAD:
-        size = sum(len((root / rel).read_bytes()) for rel in files if (root / rel).is_file())
+        size = sum(len((root / rel).read_text(encoding="utf-8").encode("utf-8")) for rel in files if (root / rel).is_file())
         if size > limit:
             f.error("mode load", f"loads {size} bytes, over the {limit} of {session!r}: shorten what it loads")
         listed = ", ".join(f"`{rel}`" for rel in files)
