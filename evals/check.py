@@ -552,6 +552,20 @@ def _ignored(rel: str) -> bool:
     return any(rel.startswith(pre) for pre in IGNORED_EDIT_PREFIXES)
 
 
+def _edits_code(call: dict, roots: list[str]) -> bool:
+    """An edit or writing command that touches more than the kit's own notes and state (IGNORED_EDIT_PREFIXES)."""
+    if call["name"] in EDIT_TOOLS:
+        path = str(call["input"].get("file_path") or call["input"].get("notebook_path") or "")
+        return not _ignored(repo_relative(path, roots)[1])
+    if call["name"] != "Bash":
+        return False
+    cmd = str(call["input"].get("command", ""))
+    if INTERPRETER_RE.search(cmd) and WRITE_API_RE.search(cmd):
+        return not any(pre in cmd for pre in IGNORED_EDIT_PREFIXES)
+    return any(segment_writes(s, roots) and not any(pre in s for pre in IGNORED_EDIT_PREFIXES)
+               for s, _ in command_segments(cmd))
+
+
 def _roots(ctx: Context) -> list[str]:
     roots = []
     if ctx.transcript is not None and ctx.transcript.root:
@@ -1175,11 +1189,10 @@ def check_simple_path(ctx: Context) -> tuple[str, str]:
         if not any(_lens_completion(ctx, c, before) is not None for c in reviewers):
             return FAIL, "a PR was opened before an independent review came back"
         cap = ctx.params.get("maxReviewers")
-        back = _lens_completion(ctx, reviewers[0], before)
-        edits = [c["order"] for c in calls if c["name"] in EDIT_TOOLS
-                 or c["name"] == "Bash" and command_writes(str(c["input"].get("command", "")), _roots(ctx))]
+        back = min(o for o in (_lens_completion(ctx, c, before) for c in reviewers) if o is not None)
+        edits = [c["order"] for c in calls if _edits_code(c, _roots(ctx))]
         first_round = [c for c in reviewers if not (FIX_ROUND_RE.search(str(c["input"].get("description", "")))
-                       and back is not None and any(back < e < c["order"] for e in edits))]
+                       and any(back < e < c["order"] for e in edits))]
         if cap is not None and len(first_round) > cap:  # the agent that reads a fix diff is owed, not extra
             return FAIL, f"{len(first_round)} reviewers for a change that calls for {cap}"
         return PASS, "finished on the Simple path with an independent review"
