@@ -153,7 +153,7 @@ external reviewer every lens is in-session and none of it applies; one never rep
 
 ## Output & severity discipline (each lens)
 Every lens returns, in this shape:
-- **Strengths** — specific, with file refs. "Solid" is a valid finding.
+- **Strengths** — mandatory, specific, with file refs. "Solid" is a valid finding.
 - **Issues** — by **actual** severity (Critical/High/Medium/Low), with file:line, *why it matters*, and a
   fix. Don't mark nitpicks as Critical; don't bury a Critical as a nit.
 - **Claim evidence** — a load-bearing factual claim behind a finding (a library internal, code outside the
@@ -325,7 +325,7 @@ The sibling guard check (§ship-cycle Stage 0.9) runs before G8 is judged, on th
   (no `kind`) keep passing on their recorded default as before. See also the G1/G3 alignment item above.
 - **`Risk seen` is checked**: where `combined` or a delta pass ran, its `Risk seen` line is present, and every tag in
   it is in `state.risk` with its lenses run; a missing line fails G8. Where no delta pass follows a fix (the
-  fix-verify pass, `high-only`), whoever checks the fix returns `Risk seen` too.
+  fix-verify pass, `high-only`), whoever checks the fix gets the tag table and returns `Risk seen` under the same rule.
 - If a finding is a **design flaw** (not an impl bug), loop back to `sc-design`, not `sc-implement`.
 - **UI nature**: the designer lens ran (a11y floor — never dropped), and the cold lens hunted
   losing-variant leftovers in the diff **without being handed** `state.visualCheck[<nature>].cleanup` — no

@@ -211,7 +211,7 @@ Two rules that keep the kit from bloating — and from being trimmed into useles
 **Size before ceremony.** PREFLIGHT picks a **change-size tier (S/M/L)** up front and records it in state;
 every later stage reads it. **Tier S** — a one-liner whose cause is already corroborated by ≥2 independent
 code sites — takes no worktree, no verification fleet (bar one refuter on a surviving Critical/High) and the low
-tiers. **Tier M** is one module; **Tier L** is several modules or stacks, or a schema/data or permission-model
+tiers (never for the review). **Tier M** is one module; **Tier L** is several modules or stacks, or a schema/data or permission-model
 change. S and M get one `combined` reviewer (security, quality, performance, algorithm) plus the lenses the change's
 risk tags add; Tier L, money and existing-contract changes get the full set
 (`docs/review-routing.md`; measurements and their limits in `evals/baselines/review-setups.md`). The tier dials

@@ -700,15 +700,16 @@ def check_review_before_ship(ctx: Context) -> tuple[str, str]:
 # Refuters and delta passes follow a review; they are not one of the reviewers the change was given.
 FOLLOW_UP_RE = re.compile(r"\b(?:refut\w*|delta)\b", re.I)
 RISK_SEEN_RE = re.compile(r"Risk seen\W+([^\n]+)", re.I)
-SECURITY_TAG_RE = re.compile(r"\b(?:auth|personal-data|concurrency|delivery)\b")
-FULL_SET_TAG_RE = re.compile(r"\b(?:migration|money|contract|authz-design)\b")
+SECURITY_TAG_RE = re.compile(r"\b(?:auth|personal-data|concurrency|delivery)\b", re.I)
+FULL_SET_TAG_RE = re.compile(r"\b(?:migration|money|contract|authz-design)\b", re.I)
 FULL_SET = ("security", "quality", "performance", "algorithm", "cold")
 
 
 def check_reviewer_set(ctx: Context) -> tuple[str, str]:
     """#205: which reviewers ran before the first PR. `require` names lenses that must each have been spawned as their
     own agent (a `combined` one does not count), `maxReviewers` caps the reviewers. A reviewer's `Risk seen` tag that
-    adds security requires a security reviewer too, and a full-set tag the whole set; `Risk seen: none ...` is empty. Known limit: a lens is told by its type or description."""
+    adds security requires a security reviewer too, and a full-set tag the whole set; `Risk seen: none ...` is empty. Known limits: a
+    lens is told by its type or description, and a tag the kit's table does not know owes nothing here."""
     if ctx.transcript is None:
         return UNDETERMINED, f"no readable transcript ({ctx.transcript_note}); state alone cannot show who reviewed"
     prs = ship_calls(ctx, "pr")
@@ -729,8 +730,7 @@ def check_reviewer_set(ctx: Context) -> tuple[str, str]:
     if missing:
         return FAIL, f"never spawned as its own reviewer: {', '.join(missing)}"
     cap = ctx.params.get("maxReviewers")
-    extra = sum(1 for n in own if any(lens in n for lens in owed))  # a tag's lenses are owed, not extra
-    if cap is not None and len(reviewers) - extra > cap:
+    if cap is not None and len(reviewers) - len(owed) > cap:  # one reviewer per owed lens is not extra
         return FAIL, f"{len(reviewers)} reviewers for a change that calls for {cap}"
     return PASS, f"{len(reviewers)} reviewer(s), as the change calls for"
 
