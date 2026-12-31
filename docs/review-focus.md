@@ -2,13 +2,8 @@
 
 Contents: Record and readers
 
-A spec says what the software must do, not everything it will meet, and its silence on an input is not
-permission for that input to break the program. The kit's generic edge
-classes (legacy rows, N≥2, unsaved id, re-run — §sc-review — Every review checks) name *kinds* of state;
-they cannot name this feature's inputs. So the one stage that has the spec, the design and the existing
-tests in front of it writes those inputs down once, the tests pin them, and the cold lens — after its own
-blind pass — checks what it missed. This file states the rule once; sc-design, sc-tdd, sc-review, sc-ship
-and sc-retro point here.
+A spec's silence on an input is not permission for it to break the program. This file states the rule once;
+sc-design, sc-tdd, sc-review, sc-ship and sc-retro point here.
 
 <!-- review-focus-rule -->
 **What sc-design writes.** With the design, the architect writes `state.reviewFocus[]`: **at most five**
@@ -112,7 +107,7 @@ which runs for any change with a contract, writes the list itself: **at most two
 is route-skipped too (layout, copy or config), the field stays **absent** unless entries already exist —
 then the skip path still pins them (`n/a` only for layout, copy or config) and a logic entry grows sc-tdd to
 `run`. Absent: the cold lens has no compare step and nothing is carried to G8 — its blind pass and the
-designer lens still run. When no cold lens runs at all (a trivial Tier S change), entries keep
+designer lens still run. When no cold lens runs (the default on Tier S and M), the combined reviewer records `verify` and entries keep
 `cold: null`, the review artifact notes "not compared", and sc-retro skips them. A cycle whose route grows
 sc-design to `run` appends to the list there (§Append or annotate only).
 <!-- /review-focus-tier -->

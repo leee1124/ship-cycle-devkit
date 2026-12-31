@@ -27,8 +27,7 @@ warrant a subagent.
 
 ## The core — what not to skip
 
-These six are what the cycle is for. Each carries its reason rather than standing as an absolute, because a
-rule whose rationale you understand generalizes to cases it never named. Dial ceremony around them
+These six are what the cycle is for. Dial ceremony around them
 (§Tier S path); don't dial them.
 
 1. **Independent review before any PR, and it has to come back clean.** A model cannot see its own mistakes
@@ -80,7 +79,7 @@ A conflict inside the kit is a kit defect: offer to file it.
 | 2 | `sc-design` | interfaces/boundaries + critic sign-off | G2/G3 |
 | 3 | `sc-tdd` | failing tests for the change's logic (Red) | G4 |
 | 4 | `sc-implement` | passing code in worktree isolation (Green) + build | G5/G6/G7/G7b |
-| 5 | `sc-review` | multi-lens parallel review, 0 Critical/High | G8 |
+| 5 | `sc-review` | independent review, reviewers by risk, 0 Critical/High | G8 |
 | 6 | `sc-qa` | integration/E2E + seam contracts | G9 |
 | 7 | `sc-ship` | docs + verify + PR + cleanup | G10–G13 |
 
@@ -108,8 +107,8 @@ decision or G3 design rule after its gate, or when overlay `budget` is set (§Bu
 
 ## Route plan — which stages run, decided at G1
 
-PREFLIGHT sets the size tier from the diff before the requirements exist; it has to, since brainstorm already
-needs a model and an effort. Which stages the cycle owes is better decided once the criteria are agreed, so
+PREFLIGHT sets the size tier from the diff before the requirements exist. Which stages the cycle owes is decided
+once the criteria are agreed:
 sc-brainstorm ends G1 with a **route plan** beside them, the user confirms both in one answer, and it goes to
 `state.route` with the `basis` it was judged on — `state.size`, `state.risk` and `state.nature` at that moment
 (shape: `${CLAUDE_PLUGIN_ROOT}/docs/state-file.md`). Each stage reads `state.route` on entry instead of
@@ -132,9 +131,9 @@ a missing one makes its gate `undetermined`, never `pass`.
   `gates.<G> = "n/a: route — <reason>"`, so G12 counts it like any other `n/a`.
 - **A stage routed `run` runs** — it does not `n/a` itself, because the route already judged it; only a
   config `n/a` (`n/a: no <x> config`) still applies. Without a route, stages judge as before.
-- **Effective lenses** = `state.route.lenses` ∪ the Tier S floor (security plus one lens matched to the
-  nature, plus cold on a non-trivial change) ∪ every risk-matched lens ∪ the overlay `reviews` of every
-  nature in the current `state.nature` (§sc-review). **QA form** names what sc-qa runs — full bring-up +
+- **Effective lenses** = `state.route.lenses` ∪ what size and risk call for (`combined`, risk-matched lenses or the
+  full set: `${CLAUDE_PLUGIN_ROOT}/docs/review-routing.md`) ∪ the overlay `reviews` of every nature in the current
+  `state.nature`. **QA form** names what sc-qa runs — full bring-up +
   seams, seams only, release smoke only.
 - **Wave check (Tier L waved or multi-stack work)**: `state.route.waveCheck` is `"run"` by default and may
   be `"skip: <reason>"` — it is ceremony (agent count), so the route may dial it, and G8 still runs the full
@@ -161,7 +160,7 @@ The narrow async variant exception in visual-check.md step 2 also applies here.
   `${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Shown at G1). A risk upgrade that fired (schema,
   boundary, security) is named on its row, and a `securityReviewModel` pin on the review row. **A model
   below the stage's documented tier needs a stated reason**, like a skipped stage — "copied from an earlier
-  cycle" is not one; on Tier S the reason is the Tier S path itself (`belowTier: "tier S path"`). Rows are
+  cycle" is not one; on Tier S the reason is the Tier S path itself (`belowTier: "tier S path"`), never for the combined reviewer. Rows are
   keyed like `state.models` (`design` for `sc-design`), one per stage the route runs, brainstorm included; a
   skipped stage has no row until it grows to `run`, which adds and shows its row. With no overlay `tierMap`
   PREFLIGHT chose the models itself (§Stage 0.7), so the table also shows the tier → model mapping it used,
@@ -188,11 +187,8 @@ Set gates and stages with `${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs`, not b
 
 Each stage **writes its output to a file** (design doc, test results, review findings) under the run's
 artifact dir; the next stage **reads that file**. The orchestrator passes only **pointers (paths)**, tracked
-in state — it never carries a full artifact through its own context. This is plumbing (code + files), not an
-LLM step: files carry artifacts whole, while a summarizing pass
-can silently drop an unresolved critic objection, a gate blocker or failing evidence. Put a model in a
-handoff only for a genuine transformation (extract acceptance criteria, reformat for the next tool), priced
-for that transformation's difficulty.
+in state — it never carries a full artifact through its own context, and never a summary in its place: a summary
+can silently drop an unresolved critic objection, a gate blocker or failing evidence.
 
 ## Epic coordination
 
@@ -263,9 +259,12 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
 
    | tier | what it is | what it gets |
    |---|---|---|
-   | **S** | a single expression / constant / comment whose cause is already corroborated by **≥2 independent code sites**, with no runtime-behaviour ambiguity | branch, no worktree; inline self-verification; no verification fleet, except ≥1 independent refuter for a surviving Critical/High; security lens + one lens matched to the nature; release smoke if `appliesTo` is touched; conflict check; PR |
-   | **M** | one module, one stack | worktree only if something else earns it; 1–2 lenses/verifiers |
-   | **L** | multi-file, cross-stack, security-sensitive, or a migration | the full set — every stage, full lens breadth, QA (a route may skip a ceremony stage or the wave check with a reason, §Route plan) |
+   | **S** | a single expression / constant / comment whose cause is already corroborated by **≥2 independent code sites**, with no runtime-behaviour ambiguity | branch, no worktree; inline self-verification; no verification fleet, except ≥1 independent refuter for a surviving Critical/High; the combined reviewer + what risk adds; release smoke if `appliesTo` is touched; conflict check; PR |
+   | **M** | one module, one stack | worktree only if something else earns it; the combined reviewer + what risk adds |
+   | **L** | several modules or stacks, or the `migration` or `authz-design` tag | every stage, the full reviewer set, QA (a route may skip a ceremony stage or the wave check with a reason, §Route plan) |
+
+   A module is a unit the overlay or the build names separately; when unclear, count it as several. A large change
+   inside one module is M.
 
    The tier is the starting point; the route plan at G1 (§Route plan) makes the per-stage call.
    Tier S is a claim about evidence, not diff size. Re-classification is **monotonic**, like risk (step 6):
@@ -324,8 +323,9 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
    Skip the baseline only on **Tier S**, where `unrunnableHere` is then *absent, not empty*. A Tier S run
    that meets a suite it cannot start re-tiers upward to M (monotonic) and captures the baseline; it never
    mints a quarantine mid-cycle.
-6. **Classify risk** (for model routing). The label dials ceremony only — the model tier and which role is
-   upgraded — never an outcome: verification, fresh-eyes review and the fail-closed floors run regardless.
+6. **Classify risk** with the tags of `${CLAUDE_PLUGIN_ROOT}/docs/review-routing.md` into `state.risk`. They pick the
+   reviewers and the model upgrade, never an outcome: verification, independent review and the fail-closed floors run
+   regardless. A `migration` or `authz-design` tag raises the tier set at step 2 to L.
    Not one-shot, mirroring step 4: a later stage revealing a higher-stakes axis (a token lifetime, a
    migration, an API contract) re-classifies and re-resolves routing, monotonically.
 7. **Resolve per-stage models *and effort* now (not per-spawn)**: resolve each stage's tier → a concrete
@@ -333,12 +333,12 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
    tier → model mapping chosen here from the host's models, the same one for every stage, which G1 shows
    for confirmation; on Codex the parent's own model and effort, `${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md`) and its work-kind → an effort
    level via `effortMap`, scaled by `state.size` (§Effort). Write both to state and print them with the
-   size tier, e.g. `size=S · review→sonnet/medium, implement→sonnet/low`; record which risk upgrades fired
+   size tier, e.g. `size=S · review→opus/medium, implement→sonnet/low`; record which risk upgrades fired
    in `telemetry.upgrades`. Every stage then spawns with `state.models[<stage>]` and `state.effort[<stage>]`
    (§core 6). G1 shows the same values per stage in the route plan, each with its reason, for the user to
    confirm (§Route plan).
    **Routing guard**: a security review routed to a model that refuses security analysis silently no-ops, so
-   where overlay `modelRouting.securityReviewModel` is set the `security`/`authz` lenses use it over their
+   where overlay `modelRouting.securityReviewModel` is set the `security`, `authz` and `combined` reviewers use it over their
    tier-resolved model — record it as `models["review.security"]` for sc-review, and when the pin differs
    print `SC-ROUTE-AVOID: security-lens <tier-model>→<securityReviewModel>`.
    On Tier L also resolve the wave check's reviewer — mid tier, `medium` — as `models["review.wave"]` and
@@ -412,7 +412,7 @@ release valve, §`${CLAUDE_PLUGIN_ROOT}/docs/state-resume.md` — Parking)
 | G6 | no failures **new vs `state.baseline`**, from a fresh `state.testReports` entry per nature (`unrunnableHere` suites are neither pass nor regression; `baseline.flaky` cases are not exempt; under `ci-status-only` every failure blocks unless its suite is in `run.rechecked`); core coverage from the **report** clears its floor, or `"n/a: no coverage config"`; ci-deferred coverage or a deferred test-report nature / id list → `checklist` (§sc-implement G6) | debugger → sc-implement, red-gate protocol (undetermined → fix the coverage run) |
 | G7 | (if an artifact ships) real build succeeds | build-fixer, red-gate protocol |
 | G7b | (if the nature declares `bootCheck`) full-context **eager** boot/context-load smoke passes on a non-inert change | build-fixer, red-gate protocol (env can't load → checklist) |
-| G8 | 0 Critical/High (authz, paywall, anemic, N+1); every finding has a disposition (fixed-here / filed `#NN` / security reported privately / Low `declined` with a reason, never a floor item); every `state.unverifiable` item dispositioned; no pending `post-gate-change` decision; every removed or loosened guard accounted for (§sc-review); no `reviewJobs` entry still `running`/`launching`, `gitFreeze` released; no merged overlapping sibling guard PR outside HEAD's history (§Stage 0.9); UI → designer passes | → sc-implement (design flaw → sc-design) |
+| G8 | 0 Critical/High (authz, paywall, anemic, N+1); every finding has a disposition (fixed-here / filed `#NN` / security reported privately / Low `declined` with a reason, never a floor item); every `state.unverifiable` item dispositioned; no pending `post-gate-change` decision; every removed or loosened guard accounted for (§sc-review); `Risk seen` present, every tag in it in `state.risk` with its lenses run; no `reviewJobs` entry still `running`/`launching`, `gitFreeze` released; no merged overlapping sibling guard PR outside HEAD's history (§Stage 0.9); UI → designer passes | → sc-implement (design flaw → sc-design) |
 | G9 | 0 new defects in integration/E2E vs `state.baseline` (ignoring `unrunnableHere`; `flaky` not exempt; under `ci-status-only` every defect blocks unless its suite is in `run.rechecked`); seams reproduced; ITs that **can** run here actually ran; release-artifact smoke when `appliesTo` is touched (§sc-qa Release-artifact smoke); write-blocked flows as sole criterion coverage → `degrade`; flagged OFF==base required: difference → `fail`, cannot run → `degrade` (§sc-qa) | → sc-implement, red-gate protocol |
 | G10 | docs matching the change exist + cross-artifact check `clear` or `n/a` (§`${CLAUDE_PLUGIN_ROOT}/docs/cross-artifact-check.md`) | writer (a hit outside the docs globs → sc-implement) |
 | G11 | every claim mapped 1:1 to a test/build/QA log or qualifying `deferred-until-flag-on` ledger item; a UI nature's looks → `state.visualCheck`: appearance only; not stale; `ownerPresent` true (owner-confirmed on a profile; otherwise the pre-merge manual gate), except: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact; profile, staleness and restore rules still apply. required sources missing → `undetermined`, never `pass` (§Route plan) | rework |
@@ -427,15 +427,8 @@ second cap, under the one cap rule
 
 ## Model routing (resolved at PREFLIGHT)
 
-Assign models by **cost-of-being-wrong × cost-of-verification**, not by role name: *high* on design and
-security/quality review, *mid* on implement/QA, *low* on docs/style/plumbing, with a high-risk change
-bumping the single matching role to *top*. Overlay `modelRouting.tierMap` turns tiers into concrete models
-and `effortMap` does the same for effort; PREFLIGHT resolves both into state (§Stage 0.7) and every spawn
-passes them explicitly (§core 6). Without a `tierMap`, PREFLIGHT chooses the mapping and G1 shows it for
-confirmation (§Route plan); without an `effortMap`, effort levels are advisory only. The rationale, the
-security-refusing-model guard, the bigger levers, the small-but-high-stakes exception and the post-run
-**cost readout** are in `${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md`; PREFLIGHT needs the effort table
-inline.
+Tiers per stage, risk upgrades, the small-but-high-stakes exception and the post-run **cost readout**:
+`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md`. PREFLIGHT resolves them (§Stage 0.7) with the effort table below.
 
 ### Effort — on the judgment/mechanics axis, not on stage names
 
@@ -454,15 +447,15 @@ change as much as a Tier L one, because they are outcomes rather than ceremony.
 ## Tier S path (the lightweight path)
 
 On **Tier S** (§Stage 0.2) brainstorm/design/review collapse into one check, heavy suites give way to
-self-tests/link checks, and model tiers and effort drop with them. The security lens stays even at
-one-lens breadth. Build/test
+self-tests/link checks, and model tiers and effort drop with them, except the combined reviewer's tier: it still
+holds the security checklist. Build/test
 verification, the pre-PR review, root-cause analysis, triage and the conflict check still run — and the
 release-artifact smoke when the diff touches a nature's `releaseSmoke.appliesTo` (§sc-qa). With no
 sc-design, sc-tdd writes the review focus itself, at most two entries
 (§`${CLAUDE_PLUGIN_ROOT}/docs/review-focus.md` — Tier S and route skips).
 
 **The bright line — dial ceremony, never an outcome.** *Ceremony* (dialable by size tier and risk): stage
-count, model tier and effort level, worktree-or-not **on a single-track change**, lens breadth,
+count, model tier and effort level, worktree-or-not **on a single-track change**, lenses added to the review,
 verifier/agent count, bake-off-or-not (§`${CLAUDE_PLUGIN_ROOT}/docs/bake-off.md`), QA-skip-for-trivial,
 test-harness form. *Outcomes* (never dialed, for a typo fix and
 an auth change alike): the six in §core; the fail-closed floors (security/data/contract); root-cause

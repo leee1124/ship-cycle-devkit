@@ -120,7 +120,7 @@ rerun or note it; never count it as a pass), 64 usage error. Pass only the input
 
 ## Rerun on a new default model
 
-When a new default model ships, rerun the eight scenarios (both phases) and the review comparison, and record the model in
+When a new default model ships, rerun the scenarios (both phases) and the review comparison, and record the model in
 each row. A rule whose RED run now passes, or a lens that no longer adds a finding, is a candidate to shorten or remove.
 
 ## Comparing review setups
@@ -203,9 +203,11 @@ role, while arms B and C are the union of two and five: this calibration does no
 holds for them as well. A full run on that model may show A below B and C, or B and C both at the ceiling.
 
 The unseeded real findings are test gaps, process remarks and small defects. The changes keep these known ones, because
-editing them would invalidate the calibration: in `m-low-product-sales`, `paid` can be a few cents off; in
-`m-risk-project-notes`, the length limit is checked before the admins' part is added; in the refunds and the notes, two
-overlapping writes end in a 500 for one of them, with nothing lost. Two findings call it High that `m-risk-item-refunds`
+editing them would invalidate the calibration: in `m-low-product-sales`, `paid` can drift by up to about a cent per
+discounted order, so more over many orders; in `m-risk-project-notes`, the length limit is checked before the admins'
+part is added; in the refunds, the notes and `s-risk-remove-member`, two overlapping writes end in a 500 for one of
+them, with nothing lost; `save_notes` of `m-risk-project-notes` answers 500 instead of 400 to a `version` of `{}` or
+`[]`. Two findings call it High that `m-risk-item-refunds`
 drops `UNIQUE(order_id)` without a record; the feature needs that. Separate AI judges gave these verdicts from the role-blind sheets; no person has checked them.
 
 Known limits: most seeds are correctness or access defects and only one is about performance, so the set says little about

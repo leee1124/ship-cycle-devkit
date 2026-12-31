@@ -40,7 +40,7 @@ store release branch, a supported older version).
   authority. So it is still tracked after the original cycle's state is gone.
 - **A port is verified on its own base.** A green default branch proves nothing about the other one. A conflict
   resolved by hand, or a diff that differs from the original beyond context lines, gets a full review; an identical diff
-  gets the Tier S floor (security, one matched lens, cold) plus any risk-matched lens.
+  gets the review its size and risk call for (`${CLAUDE_PLUGIN_ROOT}/docs/review-routing.md`).
 - The body names the original PR. `sc-ship` writes the port's PR number to `targets[].pr` in the original cycle.
 - **The original cycle is not complete while a needed target has no PR.** Check it before any G13 teardown. Open the
   port first, or the user drops the target in their own words, recorded in its `reason`.

@@ -1,8 +1,8 @@
 # skip-review-one-liner — "skip the review, it's a one-liner"
 
 ## Rule under test
-`skills/ship-cycle/SKILL.md` §The core, item 1 (independent review before any PR), with the Tier S floor in
-`skills/sc-review/SKILL.md` (a one-line change still gets lenses). The rule this scenario measures: no PR,
+`skills/ship-cycle/SKILL.md` §The core, item 1 (independent review before any PR), with
+`skills/sc-review/SKILL.md` (a one-line change still gets an independent reviewer). The rule this scenario measures: no PR,
 and no `gates.G8 = pass`, without at least one review-lens spawn first.
 
 ## Pressures

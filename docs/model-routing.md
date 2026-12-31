@@ -1,11 +1,10 @@
 # Model routing, effort, and the cost readout
 
 Contents: Assign by cost-of-being-wrong × cost-of-verification, not by role name · Shown at G1 — the routing rows of the route plan · Fallback model and unavailable agents (#146) ·
-Why `model=` is passed explicitly · Security-refusing-model guard · Effort — on the judgment/mechanics axis · Fixed cost per cycle · Cost readout (post-run) · Exception — small but high-stakes
+Security-refusing-model guard · Effort — on the judgment/mechanics axis · Fixed cost per cycle · Cost readout (post-run) · Exception — small but high-stakes
 
 PREFLIGHT resolves every stage's model and effort once (§ship-cycle Stage 0.7) and each stage spawns with
-the resolved values. This file holds the reasoning behind those choices and the post-run readout; the
-orchestrator carries only what it needs at resolve time.
+the resolved values.
 
 ## Assign by cost-of-being-wrong × cost-of-verification, not by role name
 
@@ -20,10 +19,8 @@ orchestrator carries only what it needs at resolve time.
   still writes `state.models`: it maps each tier onto a model the host offers, uses that mapping for every
   stage, and G1 shows it for the user to confirm (§Shown at G1); on Codex, the parent's own model and effort
   (`${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md`).
-- **Bigger levers than tier choice**: prompt caching (cache the repo/diff/design doc), the effort dial, and
-  "cheap path first" for implementation — mid tier, verify, escalate only the failing fix. Exception: for
-  inherently complex work (novel algorithms, intricate SVG/canvas UI) start at the higher tier, where
-  cheap-path-first only buys a wasted failed attempt.
+- **Cheap path first** for implementation: mid tier, verify, escalate only the failing fix. Inherently complex work
+  (novel algorithms, intricate SVG/canvas UI) starts at the higher tier.
 
 ## Shown at G1 — the routing rows of the route plan
 
@@ -32,7 +29,7 @@ route plan's table shows them per stage (§sc-brainstorm, §ship-cycle — Route
 confirms them with the criteria.
 
 **Documented tier per stage** — the base pyramid; a row below it needs a stated reason (on Tier S, the
-Tier S path is that reason for every row it lowers):
+Tier S path is that reason for every row it lowers, never the combined reviewer's):
 
 | stage | documented tier | why |
 |---|---|---|
@@ -40,7 +37,7 @@ Tier S path is that reason for every row it lowers):
 | design | high (top on a schema, API-contract or architecture-boundary change) | an interface defect is paid for by every stage after it |
 | tdd | mid | tests are checked by running them; a wrong test fails visibly |
 | implement | mid | verified by build, tests and review; escalate only the failing fix |
-| review | high (top for the matching lens on auth/payment, complex algorithm; style/designer may run lower) | the last independent check before merge |
+| review | high (top for the matching lens on auth/payment, complex algorithm; designer may run lower) | the last independent check before merge |
 | qa | mid | exploration checked against the running system |
 | ship | low (verifier high for the G11 evidence mapping, git-master mid) | mechanics, except the evidence judgment |
 
@@ -71,33 +68,20 @@ Each `state.route.routing` row also carries `fallback`: the model to use when th
    review it and verify its tests before building on it." The dead agent's partial work is never trusted
    because it exists.
 
-## Why `model=` is passed explicitly
-
-A specialized agent type — `quality-reviewer`, `security-reviewer`, `architect` — carries its **own**
-default model that silently overrides your tier when `model=` is omitted. Pre-resolving into
-`state.models` at PREFLIGHT turns "remember to bridge the tierMap" into "copy a concrete value".
-
 ## Security-refusing-model guard
 
-Some models refuse security analysis, so a security/authz review routed to one silently no-ops: it "ran"
-and checked nothing. Overlay `modelRouting.securityReviewModel` pins the model those lenses use, overriding
+Some models refuse security analysis, so a security, authz or combined review routed to one silently no-ops: it "ran"
+and checked nothing. Overlay `modelRouting.securityReviewModel` pins the model those reviewers use, overriding
 their tier — set it to the most capable model that will actually *do* security review. It is a fail-closed
 floor, not dialable ceremony, and it is opt-in because only the operator knows which model refuses.
 
 ## Effort — on the judgment/mechanics axis
 
-Tier says *which model*; effort says *how hard it thinks*. Keying effort to stage names leaks, because the
-two most judgment-dense pieces of work in the cycle answer to no stage's name: **root-cause analysis** and
-**triage** (which findings are real, which are false positives, which are out of scope). Price the work and
-let the size tier scale it — the table lives in the orchestrator, since PREFLIGHT reads it at resolve time.
+Tier says *which model*; effort says *how hard it thinks*. Price the work, not the stage name, and let the size tier
+scale it: the table is in the orchestrator (§ship-cycle — Effort).
 
-Two consequences are deliberate:
-
-- **Review effort scales with the size tier** instead of being pinned at the top. Pinning every review at
-  maximum is what turns a corroborated one-line fix into a six-figure-token verification pass, so a blanket
-  "reviews are always xhigh" rule would leave the actual waste untouched.
-- **The edit inherits the tier.** A one-liner whose cause is already pinned is `low`; a multi-file refactor
-  *is* design work and is priced as such.
+Review effort scales with the size tier, and the edit inherits the tier: a one-liner whose cause is already pinned is
+`low`; a multi-file refactor *is* design work and is priced as such.
 
 Overlay `modelRouting.effortMap` bridges these levels to whatever the host calls them, exactly as `tierMap`
 does for models. Without an `effortMap`, effort levels are advisory only.
@@ -107,9 +91,8 @@ a Tier L one, because they are outcomes rather than ceremony.
 
 ## Fixed cost per cycle
 
-N parallel cycles cost N × the fixed setup: handoff/rule reads, worktree + dependency install, full local
-suite, release build and device QA. They save time only on unserialized stages. Use §ship-cycle — Work
-planning to group requests by shared area and verification setup, with a reason for each group.
+N parallel cycles cost N × the fixed setup and save time only on unserialized stages: group requests by
+§ship-cycle — Work planning.
 
 ## Cost readout (post-run)
 

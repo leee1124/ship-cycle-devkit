@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.58 — Reviewers by risk (#205)
+
+- **One combined reviewer on an ordinary S or M change.** It holds the security, quality, performance and algorithm
+  checklists. Risk tags add lenses; `migration`, `money`, `contract` and `authz-design` bring the full set
+  (`docs/review-routing.md`). The cold lens runs in the full set, or when named.
+- **Tier L redefined:** several modules or stacks, or the `migration` or `authz-design` tag. A large change inside one
+  module is M, and a permission change adds the security lens instead of making the change L.
+- The combined reviewer and the delta pass report `Risk seen`; G8 checks it, and G1 shows the tags.
+- **Overlays:** an overlay that lists lenses keeps them and saves little until you edit its `reviews`: remove those
+  you do not want on every change. The example overlay now lists only what size and risk do not pick.
+- A cycle started on an older version runs as it was confirmed.
+- **What it costs in findings:** replaying real changes, one reviewer found 5 of 12 High defects and the full set 7;
+  counting two tasks later removed as not defects, set 1 alone was 3 of 13 and 7 of 13
+  (`evals/baselines/review-setups.md`). The routing itself is not measured.
+
 ## 0.3.57 — Harder review tasks (#205)
 
 - **New seeds.** Seven of the eight review tasks are new or rewritten: 17 seeded defects, most of them an interaction with

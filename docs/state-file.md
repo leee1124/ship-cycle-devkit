@@ -35,7 +35,7 @@ Collision guard · Stage values · Migration (PREFLIGHT-only, one-time) · Per-r
                                                 "nature": ["backend"] },
              "stages": { "sc-design": "skip: config bump, nothing to design", "sc-tdd": "run",
                          "sc-implement": "run", "sc-review": "run", "sc-qa": "run", "sc-ship": "run" },
-             "lenses": ["security", "quality", "cold"], "qa": "full bring-up + seam checks",
+             "lenses": ["security", "quality", "performance", "algorithm", "cold"], "qa": "full bring-up + seam checks",
              "waveCheck": "run", "ownerPresent": true, "kind": "code",
              "routing": { "design": { "tier": "top", "fallback": "<fallback model>", "why": "schema change; a wrong interface costs every later stage",
                                       "upgrade": "schema", "belowTier": null } },
@@ -231,7 +231,9 @@ cycle that released it (§state-resume.md — Parking).
 `"run"` or `"skip: <reason>"`; `sc-implement`, `sc-review` and `sc-ship` are always `"run"`, and `sc-tdd`
 skips only for layout, copy or config. A skip becomes `gates.<G> = "n/a: route — <reason>"` when the stage is
 reached. `basis` is `size`, `risk` and `nature` at confirmation: a larger size, or a risk tag or nature not in
-it, invalidates every skip. `lenses` and `qa` are what sc-review (with the floor) and sc-qa run. It only
+it, invalidates every skip. `risk` holds the tags of
+`${CLAUDE_PLUGIN_ROOT}/docs/review-routing.md`; `lenses` and `qa` are what sc-review (plus what size and risk call for)
+and sc-qa run. It only
 grows: entries turn from `skip` to `run` and lenses are added, never the reverse. Absent on a cycle started
 before 0.3.13 — stages then decide from the tier as before.
 

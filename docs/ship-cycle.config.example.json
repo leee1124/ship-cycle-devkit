@@ -19,12 +19,12 @@
 
   "changeNature": [
     {
-      "$comment": "bootCheck: a full-context (eager) load command. Declaring it makes gate G7b required on every non-inert backend change so a framework-wiring break (e.g. a new interface caught by an unchanged @MapperScan) can't pass unit+sliced-IT+review yet fail to boot. Keep it as a standing @SpringBootTest(webEnvironment=NONE) test so most changes pay zero extra cost; expensive full-server boots belong in sc-qa (G9). A selector matching zero tests is a FAIL.",
+      "$comment": "reviews: size and risk already pick the reviewers (docs/review-routing.md); name a lens only if this nature needs it on every change. bootCheck: a full-context (eager) load command. Declaring it makes gate G7b required on every non-inert backend change so a framework-wiring break (e.g. a new interface caught by an unchanged @MapperScan) can't pass unit+sliced-IT+review yet fail to boot. Keep it as a standing @SpringBootTest(webEnvironment=NONE) test so most changes pay zero extra cost; expensive full-server boots belong in sc-qa (G9). A selector matching zero tests is a FAIL.",
       "match": "apps/backend/**/*.java",
       "nature": "backend",
       "tests": ["cd apps/backend && ./gradlew test"],
       "build": ["cd apps/backend && ./gradlew build"],
-      "reviews": ["security", "quality", "performance", "algorithm", "external:outside-eyes"],
+      "reviews": ["external:outside-eyes"],
       "bootCheck": ["cd apps/backend && ./gradlew test --tests '*ContextLoadTest'"],
       "envProbe": ["pg_isready -h localhost -p 5432", "docker info"],
       "ciBaseline": { "job": "backend-tests", "report": "backend-junit-xml" },
@@ -42,7 +42,7 @@
       "match": "apps/web/**",
       "nature": "web",
       "tests": ["npm run build", "npx playwright test"],
-      "reviews": ["security", "quality", "performance", "designer"],
+      "reviews": ["designer"],
       "visualCheck": {
         "run": ["npm run dev -w apps/web"],
         "open": "http://localhost:3000",
@@ -54,7 +54,7 @@
       "match": "apps/mobile/**",
       "nature": "mobile",
       "tests": ["npx tsc --noEmit -p apps/mobile", "npm run test -w apps/mobile"],
-      "reviews": ["quality", "algorithm", "performance", "designer"],
+      "reviews": ["designer"],
       "releaseSmoke": {
         "appliesTo": ["apps/mobile/android/**/*.gradle", "apps/mobile/android/**/proguard-rules.pro", "apps/mobile/modules/**", "apps/mobile/app.json", "apps/*/app.config.*", "apps/*/plugins/**", "apps/mobile/eas.json", "apps/mobile/package.json", "package-lock.json"],
         "artifact": ["cd apps/mobile/android && ./gradlew assembleRelease"],
@@ -76,7 +76,7 @@
       "match": ["*.md", "**/messages/**", "**/i18n/**"],
       "nature": "docs-i18n",
       "tests": [],
-      "reviews": ["quality"]
+      "reviews": []
     }
   ],
 
@@ -131,7 +131,7 @@
   },
 
   "modelRouting": {
-    "$comment": "Optional. tierMap bridges tier names → real model ids the Task tool accepts; the skill passes model=<resolved> per call. base overrides which tier each role runs at. securityReviewModel pins the model the 'security'/'authz' review lenses use, overriding their tier — set it when your top/high tier resolves to a model that refuses security analysis (such a review silently no-ops); pin the most capable model that WILL do security review, at your highest security-review tier — auth/payment upgrades that lens to top, which the pin also overrides. Omit it to use the tier model. effortMap bridges the kit's effort levels to this host's names (its 'xhigh' may be called 'max'); effort is keyed on the judgment/mechanics axis, not on stage names, and scales with the size tier \u2014 see ship-cycle Model routing.",
+    "$comment": "Optional. tierMap bridges tier names → real model ids the Task tool accepts; the skill passes model=<resolved> per call. base overrides which tier each role runs at. securityReviewModel pins the model the 'security'/'authz'/'combined' reviewers use, overriding their tier — set it when your top/high tier resolves to a model that refuses security analysis (such a review silently no-ops); pin the most capable model that WILL do security review, at your highest security-review tier — auth/payment upgrades that lens to top, which the pin also overrides. Omit it to use the tier model. effortMap bridges the kit's effort levels to this host's names (its 'xhigh' may be called 'max'); effort is keyed on the judgment/mechanics axis, not on stage names, and scales with the size tier \u2014 see ship-cycle Model routing.",
     "effortMap": {
       "xhigh": "max",
       "high": "high",

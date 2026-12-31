@@ -8,7 +8,7 @@ Part of the `sc-review` skill, kept here so that the skill stays short. Read it 
 <!-- part:begin (validate.py reads the text below in place of the marker in the skill) -->
 A nature's `reviews` entry of the form **`external:<name>`**, where `<name>` is declared in overlay
 **`externalReviewers`**, adds that reviewer in **async mode**. The prefix is what keeps the core invariant
-mechanical: an external reviewer **can never occupy a built-in lens's slot**, so declaring one called
+mechanical: an external reviewer **can never occupy a built-in lens's slot** (`combined` included), so declaring one called
 `cold` cannot silently retire the in-session cold lens. The overlay supplies the commands (`launch`,
 `status`, `fetch`, optional `notify` and `cancel`) because the kit stays docs-only and **never hard-codes a
 vendor**. Absent the declaration every lens is in-session, as before. G8's async shape is *freeze →
@@ -43,7 +43,7 @@ return":
    that was already running and serves this job, with `shared: true`.
 4. **Poll on the reviewer's cadence; don't stall the pipeline.** The in-session lenses run **in parallel
    with** the external job. The foreign reviewer is an *additional* lens, **never a replacement**: G8 still
-   requires the full in-session set, cold lens included.
+   requires every effective in-session lens.
 5. **Judge it like any other lens.** Fetch the result and apply the same severity discipline, refutation
    pass and **triage rubric** (§Triage) — an external finding is a finding. Then set the job's `status` to
    `complete` with an `endedAt`, and record where its output landed.
@@ -103,7 +103,7 @@ Overlay `maxWaitMinutes` bounds the wait. A job that exceeds it, errors, or retu
   reviewer's `fallback` (overlay `externalReviewers.<name>.fallback`) and record the substitution in the review
   file and the PR body. Never decide ad hoc, and never skip the in-session set.
 - **The in-session lenses still gate G8.** The external reviewer was always an addition; its absence never
-  lowers "0 Critical/High after verification" and never excuses skipping the cold lens.
+  lowers "0 Critical/High after verification" and never excuses skipping an effective lens.
 - **The absence is named, with its elapsed wait.** A declared external review that did not complete is a
   **deferral**: record it and carry it to the **pre-merge manual gate** (§sc-ship G12) with
   `startedAt → endedAt`, exactly as an unrunnable-here suite or a `gates.G7b: checklist` item is carried, so

@@ -10,7 +10,7 @@ before G8. This file states the rule once; sc-review, the wave check, sc-ship an
 **The bucket.** Besides its findings, the reader returns `unverifiable-from-diff[]`: each item a
 requirement or behaviour it could not settle from what it may read. **Who writes it:** the G8 cold lens, the
 delta pass (§sc-review — Re-review after fixes) and the wave check's two passes
-(§`${CLAUDE_PLUGIN_ROOT}/docs/wave-check.md`) — one term for all of them; the wave check's "cannot verify
+(§`${CLAUDE_PLUGIN_ROOT}/docs/wave-check.md`), and `combined` where no cold runs — one term for all of them; the wave check's "cannot verify
 from the diff" items are these items. Each item has the shape
 `{item, where, needs, whyNotChecked}`:
 - `item` — the doubt, in one sentence ("is a second import of the same file meant to merge or to reject?");
@@ -86,7 +86,7 @@ cleared with its evidence, not forgotten.
 
 <!-- unverifiable-record -->
 `state.unverifiable` holds one entry per item: `id` (`UV1`, `UV2`, … never reused), `source` (`cold`,
-`delta` or `wave:<N>`), `tree` (the tree identity the reader read), `item`, `where`, `needs`,
+`delta` or `wave:<N>`), or `combined` where no cold runs, `tree` (the tree identity the reader read), `item`, `where`, `needs`,
 `whyNotChecked`, `postList`, `sameAs` (`null` or `"UV<n>"`), and `disposition` (`null` until settled) =
 `{by, model, effort, outcome, evidence, parked}`, with `outcome` one of the outcomes above. The review
 artifact lists the items beside the other dispositions. Readers: sc-review (the disposition step and G8),
