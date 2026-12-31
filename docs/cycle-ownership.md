@@ -110,7 +110,7 @@ The coordinator re-sends only an answer that has no such receipt, after looking 
    Until all are answered, append to `answer` and keep `answeredAt` null.
 3. The orchestrator judges each recorded or relayed answer itself. **If its host's rules do not let it treat one as
    the user's approval, it stops and hands back `forced`, naming the rule.**
-4. The coordinator then **confirms that this orchestrator has ended** reports the refusal
-   and offers `/resume` from the cycle's directory, in the user's session, where the user's word is first-hand; unconfirmed, it
-   says so and does not offer it. No way round step 3: no reworded brief, no claim to be the user, no resumed or new orchestrator
-   for another answer.
+4. The coordinator then **confirms that this orchestrator has ended**, reports the refusal and offers `/resume` from
+   the cycle's directory, in the user's session, where the user's word is first-hand; unconfirmed, it says so and does
+   not offer it. No way round step 3: no reworded brief, no claim to be the user, no resumed or new orchestrator for
+   another answer.
