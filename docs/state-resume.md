@@ -71,7 +71,7 @@ compares worktree evidence with it and with `gates`:
 | subagents running when the session died — the recorded stage, `bakeOff` candidates without a `docPath`, `reviewJobs` still `running`/`launching`, a wave check whose barrier qualifies — `route.waveCheck` is `"run"`, a later wave exists, the `waveBarriers` entry is `tier` `L` and not superseded, and no `waveReviews` entry has that barrier's `tree` | their output is lost: partial files are evidence to inspect, not results | their stage is not done; a review job is polled, never relaunched (`/resume` step 6); a wave check is rerun — cheap and idempotent |
 
 **Inference only ever lowers.** The reconcile may move the stage earlier and clear a `pass` (to `—`); it
-never turns a `route` entry from `run` to `skip` (a missing `route` stays missing, §state-file.md — Shape); it
+never turns a `route` entry from `run` to `skip` (a missing `route` stays missing, §route-changes.md); it
 never records a `pass` and never continues later than the recorded stage, however finished the worktree
 looks — a gate passes only when its stage produces the evidence. Continue from the earliest stage any row
 points at.

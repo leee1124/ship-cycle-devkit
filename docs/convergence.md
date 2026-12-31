@@ -58,7 +58,7 @@ from the user ("if only small things remain, fix them and go on") is written the
 
 **The fix-verify pass** closes small leftovers without another round: fix them, then have an agent other than the
 fixer check that fix diff alone. It counts no loop. **Once per cycle for each of G3 and G8:** write
-`state.fixVerify[<gate>]` before the fix starts; when it is already set (or an older `lowOnlyPass`), ask. An item the check rules not fixed, or a new
+`state.fixVerify[<gate>]` before the fix starts; when it is already set (or, at G8, an older `lowOnlyPass`), ask. An item the check rules not fixed, or a new
 Medium or higher: stop and ask. A new Low is not fixed: filed at G8, noted in the design doc at G3 (no objection).
 
 - **G3:** when a finished critic round leaves only Medium and Low objections, take the pass at once, not only at the

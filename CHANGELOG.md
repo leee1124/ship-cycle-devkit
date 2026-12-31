@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.59 — Repeated text removed (#209)
+
+- No rule changes: text that another part of the kit already states was removed. Most of it was in the "Shape"
+  section of `docs/state-file.md`, which now has an index naming where each field's rules are.
+- `sc-ship` states the flag-ledger and async owner-check exceptions once. The ledger transition rules live in
+  `sc-ship` — PR (G12) only.
+- `docs/convergence.md` now says an older `lowOnlyPass` counts at G8 only, as the state file already did.
+- The `sc-ship` size budget is 40,500 bytes (was 41,000).
+
 ## 0.3.58 — Reviewers by risk (#205)
 
 - **One combined reviewer on an ordinary S or M change.** It holds the security, quality, performance and algorithm

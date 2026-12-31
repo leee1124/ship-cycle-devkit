@@ -214,78 +214,36 @@ Collision guard · Stage values · Migration (PREFLIGHT-only, one-time) · Per-r
                                   "tier": null, "model": null }] } }
 ```
 
-`baseline.source` is `local`, `ci` or `ci-status-only`. Under a CI source `baseline.run` holds the run
-reference (`ref`, `commit`, `job`, `report`, `rechecked`); under `ci-status-only` every failure blocks unless
-its suite is in `run.rechecked`, and `failing` holds entries only for rechecked suites. A `failing` entry is a
-bare case id (captured at PREFLIGHT) or `{ "case", "capturedAt": "<stage>" }` (added by a recheck);
-`flaky` cases are never exempt — a recheck replaces a suite's `failing` entries, it does not exempt `flaky`.
-Shape and rules: `${CLAUDE_PLUGIN_ROOT}/docs/test-baseline.md`.
+`flaky` cases are never exempt: a recheck replaces a suite's `failing` entries, it does not exempt `flaky`.
+
+**Rules of each field** (the shape is above; the place named here holds the rules): `baseline` test-baseline.md ·
+`route` §ship-cycle — Route plan, route-changes.md, model-routing.md, design-only-route.md (`signOff`, `handoff`) ·
+`designReview` §sc-design — Repeated critic rounds · `crossArtifact` cross-artifact-check.md · `testReports`
+§sc-implement — A test report counts only if this run wrote it · `mergeAuthority` §sc-ship — Merge authority ·
+`waveBarriers`, `waveReviews` wave-check.md · `reviewFocus` review-focus.md · `unverifiable`
+unverifiable-from-diff.md · `debug` red-gate.md · `owner`, `dispatches`, `checkpoint` cycle-ownership.md ·
+`leftovers`, `fixVerify` convergence.md · `reviewJobs`, `gitFreeze` external-review.md · `kitVersion` §ship-cycle
+Stage 0.8, `/resume` · `findings` review-only.md · `identityOk` §sc-ship — PR (G12) · `stack`, `targets`
+pr-sets.md · `releaseSmoke` §sc-qa — Release-artifact smoke · `visualCheck` visual-check.md.
+
+**May be absent on a cycle started before** (a gate judged now still needs its entry): `route` 0.3.13 · `route.routing` 0.3.23 · `designReview`
+0.3.24 · `crossArtifact` 0.3.25 · `mergeAuthority` 0.3.30 · `testReports` 0.3.32 · `owner`, `dispatches`,
+`checkpoint` 0.3.43 (reads as unknown owner) · `reviewJobs[].processes` 0.3.45 (G13 then stops nothing and reports
+what it finds) · `kitVersion` 0.3.46 · `findings`, `identityOk`, `stack`, `targets` 0.3.48.
 
 `gateTrees[G]` is the **tree identity** of the worktree a tree-dependent gate (G5, G6, G7, G7b, G8, G9) was
-judged on, written with its `pass` (or `checklist`/`degrade`) by the stage that sets it. A pass without a tree cannot be shown to cover the tree that ships,
-so the reconcile treats it as
-evidence gone. `gitFreeze.releasedBy` names who released the freeze: `"self"`, or the branch of another
-cycle that released it (§state-resume.md — Parking).
+judged on, written with its `pass` (or `checklist`/`degrade`) by the stage that sets it.
 
-`route` is the plan confirmed at G1 (§ship-cycle — Route plan): one entry per stage after sc-brainstorm,
-`"run"` or `"skip: <reason>"`; `sc-implement`, `sc-review` and `sc-ship` are always `"run"`, and `sc-tdd`
-skips only for layout, copy or config. A skip becomes `gates.<G> = "n/a: route — <reason>"` when the stage is
-reached. `basis` is `size`, `risk` and `nature` at confirmation: a larger size, or a risk tag or nature not in
-it, invalidates every skip. `risk` holds the tags of
-`${CLAUDE_PLUGIN_ROOT}/docs/review-routing.md`; `lenses` and `qa` are what sc-review (plus what size and risk call for)
-and sc-qa run. It only
-grows: entries turn from `skip` to `run` and lenses are added, never the reverse. Absent on a cycle started
-before 0.3.13 — stages then decide from the tier as before.
+`route.stages` holds one entry per stage after sc-brainstorm, `"run"` or `"skip: <reason>"`.
 
-`route.routing` explains the model and effort the user confirmed at G1, one row per stage the route runs,
-keyed like the stage entries of `models` — `tier`,
-`why`, `upgrade` and `belowTier` (a reason when the row sits below the stage's documented tier, else
-`null`) — and `route.tierMap` is `"overlay"` or the tier → model object the orchestrator chose without an
-overlay `tierMap` (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Shown at G1). The models and effort
-themselves stay in `models` and `effort`. A change after G1 logs a `route` row naming the `models.<k>` /
-`effort.<k>` keys it changed; lowering a row needs the user's re-confirmation. Absent on a cycle started before 0.3.23.
+`designReview.rounds[]` is append-only; `diffFrom` is `null` on a full round, `changedShare` on round 1.
 
-`designReview` (written by sc-design from each **finished** critic report — never before the critic
-returns) is append-only, one entry per round: `round` (numbered on across loop-backs), `mode` (`full`,
-`delta` or `verify`) with `why` (the reason a later round ran full, else `null`), the `snapshot` the critic read and the
-one it was diffed from (`diffFrom`, `null` on a full round), `changedShare` (added + deleted lines over the
-larger snapshot's line count, `null` on round 1), the round's `objections` — a `severity`, and `status` as the critic ruled
-(`open`, `resolved` or `withdrawn`) and the architect's `answer` (`fixed: <where>` or `disputed: <evidence>`,
-input to the next round) — and `decisionQuestions` (a confirmed decision the critic asked the user to
-reopen, with the answer). `designReview.decisions` lists what the user confirmed during design, written
-only from the user's own turn with their words verbatim (`by: "owner"`, `ownerPresent` true); no round
-reopens them. G3 needs the last entry to have no `open` objection. A snapshot file that is gone makes the
-next round full. Rules: §sc-design — Repeated critic rounds. Absent on a cycle started before 0.3.24.
+`crossArtifact[].checkedBy` is `separate-agent`, `orchestrator` or `owner`, never the writer. G2/G3, G5 and G10 need their
+stage's latest entry, on the tree the gate passes on (or, for a
+G5 `checklist`, is recorded on), to be `clear` or `n/a: <reason>`.
 
-`crossArtifact` (written by sc-design, sc-implement and sc-ship, one entry per run of the check or per
-recorded non-trigger) is append-only: the `stage`, the `tree` it read (§Tree identity), the `claims` with
-their grep `terms`, the `scope` grepped, every `hit` with `where` (`path:line`), `verdict` (`consistent`,
-`contradicting` or `stale`) and `disposition` (`null`, `fixed` after a re-run read it consistent, or
-`filed: #NN` for an artifact the cycle does not own), `writtenBy`, `checkedBy` (`separate-agent`,
-`orchestrator` or `owner` — never the writer) and `result` (`clear`, `blocked`, or `n/a: <reason>` when the
-trigger did not apply). G2/G3, G5 and G10 need their stage's latest entry, on the tree the gate passes on (or, for a
-G5 `checklist`, is recorded on), to be `clear` or `n/a: <reason>`; no entry is not a pass. Each run also writes a `cross-artifact` gate-log row. Rules:
-`${CLAUDE_PLUGIN_ROOT}/docs/cross-artifact-check.md`. Absent on a cycle started before 0.3.25.
-
-`testReports` (written by sc-implement, the gate owner, for every G5/G6 gate run; read by sc-implement
-when it sets `gates.G5`/`G6`, by the resume reconcile, and by `/status`) holds one entry per gate and per
-nature: `result` (that gate's verdict for the nature: `pass`, `fail` or `undetermined`), `report` (path or
-glob; `null` only for a runner with no machine-readable report), `runStartedAt`, `reportMtime` (the oldest
-report file read; `null` with no report), `treeBefore`, `treeAfter`, `newTests` (every test id the cycle's
-diff adds against the base), `method` (how ids were mapped or listed, when not the report's own case ids),
-`missing` (in `newTests`, not executed in the report) and `deferred` (in a `baseline.unrunnableHere` suite;
-never Green). A nature G4 verified by execution holds `"n/a: <reason>"`; a nature whose suites are all
-unrunnable here holds `"deferred: <suite>[, <suite>…] unrunnableHere"` naming every suite, which makes that gate `checklist`, never `pass`. `result` is `undetermined`
-when no report was written, `reportMtime ≤ runStartedAt`, `missing` is non-empty, either tree id is empty,
-or `treeBefore ≠ treeAfter`. A G5/G6 `pass` needs every nature's entry `pass` or `n/a`, with one
-`treeAfter`, equal to `gateTrees[G]`. Precedence: any `fail` entry makes the gate `fail`; any `undetermined`
-entry or missing nature records no value, as do entries on more than one `treeAfter`; else a `"deferred: …"`
-string entry or a non-empty `deferred` id list makes it `checklist`, with `gateTrees[G]` the shared
-`treeAfter`, or, when every nature is deferred, the tree the build ran on. A `"deferred: …"` string is valid
-only when every suite of the nature is in `baseline.unrunnableHere`. A cycle started before 0.3.34 may hold
-a G5/G6 `pass` with a non-empty `deferred` id list: the resume reconcile clears it and sc-implement
-re-records it as `checklist`. Absent on a cycle started before 0.3.32. Rules: §sc-implement — A test
-report counts only if this run wrote it.
+`testReports` (written by sc-implement for every G5/G6 gate run; read by sc-implement
+when it sets the gate, the resume reconcile and `/status`): a `result` is also `undetermined` when either tree id is empty.
 
 `manualGate` (written by sc-ship at G12 for every pre-merge manual-gate item, and again for each outcome;
 read by sc-ship at G12 and its pre-merge re-check, for the Manual gate line and the merge stop, by the
@@ -300,55 +258,16 @@ stale `passed` back to `pending` (a stale `waived` too) (§sc-ship — Stale). A
 builds it. Rules: §sc-ship — A pre-merge manual-gate item has an outcome.
 
 `mergeAuthority` (written by sc-ship when the user's own words grant a standing merge authorization; read
-by sc-ship at G12 and its pre-merge re-check, and by `/status`) holds `scope` (`cycle` or `session`) and
-`grantedAt`. Absent means the user's go per PR (or none: the overlay's `vcs.mergeAuthority` `"none"` means
-the kit never merges). `session` needs `"standing"`; `"per-pr"` allows `cycle` only. It never overrides a stop (loop cap, unresolved
-Critical/High, owner decision, red required check, failed pre-merge re-check). Absent on a cycle started
-before 0.3.30. Rules: §sc-ship — Merge authority.
+by sc-ship at G12 and its pre-merge re-check, and by `/status`): §sc-ship — Merge authority. Absent means no grant.
 
-`route.kind` is `"code"` (the default; absent means the same) or `"design-only"`, with `route.designMode`
-(`"architect+critic"` or `"critic-only"`) on the latter. On a design-only route the code stages are
-`skip: design-only route`, and `sc-implement` and `sc-review` are the two always-run entries it may skip.
-`signOff` (written by sc-ship on a design-only route — `docs` and `where` at G10, the rest at G12) is the
-document sign-off that replaces the PR: the `docs` paths, `where` (`outside`, `branch:<name>` or
-`merge-wanted`), what was `reviewed`, the `criticRounds`, `unresolved` (must be 0) and the user's acceptance in
-their `words` (`by: "owner"`). `handoff` (written at G1 of a code cycle that starts from a signed-off design)
-points at the archived log, the carried `designDocs` and `reviewFocus`. Rules:
-`${CLAUDE_PLUGIN_ROOT}/docs/design-only-route.md`.
+`signOff`: sc-ship writes `docs` and `where` at G10, the rest (`reviewed`, `criticRounds`, `unresolved`, `by`, `words`,
+`at`) at G12. `where` is `outside`, `branch:<name>` or `merge-wanted`; `unresolved` must be 0.
 
 `route.waveCheck` is `"run"` or `"skip: <reason>"` on Tier L waved or multi-stack work and absent
 otherwise; it follows the growth-only rule.
 
-`waveBarriers` (written by sc-implement at every green Tier L wave barrier, checked or not) is append-only:
-the wave, its tree identity (§Tree identity), the worktree it was taken in, the `tier` at that moment and
-`superseded` (set `true` by a re-plan after sc-design). A wave check reads its `from` from the latest
-non-superseded entry for the previous wave in the same `worktree`; a re-plan and a confirmed-Critical fix append a second entry for
-the same wave.
-
-`waveReviews` (written by sc-implement at each Tier L wave barrier) is append-only, one entry per wave check:
-the two barrier tree identities it read (§Tree identity), the model and effort it ran on and its
-`refuter`'s, the `cold` findings frozen verbatim before the spec was sent, findings by severity after
-verification, the `refutedItems` and the refuted Critical/High still carried (`refutedCarried`), `routedTo`
-(`"sc-design"` when a verified design finding stopped the waves, else `null`), the `unresolved` items the
-sc-review brief carries to G8, and `superseded` (a re-plan invalidated it). It is advisory: it sets no gate.
-Rules:
-`${CLAUDE_PLUGIN_ROOT}/docs/wave-check.md`.
-
-`reviewFocus` (written by sc-design with the design, or by sc-tdd when sc-design did not run) holds at most
-five per-feature inputs the spec implies and no test exercises (two when sc-tdd writes it); `[]` means
-checked and none found, absent means nobody wrote one. Append- or annotate-only after G3 (a rewrite marks
-old entries `superseded`). sc-tdd adds `pinnedBy` at G4; sc-review adds `cold` after the cold lens's frozen
-blind pass (`null` when no cold lens ran) and `verify` (who verified a missed or uncovered entry, the
-outcome, and a fixed pin's failing-first evidence); sc-ship maps each entry at G11 and sc-retro reads them.
-Rules:
-`${CLAUDE_PLUGIN_ROOT}/docs/review-focus.md`.
-
-`unverifiable` (appended by sc-review from the cold lens (`combined` where none runs) and the delta pass, and by sc-implement from a wave
-check) holds the doubts a blind reader could not settle from what it may read — not findings, no severity.
-sc-review writes each item's `disposition` (`confirmed → finding #<n>`, `cleared: <cited reason>` or
-`owner-decision: <the owner's words>` with `by: "owner"`, or `manual-gate: <why no owner>`) before G8, which
-requires one on every item; sc-ship re-asserts it at G11 and sc-retro reads them. Rules:
-`${CLAUDE_PLUGIN_ROOT}/docs/unverifiable-from-diff.md`. **Older state:** a wave check's "cannot verify" entry
+`unverifiable` is appended by sc-review from the cold lens (`combined` where none runs) and the delta pass, and
+by sc-implement from a wave check. **Older state:** a wave check's "cannot verify" entry
 recorded before 0.3.22 sits in `waveReviews[].unresolved` and keeps that path — it is not migrated into
 `unverifiable` and not counted twice; it is dispositioned as an unresolved wave item, as it was.
 
@@ -360,14 +279,6 @@ owner decision does not reverse a UI owner's explicit `false` for the visual loo
 not the growth-only one: `false → true` is allowed only by asking the owner, and a nature that grows to a UI
 nature re-asks it (or sets `false`).
 
-`debug` (written by sc-implement from each fix report, for a red G5–G7b, a red wave barrier or a G9
-`fail`) is append-only, one entry per hypothesis tested: the `gate` and `failure` it belongs to, the
-reproducing command and its exit code, the hypothesis with its evidence, the one change, the `result`
-(`confirmed` / `rejected` / `undetermined`), the tree the re-run ran on and the `revert` of a rejected
-change. Later fix briefs for the same
-failure carry its rejected entries; three rejected route as `BLOCKED` (design defect). It sets no gate.
-Rules: `${CLAUDE_PLUGIN_ROOT}/docs/red-gate.md`.
-
 `artifactDir` (written by PREFLIGHT; read by every stage and resume) is `state.artifactDir`.
 Default `${XDG_CACHE_HOME:-~/.cache}/ship-cycle/<branch-slug>/`; outside every checkout and scratchpad.
 Overlay `env.artifactDir` overrides it with a path template containing `<branch-slug>`.
@@ -375,23 +286,10 @@ Overlay `env.artifactDir` overrides it with a path template containing `<branch-
 In the main checkout both must be git-ignored (`git check-ignore -q`); else refuse and use the default.
 Absent on a cycle started before 0.3.38. Rules: §ship-cycle — State-file handoff.
 
-`owner`, `dispatches` and `checkpoint` (written by whoever runs or spawns the work; read by the coordinator,
-resume and `/status`) record who runs the cycle, which stage agents are out, and where a stage stands inside
-itself. They are claims to check, not evidence that anything is running: no gate reads them. `checkpoint` is
-`null` between stages. Absent on a cycle started before 0.3.43, which reads as "unknown owner".
-Rules: §`${CLAUDE_PLUGIN_ROOT}/docs/cycle-ownership.md`.
+`owner`, `dispatches` and `checkpoint` are claims to check: no gate reads them.
 
-`leftovers` (written at G1; read at the G8 cap) is the user's answer about small leftovers. `fixVerify`
-(written by sc-design or sc-review before the pass; read before any other) marks a gate's one pass as used, so a resume
-cannot take a second; before 0.3.54 it was `lowOnlyPass`, G8 only. Rules: §convergence.md.
-
-`reviewJobs[].processes` (written by sc-review at launch and at job end; read by sc-ship at G13) lists the OS
-processes the reviewer started; G13 stops only these (#169). `env.host.mergeMethod` (written by sc-ship before
-the merge; read by later merges of the cycle) is the resolved or user-chosen method (#170). Both are absent on a
-cycle started before 0.3.45: G13 then stops nothing and reports what it finds.
-
-`kitVersion` (written by PREFLIGHT; read by resume) is the plugin version that started the cycle. Resume reports
-a difference and never acts on it by itself. Absent on a cycle started before 0.3.46.
+`env.host.mergeMethod` (written by sc-ship before the merge; read by later merges of the cycle) is the resolved or
+user-chosen method (#170). Absent on a cycle started before 0.3.45.
 
 `relaxes` (written by sc-brainstorm at G1, or by the stage that finds the relaxation; read by the sc-design
 critic and sc-review's triage) holds one entry per existing block the change removes or loosens. `intended` and `decision` are
@@ -400,12 +298,7 @@ the rule was intended (a knowing change) or not. `"keep"` ends that part of the 
 a cycle started before 0.3.44. An entry from 0.3.44 to 0.3.46 has no `decision`: `intended: false` with the user's
 words reads as `relax`; anything else is asked again. Rules: §sc-brainstorm — Relaxing an existing block.
 
-`findings` (written at G1 when a findings list is the input; read by sc-ship) points to the list and names the ids this
-cycle fixes (§review-only.md). `identityOk` (written by sc-ship before the first push to a repository the user does not
-own) is the user's answer, never the address. `stack` (written when the branch is cut from another open PR's branch;
-read by sc-ship at the PR, the merge and G13) and `targets` (written at G1 when overlay `vcs.maintainedBranches` is
-set, `pr` by sc-ship; read at G12 and G13) follow §pr-sets.md. All four are absent when they do not apply, and on a cycle
-started before 0.3.48.
+`findings`, `identityOk`, `stack` and `targets` are absent when they do not apply.
 
 `epic` (written by sc-brainstorm at G1; read by every epic stage and resume) is `state.epic: { file, pr }`.
 `state.epic.file` is the epic JSON path; `state.epic.pr` is this cycle's plan id, `P<n>`.
@@ -444,10 +337,7 @@ default `.claude/ship-cycle/flags/<flag>.json`. It survives PRs; branch state is
 Each ledger item is `{ id: "F<n>", item, from: "<PR or branch>", addedAt,
 status: "open"|"passed"|"waived", evidence, by }`. Ids are unique in the ledger and never reused.
 Ledger items are never deleted or renumbered.
-At G12 of every PR touching a flag ledger, and always on the flip PR, compare it with the base branch copy.
-Every base item id must still exist with the same `item`; missing or rewritten items fail G12.
-Only open→passed (with evidence) or open→waived (user's own words, `by:"user"`) may change status.
-Any other status transition fails G12; unchanged statuses are allowed.
+What a PR may change in it: §sc-ship — PR (G12).
 The exact ledger result path is `[<item index>].status`; this is not a branch-state field.
 
 `requiredSources` (written by the top-level orchestrator at G1 and the consuming gate;
@@ -513,20 +403,9 @@ always re-runs, so the reconcile has no row for it. Absent on a cycle started be
 `coverage` (written at G6) and `baseline.coverage` (written at PREFLIGHT) hold one entry per nature;
 values and rules are in sc-implement G6.
 
-`releaseSmoke` (written at G9) holds one entry per nature: an object — `result` `pass`/`fail`/`deferred`,
-its `tree` (must equal `gateTrees.G9`), artifact and installed-package identity, release-form indicators,
-evidence per flow, any `deferred` parts — or `"n/a"` (diff did not touch `appliesTo`) / `"n/a: <reason>"`
-(no config). Any deferral goes on the pre-merge manual gate. Rules are in sc-qa — Release-artifact smoke.
+`releaseSmoke[<nature>].result` is `pass`, `fail` or `deferred`.
 
-`visualCheck` (written by sc-implement for every nature in `state.nature`) holds one entry per nature:
-`result` `owner-confirmed` / `agent-captured` / `"unverified: <reason>"`, the `tree` it was judged on and the
-`preLoopTree` (reset by every loop that builds variants), the profiles, what was checked, the owner's words
-and `writtenBy` (owner-confirmed only; **advisory** — G11 re-verifies the owner words in the top-level
-conversation, and `owner-confirmed` needs `route.ownerPresent === true`, except for the async variant rule),
-the prior device values
-in `deviceRestore`, the prototype `cleanup` check, and capture paths in `state.artifactDir` — or `"n/a"`
-(not a UI nature). Anything but `owner-confirmed` goes on the pre-merge manual gate. Rules are in
-`${CLAUDE_PLUGIN_ROOT}/docs/visual-check.md`.
+`visualCheck[<nature>].writtenBy` is recorded for `owner-confirmed` only.
 
 `visualCheck[<nature>].restored` is `true` or `"mismatch: <key>"`, beside `deviceRestore`, never inside it.
 It is absent while pending; read-back covers only the saved values in `deviceRestore`.
