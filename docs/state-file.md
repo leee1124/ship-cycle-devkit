@@ -226,7 +226,7 @@ unverifiable-from-diff.md · `debug` red-gate.md · `owner`, `dispatches`, `chec
 Stage 0.8, `/resume` · `findings` review-only.md · `identityOk` §sc-ship — PR (G12) · `stack`, `targets`
 pr-sets.md · `releaseSmoke` §sc-qa — Release-artifact smoke · `visualCheck` visual-check.md.
 
-**Absent is not an error on a cycle started before** `route` 0.3.13 · `route.routing` 0.3.23 · `designReview`
+**May be absent on a cycle started before** (a gate judged now still needs its entry): `route` 0.3.13 · `route.routing` 0.3.23 · `designReview`
 0.3.24 · `crossArtifact` 0.3.25 · `mergeAuthority` 0.3.30 · `testReports` 0.3.32 · `owner`, `dispatches`,
 `checkpoint` 0.3.43 (reads as unknown owner) · `reviewJobs[].processes` 0.3.45 (G13 then stops nothing and reports
 what it finds) · `kitVersion` 0.3.46 · `findings`, `identityOk`, `stack`, `targets` 0.3.48.
@@ -260,7 +260,8 @@ builds it. Rules: §sc-ship — A pre-merge manual-gate item has an outcome.
 `mergeAuthority` (written by sc-ship when the user's own words grant a standing merge authorization; read
 by sc-ship at G12 and its pre-merge re-check, and by `/status`): §sc-ship — Merge authority. Absent means no grant.
 
-`signOff.where` is `outside`, `branch:<name>` or `merge-wanted`; `signOff.unresolved` must be 0.
+`signOff`: sc-ship writes `docs` and `where` at G10, the rest (`reviewed`, `criticRounds`, `unresolved`, `by`, `words`,
+`at`) at G12. `where` is `outside`, `branch:<name>` or `merge-wanted`; `unresolved` must be 0.
 
 `route.waveCheck` is `"run"` or `"skip: <reason>"` on Tier L waved or multi-stack work and absent
 otherwise; it follows the growth-only rule.
