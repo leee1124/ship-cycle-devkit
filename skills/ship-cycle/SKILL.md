@@ -1,6 +1,6 @@
 ---
 name: ship-cycle
-description: Orchestrator for a gated development lifecycle. Runs PREFLIGHT (branch guard, size tier, worktree isolation, overlay load, change-nature + risk classification, model/effort routing) then chains the stage skills sc-brainstorm → sc-design → sc-tdd → sc-implement → sc-review → sc-qa → sc-ship, enforcing gates and a loop cap via a per-cycle state file. Framework-agnostic via a project overlay. Triggers "ship it", "run the lifecycle", "ship-cycle", "design to PR"; also consult it before starting any code change, for the entry triage (does this request need a cycle?).
+description: Orchestrator for a gated development lifecycle. Runs PREFLIGHT (branch guard, size tier, worktree isolation, overlay load, change-nature + risk classification, model/effort routing) then chains the stage skills sc-brainstorm → sc-design → sc-tdd → sc-implement → sc-review → sc-qa → sc-ship, enforcing gates and a loop cap via a per-cycle state file. Framework-agnostic via a project overlay. Load it only when the user typed /ship-cycle-devkit:ship-cycle or named ship-cycle, when sc-start sent the change here (Standard or Advanced), or when a brief says so. Any other code change starts with sc-start.
 ---
 
 # ship-cycle — orchestrator
@@ -200,36 +200,14 @@ after the user confirmed that plan. Rules, carries, the stall watchdog and owner
 
 ## Entry triage — does this request need a cycle?
 
-The route plan decides *which* stages run; *whether* to start a cycle is decided before PREFLIGHT, by classifying the
-request:
+Decided before PREFLIGHT by `ship-cycle-devkit:sc-start`: the request's class, its mode, late entry, the one-line
+`triage:` answer. You are here without that line? Only the typed command, the user naming ship-cycle, a brief, `/resume`
+or this branch's state file skips it, and then the cycle runs here; otherwise load `sc-start` now and follow it. Work already
+started outside a cycle follows §sc-start **Late entry** on every route in, the typed command included; a change with a `<branch-slug>.simple.md` note follows **Coming up from
+Simple** instead.
 
-| class | what it is | decision |
-|---|---|---|
-| **code change** | anything that ends in a commit for review — however small | start a cycle (PREFLIGHT); Tier S is how a small one stays cheap, not a reason to skip |
-| **design-only** | the result is a design document, not code | start a cycle and propose the design-only route at G1 (§Route plan) |
-| **one stage's job** | review this branch, critique a design without a sign-off, a parity audit, a review of existing code with no diff (`${CLAUDE_PLUGIN_ROOT}/docs/review-only.md`) | that skill standalone — no cycle is started and cancelled |
-| **question / research / writing** | an answer, an investigation, a text that is not a repo change | no cycle |
-
-**For the first three classes, say the decision in one line before acting**, so the user can override it:
-`triage: <class> → <cycle|standalone <skill>|no cycle> — <reason>`. Never a silent skip: "no cycle" for a code change needs the
-user's own say-so. A question, a status check or an approval gets its answer and no triage line, and a request that turns into a code change mid-answer is re-triaged. A cycle already
-active on this branch is continued, not re-triaged, and an answer to a question you asked is not a new request.
-Triage runs when this skill is loaded — on its triggers, or on any code-change request it is consulted for;
-the hook below asks for it on every prompt.
-
-Two paths slip past a request-level check. **Delegated edits:**
-handing code edits to a subagent is a code change — triage (and PREFLIGHT) runs before the dispatch, never
-after; "the kit is always the full cycle" is false (the route plan and Tier S size it), so don't say it.
-**Late entry.** Work already started outside a cycle is — the user's choice, asked in one line — either stopped and restarted at PREFLIGHT, or adopted with
-its G4 gate-log row recorded as `post-hoc` (result `pass`, evidence
-`post-hoc: Red not observed before code · <sha or tests>`; §`${CLAUDE_PLUGIN_ROOT}/docs/gate-log.md`)
-— never adopted silently, and never a hand-written state file or a G4 that claims a Red that was not
-seen. **A standalone review that turns into fixes** (#175) is a code change from the first fix on: triage it then, with
-its findings list as the input.
-
-**Auto-start, opt-in.** With `SHIP_CYCLE_AUTOSTART=on` the plugin's hook (`hooks/prompt-triage.cjs`) adds this
-triage instruction once at session start and after a compaction, and a short reminder on each prompt the user
-typed; it is silent otherwise, echoes nothing and decides nothing. It is registered for every plugin user, so node starts on each prompt even when it stays silent (§`${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md` — Prompt triage hook).
+**Auto-start, opt-in.** With `SHIP_CYCLE_AUTOSTART=on` the plugin's hook (`hooks/prompt-triage.cjs`) asks for that triage; it
+decides nothing (§`${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md` — Prompt triage hook).
 
 ## Work planning — several requests at once
 
@@ -247,6 +225,13 @@ first; it prints its mismatches, appends to `state.reconcile`, and picks the sta
 Inference only lowers — it may move the stage earlier or clear a `pass`, never record one. A **parked** file
 is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explicit resume). Rules:
 `${CLAUDE_PLUGIN_ROOT}/docs/state-resume.md` — Resume reconcile, Resume and selection.
+
+**Coming up from Simple** (`<branch-slug>.simple.md` in the state dir, no state file): read the note first, then run every
+step below. Its goal and criteria go to G1 and are confirmed there like any others; its tags, and whatever ended Simple,
+go into `state.risk`; `branchCreated` and the base sha come from it; `loops.G8` starts at the review rounds it lists.
+Capture the baseline on that base sha in a separate checkout, because this tree already holds the change. No gate is
+recorded from it: G4 may cite a failing run the note shows, else it is `post-hoc`, and the diff is unreviewed input for
+sc-tdd and sc-review. An open PR is updated, never opened twice. Delete the note once the state file is written.
 
 1. **Branch guard**: if on a protected branch (overlay `vcs.protectedBranches` or `vcs.maintainedBranches`), create `feature/*`|`fix/*`
    and record `state.branchCreated = true` (false when the cycle started on an existing branch).

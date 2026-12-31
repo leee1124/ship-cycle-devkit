@@ -16,6 +16,7 @@ Composable skills — a thin orchestrator that chains one short skill per stage 
 
 | Component | Path | Purpose |
 |---|---|---|
+| `sc-start` (entry) | `skills/sc-start/` | Triage of a request, its mode by risk (Simple, Standard, Advanced), and the whole Simple path |
 | `ship-cycle` (orchestrator) | `skills/ship-cycle/` | PREFLIGHT + worktree + routing + state + gate chaining + model routing + state-file handoff between stages |
 | `sc-brainstorm` | `skills/sc-brainstorm/` | Discovery: clarify a vague goal, propose a design, get acceptance |
 | `sc-design` | `skills/sc-design/` | Architect design + adversarial critic review |
@@ -38,19 +39,47 @@ Composable skills — a thin orchestrator that chains one short skill per stage 
 | Impl prompt templates | `prompts/impl-{backend,web,mobile}.md` | Stack-specific implementation prompts (adapt to your stack) |
 | Overlay config + schema | `docs/ship-cycle.config.{example,schema}.json` | The per-project config and its JSON Schema |
 | Observability commands | `commands/` | User-invokable `/status` · `/resume` · `/ship` slash commands (read-only by default) |
-| Prompt triage (opt-in) | `hooks/` | `SessionStart` + `UserPromptSubmit` hook: with `SHIP_CYCLE_AUTOSTART=on`, asks for a one-line entry triage (cycle or standalone skill, and why) — full text once per session, a short reminder per typed prompt; silent otherwise (node still starts per prompt) |
+| Prompt triage (opt-in) | `hooks/` | `SessionStart` + `UserPromptSubmit` hook: with `SHIP_CYCLE_AUTOSTART=on`, asks for a one-line entry triage (mode, standalone skill or no cycle, and why) — full text once per session, a short reminder per typed prompt; silent otherwise (node still starts per prompt) |
 | Session-start reminder | `hooks/` | Optional `SessionStart` hook: after startup/`/clear`/compaction, states an active or parked cycle on this branch in three quiet lines, and after a compaction names the kit version it runs from (silent otherwise; `SHIP_CYCLE_HOOK=off` disables) |
 | Guard (opt-in) | `hooks/` | `PreToolUse` hook: with `SHIP_CYCLE_GUARD=on` and a cycle running, denies a commit on a protected branch, an agent without an explicit `model`, git moves during a freeze, and `git stash` in a linked worktree (reads command text; spawn rule sees only the session's branch; no PowerShell) |
 
 ## What is mandatory
 
-Any change that ends in a commit for review goes through a cycle — the orchestrator says so in one
+Any change that ends in a commit for review goes through `sc-start` — it says the mode in one
 `triage:` line before acting, and you can override it. That includes edits handed to a subagent and work
 already started outside a cycle (stopped and restarted, or adopted with a `post-hoc` G4 row). Small is
-cheap, not exempt: Tier S and the route plan (confirmed at G1) drop the stages a change does not need.
+cheap, not exempt: a change without risk runs in Simple mode, and in a cycle Tier S and the route plan
+(confirmed at G1) drop the stages a change does not need.
 `SHIP_CYCLE_AUTOSTART=on` makes the plugin's hook add that triage instruction at session start, with a short reminder per prompt;
 unset, triage runs only when the skill is consulted.
 Work planning groups several requests before PREFLIGHT, with a reason per group; parallelize only to save time.
+
+## Modes
+
+`sc-start` picks the mode by risk first, then size. When in doubt it is Standard, and a mode only goes up.
+
+| mode | when | what runs |
+|---|---|---|
+| **Simple** | no risk tag, one module, no new or changed interface, no open design choice, no epic item, nothing that blocks today removed or loosened, no visible UI change beyond the wording of existing text, no datastore outside the run's own throwaway one, and no overlay rule that needs the full cycle (the list is in `skills/sc-start/SKILL.md`) | `sc-start` alone: agreed criteria, test first, tests and build, coverage where declared, one independent reviewer (plus the lenses the nature lists in `reviews`), PR; merge only on your go |
+| **Standard** | anything else | the `ship-cycle` lifecycle |
+| **Advanced** | a full-set risk tag, or too wide for one module | the `ship-cycle` lifecycle with the full reviewer set |
+
+**Nothing mechanical enforces the Simple path.** It writes no state file and no gate log, only a note,
+`.claude/ship-cycle/<branch-slug>.simple.md`. `/status` lists that note (and prints the current branch's) but shows no stage or gate for
+it, the session-start reminder and the prompt hook do not read it, and the opt-in guard is inactive unless
+another cycle is running in the repository. The tests of this repository check that the rules are written, not that an
+agent follows them. Simple has no design critic, no QA stage and no list of open sibling PRs. On a host without a
+second agent it stops before the PR. A Simple change is not always a light one: the reviewers your overlay lists
+for a nature still run.
+
+What a session loads in each mode, in bytes of instruction text, checked by `scripts/validate.py` (documents read
+only in some cases are not counted):
+
+| session | loads | limit |
+|---|---|---|
+| Simple, main | `skills/sc-start/SKILL.md`, `docs/review-routing.md` | 16,200 |
+| Simple, reviewer | `docs/review-checklists.md`, `docs/review-routing.md` | 17,000 |
+| Standard, to G1 | `skills/sc-start/SKILL.md`, `skills/ship-cycle/SKILL.md`, `docs/state-file.md`, `docs/gate-log.md`, `docs/cycle-ownership.md`, `docs/review-routing.md`, `skills/sc-brainstorm/SKILL.md`, `docs/model-routing.md`, `docs/sibling-guards.md` | 137,000 |
 
 ## Install
 
@@ -66,7 +95,7 @@ claude plugin install ship-cycle-devkit --scope project
 ### Codex
 
 The repo ships `.codex-plugin/plugin.json` alongside `.claude-plugin/plugin.json`, so the **stage skills**
-(`ship-cycle` and the `sc-*` set) install and run on Codex — invoke the orchestrator skill by name rather
+(`ship-cycle` and the `sc-*` set, `sc-start` included) install and run on Codex — invoke a skill by name rather
 than with Claude's slash-command syntax. The lifecycle, the gates and the engineering constitution are
 shared; every host-specific difference is listed in one place, `docs/runtime-adapters.md`. Claude Code
 installation and commands are unchanged.
@@ -92,12 +121,12 @@ claude plugin validate /path/to/ship-cycle-devkit
 
 ## Use
 
-Trigger the skill on any goal:
+Ask for a change in your own words ("fix this", "add X", "ship it"): `sc-start` triages it and picks the mode.
+To run the full lifecycle on a goal, type:
 
 ```
 /ship-cycle-devkit:ship-cycle  add rate limiting to the login endpoint
 ```
-(or say "ship it" / "run the lifecycle" for `{goal}`)
 
 ### Observability commands
 

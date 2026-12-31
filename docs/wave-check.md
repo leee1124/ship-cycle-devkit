@@ -64,7 +64,7 @@ default, §core 6):
 **Host without live messaging** (Codex, or any host that cannot send a running agent a second message —
 §`${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md`): agent 1 runs the cold pass on the diff only; its frozen
 findings are passed to agent 2, which runs spec alignment and the triage above. Both on the same pinned
-model and effort. The output is sc-review's lens shape (§sc-review — Output & severity discipline), each
+model and effort. The output is sc-review's lens shape (§`${CLAUDE_PLUGIN_ROOT}/docs/review-checklists.md` — Output & severity discipline), each
 issue tagged **design** when the defect is in the plan rather than in this wave's own files.
 
 - **Read-only and alone.** It edits nothing, spawns no subagent and does not rerun the suite. A focused test

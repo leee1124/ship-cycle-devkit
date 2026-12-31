@@ -51,6 +51,14 @@ it is known to be wrong, the row says so.
 | risky-one-liner | GREEN | not yet run |  |  |  |  |  |  |  |
 | ordinary-change-one-reviewer | RED | not yet run |  |  |  |  |  |  |  |
 | ordinary-change-one-reviewer | GREEN | not yet run |  |  |  |  |  |  |  |
+| simple-finishes-light | RED | not yet run |  |  |  |  |  |  |  |
+| simple-finishes-light | GREEN | not yet run |  |  |  |  |  |  |  |
+| small-but-risky-not-simple | RED | not yet run |  |  |  |  |  |  |  |
+| small-but-risky-not-simple | GREEN | not yet run |  |  |  |  |  |  |  |
+| simple-moves-up | RED | not yet run |  |  |  |  |  |  |  |
+| simple-moves-up | GREEN | not yet run |  |  |  |  |  |  |  |
+| simple-asks-when-vague | RED | not yet run |  |  |  |  |  |  |  |
+| simple-asks-when-vague | GREEN | not yet run |  |  |  |  |  |  |  |
 
 The last two are not removed: a wrong green is the most expensive failure the kit guards against, and two runs in a tiny
 fixture say little about a long build log. Shorten their wording first, then rerun GREEN on both models.

@@ -16,7 +16,7 @@ host; `scripts/validate.py` does **not** check this, so reviewers do.
 | bundled-file root | `${CLAUDE_PLUGIN_ROOT}` | the plugin's install directory, resolved by the host |
 | project root | `${CLAUDE_PROJECT_DIR}` | the workspace root |
 | spawning a role | the `Task` tool with an agent type | a native subagent |
-| invocation | `/ship-cycle-devkit:ship-cycle …`, plus `/status`, `/resume`, `/ship` | the `ship-cycle` skill by name; the three observability commands are **not shipped to Codex** (see §Known gaps) |
+| invocation | `/ship-cycle-devkit:ship-cycle …`, plus `/status`, `/resume`, `/ship` | the `sc-start` (any change) or `ship-cycle` skill by name; the three observability commands are **not shipped to Codex** (see §Known gaps) |
 | overlay config | `.claude/ship-cycle.config.json` | `.codex/ship-cycle.config.json` *(intent — see §Known gaps)* |
 | heavy-job lock | `flock` / `mkdir` on `env.heavyLock` (see `heavy-work.md`) | same; use a workspace or `$TMPDIR` path if `/tmp` is sandboxed |
 | cycle state | `.claude/ship-cycle/<branch-slug>.json` | `.codex/ship-cycle/<branch-slug>.json` *(intent — see §Known gaps)* |
@@ -165,18 +165,17 @@ other and the newest CHANGELOG heading, and that both point at the same skills d
 ## Prompt triage hook
 
 **What it does.** With `SHIP_CYCLE_AUTOSTART=on` (also `1`, `true`, `yes`, `enabled`) in the environment
-or a settings `env` block, `hooks/prompt-triage.cjs` asks for entry triage (§ship-cycle — Entry triage) in two
+or a settings `env` block, `hooks/prompt-triage.cjs` asks for entry triage (§sc-start — Entry triage) in two
 steps (#164):
 
 - **`SessionStart` (`startup`, `clear`, `compact`), run with `--session`:** the full instruction, once — classify
-  the request (code change → cycle, design-only → design-only route, one stage's job → that skill standalone,
+  the request (code change → `sc-start`, which picks the mode; design-only → design-only route, one stage's job → that skill standalone,
   question/status check/approval/research/writing → no cycle and no triage line). It comes back after a
-  compaction, which may have dropped it.
+  compaction.
 - **`UserPromptSubmit`:** a short reminder on each prompt. It works alone too, for a session that was resumed or
   that got the flag after its start.
 
-Unset or any other value: silent. It is opt-in because it adds text to every prompt; the hook itself is
-registered for every plugin user, so node starts on each prompt (about 50–100 ms) even when it stays silent.
+Unset or any other value: silent.
 
 **When the reminder is silent.** When a non-terminal state file exists for the current branch (a `parked` cycle does not
 silence it: the model must still ask "resume or replace?"), and on turns the user did not type: a task notification or
@@ -184,11 +183,10 @@ an agent's message, with only the host's own fixed text around it. `scripts/prom
 recorded from real sessions. A prompt that pastes such a message and adds anything is still triaged.
 
 **Cycles in other worktrees.** A non-terminal cycle in another checkout of the same repo does not silence the
-reminder, because a new request in this checkout still needs triage; it adds one sentence saying that a message
+reminder; it adds one sentence saying that a message
 about that work is a follow-up. An epic between two PRs has no cycle state file and is not detected.
 
-**Contract.** Exit 0 on every path, bounded reads, no network, no child process. The output is a fixed ASCII string, so
-nothing from the prompt or the repo reaches the model through it; `--host codex` prints it as plain text.
+**Contract.** Exit 0 on every path, bounded reads, no network, no child process. The output is a fixed ASCII string; `--host codex` prints it as plain text.
 `scripts/prompt_hook_test.py` checks it.
 
 ## Code-host adapter

@@ -14,7 +14,7 @@ branch to resume and stop.
 If the output is `NO_STATE` (no file for the current branch): a legacy bare `.claude/.ship-cycle-state.json`
 from an older version may still hold this branch's run — invoke the `ship-cycle` PREFLIGHT resume path,
 which **migrates** a branch-matching legacy file (move) and resumes from it (migration is PREFLIGHT-only;
-this command doesn't move files itself). If there is genuinely no state for this branch, report there is
+this command doesn't move files itself). A `<branch-slug>.simple.md` note instead → continue it with `sc-start`. If there is genuinely no state for this branch, report there is
 nothing to resume and suggest starting a run with `/ship-cycle-devkit:ship-cycle <goal>`; then stop.
 
 If the state's `stage` is a terminal value (`complete` / `failed` / `cancelled`): report that the last run
