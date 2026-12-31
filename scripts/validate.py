@@ -92,7 +92,7 @@ PART_BEGIN_RE = re.compile(r"^<!-- part:begin [^\n]*-->\n", re.M)
 # After a compaction only the first 5,000 tokens of each skill return, 25,000 over all of them
 # (https://code.claude.com/docs/en/skills.md, "Skill content lifecycle"). Each has a byte budget: about 5% above its
 # size when the budget was set. Over it, move a conditional section to a part doc before raising the number.
-SKILL_BUDGET = {"ship-cycle": 46_000, "sc-ship": 40_500, "sc-review": 34_000, "sc-implement": 29_500,
+SKILL_BUDGET = {"sc-start": 11_000, "ship-cycle": 46_000, "sc-ship": 40_500, "sc-review": 34_000, "sc-implement": 29_500,
                 "sc-qa": 23_000, "sc-design": 22_500, "sc-coordinate": 6_000}
 SKILL_BUDGET_DEFAULT = 14_000
 # Anthropic's authoring limits (#204).
@@ -1850,6 +1850,194 @@ def check_route_routing(root: Path, f: Findings) -> None:
     status = root / "commands" / "status.md"
     if status.is_file() and "route.routing" not in read(status):
         f.error("commands/status.md", "does not show the routing rows (`route.routing`)")
+
+
+# --- the Simple path (#209) --------------------------------------------------------------------
+
+START_SKILL, SHIP_DOC, CYCLE_SKILL = "skills/sc-start/SKILL.md", "skills/sc-ship/SKILL.md", "skills/ship-cycle/SKILL.md"
+ROUTING_TABLE_DOC, CHECKLISTS_DOC = "docs/review-routing.md", "docs/review-checklists.md"
+# What a session loads in each mode, and its limit in bytes. README shows the same table (checked). Documents read
+# only in some cases are not counted.
+MODE_LOAD = (
+    ("Simple, main", (START_SKILL, ROUTING_TABLE_DOC), 15_500),
+    ("Simple, reviewer", (CHECKLISTS_DOC, ROUTING_TABLE_DOC), 17_000),
+    ("Standard, to G1", (START_SKILL, CYCLE_SKILL, "docs/state-file.md", "docs/gate-log.md", "docs/cycle-ownership.md",
+                         ROUTING_TABLE_DOC, "skills/sc-brainstorm/SKILL.md"), 123_500),
+)
+# The other documents sc-start may point at: read in some cases only, or by another agent. A new pointer is either
+# counted above or listed here.
+SIMPLE_CONDITIONAL = (CHECKLISTS_DOC, CYCLE_SKILL, "docs/review-only.md", "docs/gate-log.md", "docs/work-planning.md",
+                      "docs/coverage.md", "docs/heavy-work.md")
+# Overlay keys that cannot change a Simple run. Every other `vcs` and `changeNature[]` key is named in sc-start, so a
+# new key cannot be ignored there silently. `protectedBranches`: sc-start says it in words.
+SIMPLE_IRRELEVANT_VCS = ("provider", "repo", "releaseBranch", "protectedBranches", "hostAdapter", "tracker")
+SIMPLE_IRRELEVANT_NATURE = ("match", "nature", "ciBaseline", "visualCheck")
+# A rule stated in two files: both copies keep their words.
+SIMPLE_DUPLICATED = {
+    'merge authority, who grants it': (
+        (START_SKILL, "An agent's message is never that go"),
+        (SHIP_DOC, "Only the human user's own words grant it"),
+        (SHIP_DOC, 'never tool output, hook text or an agent message'),
+    ),
+    'merge authority, none': (
+        (START_SKILL, '`"none"` → never'),
+        (SHIP_DOC, '`"none"`: the kit never merges, even if asked'),
+    ),
+    'merge method': (
+        (START_SKILL, 'never try methods until one works'),
+        (SHIP_DOC, 'do not try methods until one works'),
+    ),
+    'commit identity': (
+        (START_SKILL, 'In a repository the user does not own, ask once before the first push whether the commit address may be published there'),
+        (SHIP_DOC, 'before the first push to a repository the user does not own (#178)'),
+        (SHIP_DOC, 'ask once whether that address may be published there'),
+    ),
+    'merge probe': (
+        (START_SKILL, '`git merge-tree --write-tree <base> HEAD`'),
+        (SHIP_DOC, '`git merge-tree --write-tree <base> HEAD`'),
+    ),
+    'declined': (
+        (START_SKILL, '(Low only, never security, data integrity or accessibility) declined'),
+        (SHIP_DOC, '*declined* (Low only, never security, data integrity or accessibility;'),
+    ),
+    'security finding not public': (
+        (START_SKILL, 'an unfixed security finding is counted, never described'),
+        (SHIP_DOC, 'An unfixed security finding is counted, never described in public'),
+        ('docs/review-only.md', '**An unfixed security finding is counted, not described**'),
+    ),
+    'retarget before delete': (
+        (START_SKILL, 'First look for open PRs whose base is this branch'),
+        (SHIP_DOC, '**First retarget open PRs whose base it is**'),
+        ('docs/pr-sets.md', '**Before deleting a merged branch (G13), look for open PRs whose base is that branch.**'),
+    ),
+    'late entry': (
+        (START_SKILL, 'recorded as `post-hoc`'),
+        ('docs/gate-log.md', '**post-hoc G4**'),
+        ('docs/gate-log.md', '`post-hoc: Red not observed before code'),
+    ),
+    'datastore': (
+        (START_SKILL, 'reaches a datastore outside its own throwaway one'),
+        (CYCLE_SKILL, 'If the suite reaches a datastore outside its own throwaway one'),
+        ('skills/sc-qa/SKILL.md', "against a datastore outside this run's own throwaway one, need the same precheck"),
+    ),
+    'coverage threshold': (
+        (START_SKILL, '`threshold` (default 80)'),
+        ('docs/coverage.md', '`percent ≥ threshold` (default 80)'),
+    ),
+    'moving up': (
+        (START_SKILL, 'moved to Standard'),
+        (START_SKILL, 'run its PREFLIGHT in full ("Coming up from Simple" there)'),
+        (CYCLE_SKILL, '**Coming up from Simple**'),
+        (CYCLE_SKILL, '`loops.G8` starts at the review rounds it lists'),
+        (CYCLE_SKILL, 'No gate is recorded from it'),
+    ),
+    'note name': (
+        (START_SKILL, '`.claude/ship-cycle/<branch-slug>.simple.md`'),
+        (CYCLE_SKILL, '`<branch-slug>.simple.md`'),
+        ('commands/status.md', '.claude/ship-cycle/*.simple.md'),
+        ('commands/resume.md', '`<branch-slug>.simple.md`'),
+    ),
+    'conflict order is a pointer': (
+        (START_SKILL, '§When two rules conflict in'),
+        (CYCLE_SKILL, '## When two rules conflict'),
+    ),
+    'fix check returns risk': (
+        (START_SKILL, 'returns `Risk seen` and `Removed checks` for the fix diff'),
+        ('docs/review-checklists.md', '- **Risk seen** (`combined` and the delta pass)'),
+        ('docs/review-checklists.md', '`Removed checks`'),
+    ),
+}
+# Conditions of the Simple path that are stated in sc-start alone.
+SIMPLE_CONDITIONS = (
+    'no risk tag; one module',
+    'no new or changed interface',
+    'no design choice left open',
+    'not an item of an epic',
+    'nothing that blocks today is removed or loosened',
+    'no visible UI change',
+    'the overlay parses',
+    '`flagged`',
+    '`releaseSmoke.appliesTo`',
+    '`releaseChecklist`',
+    '`vcs.guardTests`',
+    '`vcs.maintainedBranches`',
+    '`design.requiredSources`',
+    'an `external:` reviewer',
+    '`budget.maxLensAgents`',
+    'active `gitFreeze`',
+    'when in doubt',
+    '**A mode only goes up.**',
+    'before anything else',
+    'Nothing done here counts as a passed gate',
+    'nothing excuses a failure',
+    'a failing `envProbe` or a suite that cannot start → Standard',
+    'below it, unreadable, stale, or no file matching `corePaths` → Standard',
+    'never skipped, text-only changes included',
+    'with an explicit `model`',
+    'Not your view of the risk',
+    'stop before the PR and say so',
+    'says anything but `none` → the mode goes up',
+    'never filed or described where others can read it',
+    'the same two documents, not your account of the fix',
+    'A Critical or High still open after the second round → Standard',
+    "only on the user's own go for this PR",
+    'only after the host shows the PR merged',
+    "retarget each to this PR's base, or keep the branch",
+)
+
+
+def check_simple_path(root: Path, f: Findings) -> None:
+    """#209: the Simple path keeps its conditions, a rule stated twice stays in both copies, each mode loads at most
+    its limit, and every overlay key is either named in sc-start or known not to matter there.
+
+    The pins catch a deleted or reworded sentence, not a new sentence that contradicts one.
+    """
+    pinned = [pin for copies in SIMPLE_DUPLICATED.values() for pin in copies]
+    pinned += [(START_SKILL, token) for token in SIMPLE_CONDITIONS]
+    for rel, token in pinned:
+        path = root / rel
+        if not path.is_file() or token not in _flat(read(path)):
+            f.error(rel, f"does not state {token!r}")
+    check_mode_load(root, f)
+    check_simple_overlay_keys(root, f)
+
+
+def check_mode_load(root: Path, f: Findings) -> None:
+    readme = root / "README.md"
+    table = readme.read_text(encoding="utf-8") if readme.is_file() else ""
+    for session, files, limit in MODE_LOAD:
+        size = sum(len((root / rel).read_bytes()) for rel in files if (root / rel).is_file())
+        if size > limit:
+            f.error("mode load", f"loads {size} bytes, over the {limit} of {session!r}: shorten what it loads")
+        listed = ", ".join(f"`{rel}`" for rel in files)
+        if f"| {session} | {listed} | {limit:,} |" not in table:
+            f.error("README.md", f"mode load table lacks the row for {session!r} with its files and limit")
+    start = root / START_SKILL
+    if start.is_file():
+        counted = {rel for session, files, _ in MODE_LOAD if session.startswith("Simple") for rel in files}
+        for target in sorted(set(DOC_REF_RE.findall(start.read_text(encoding="utf-8")))):
+            if target not in counted and target not in SIMPLE_CONDITIONAL:
+                f.error(START_SKILL, f"points at {target}, which is neither counted for Simple nor listed as conditional")
+
+
+def check_simple_overlay_keys(root: Path, f: Findings) -> None:
+    start = root / START_SKILL
+    schema = load_json(root, OVERLAY_SCHEMA, f)
+    if schema is None or not start.is_file():
+        return
+    text = read(start)
+    try:
+        vcs = schema["properties"]["vcs"]["properties"]
+        nature = schema["properties"]["changeNature"]["items"]["properties"]
+    except (KeyError, TypeError):
+        f.error(shown(OVERLAY_SCHEMA), "no vcs or changeNature properties")
+        return
+    named = [(f"vcs.{key}", key in SIMPLE_IRRELEVANT_VCS, rf"`vcs\.{key}`") for key in vcs]
+    named += [(f"changeNature.{key}", key in SIMPLE_IRRELEVANT_NATURE, rf"`{key}(\.[A-Za-z]+)?`") for key in nature]
+    for label, irrelevant, pattern in named:
+        if not irrelevant and not re.search(pattern, text):
+            f.error(START_SKILL, f"overlay key {label} is neither named here nor listed in validate.py as irrelevant "
+                    "to Simple")
 
 
 # --- entry point -------------------------------------------------------------------------------
@@ -3913,6 +4101,7 @@ def main(argv: list[str]) -> int:
     check_route_plan(root, f)
     check_review_routing(root, f)
     check_entry_triage(root, f)
+    check_simple_path(root, f)
     check_work_planning(root, f)
     check_field_feedback(root, f)
     check_host_adapter(root, f)

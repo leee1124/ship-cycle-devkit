@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.3.60 — sc-start and the Simple path (#209)
+
+- **New skill `sc-start`, the entry point.** Before a code change it triages the request and picks the mode by risk:
+  Simple, Standard or Advanced. When in doubt it is Standard, and a mode only goes up. "fix this", "add X", "ship it"
+  and "design to PR" now start it; `ship-cycle` loads when you type or name it, or when `sc-start` sends the change on.
+- **Simple** (no risk tag, one module, no interface change, no open design choice, no UI change; the full list is in
+  the skill) runs on that one page: agreed criteria, test first, tests, build and coverage, one independent reviewer
+  on every change, PR, merge only on your go.
+- **Nothing mechanical enforces Simple.** It keeps a note `.claude/ship-cycle/<branch-slug>.simple.md`, not a state
+  file: `/status` only lists it and the hooks do not read it. `/resume` continues it with `sc-start`, and
+  `ship-cycle` PREFLIGHT takes it over when the mode goes up.
+- The review checks, lens checklists and output shape moved, word for word, from `sc-review` to
+  `docs/review-checklists.md`, so that a reviewer loads them without the stage. `evals/review_compare.py` reads them
+  there, and its `kit_hash` changes.
+- `scripts/validate.py` holds a load limit per mode (the table in the README), the rules stated in two files, the
+  conditions of `sc-start`, and that every `vcs` and `changeNature` key is named there or known not to matter.
+- Four eval scenarios, not yet run. Not measured: how models follow the Simple path, its tokens and time against a
+  Tier S cycle, and what dropping the critic, QA and review focus costs in defects.
+
 ## 0.3.59 — Repeated text removed (#209)
 
 - No rule changes: text that another part of the kit already states was removed. Most of it was in the "Shape"

@@ -16,7 +16,7 @@ host; `scripts/validate.py` does **not** check this, so reviewers do.
 | bundled-file root | `${CLAUDE_PLUGIN_ROOT}` | the plugin's install directory, resolved by the host |
 | project root | `${CLAUDE_PROJECT_DIR}` | the workspace root |
 | spawning a role | the `Task` tool with an agent type | a native subagent |
-| invocation | `/ship-cycle-devkit:ship-cycle …`, plus `/status`, `/resume`, `/ship` | the `ship-cycle` skill by name; the three observability commands are **not shipped to Codex** (see §Known gaps) |
+| invocation | `/ship-cycle-devkit:ship-cycle …`, plus `/status`, `/resume`, `/ship` | the `sc-start` (any change) or `ship-cycle` skill by name; the three observability commands are **not shipped to Codex** (see §Known gaps) |
 | overlay config | `.claude/ship-cycle.config.json` | `.codex/ship-cycle.config.json` *(intent — see §Known gaps)* |
 | heavy-job lock | `flock` / `mkdir` on `env.heavyLock` (see `heavy-work.md`) | same; use a workspace or `$TMPDIR` path if `/tmp` is sandboxed |
 | cycle state | `.claude/ship-cycle/<branch-slug>.json` | `.codex/ship-cycle/<branch-slug>.json` *(intent — see §Known gaps)* |
@@ -169,7 +169,7 @@ or a settings `env` block, `hooks/prompt-triage.cjs` asks for entry triage (§sc
 steps (#164):
 
 - **`SessionStart` (`startup`, `clear`, `compact`), run with `--session`:** the full instruction, once — classify
-  the request (code change → cycle, design-only → design-only route, one stage's job → that skill standalone,
+  the request (code change → `sc-start`, which picks the mode; design-only → design-only route, one stage's job → that skill standalone,
   question/status check/approval/research/writing → no cycle and no triage line). It comes back after a
   compaction, which may have dropped it.
 - **`UserPromptSubmit`:** a short reminder on each prompt. It works alone too, for a session that was resumed or
