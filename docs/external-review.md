@@ -65,9 +65,7 @@ a ~1-hour hang has been observed in the field, with no error and no progress.
   (`sc-implement`'s **edits** and worktree moves, `sc-ship`'s commit/push and **G13 teardown**, PREFLIGHT's
   leftover-worktree recovery) **must check `state.gitFreeze.active` first and wait**. Not "just this one
   commit": the hang is caused by exactly one badly-timed write.
-- **Never delete a worktree recorded as a `reviewJobs[].snapshot`.** A detached snapshot worktree is not
-  this cycle's feature worktree and is not yours to prune — and `git worktree prune` is repo-scoped, so it
-  reaches other cycles' snapshots too.
+- A recorded `reviewJobs[].snapshot` worktree is never removed (§sc-ship — Cleanup (G13)).
 - This is an **operational floor, not dialable ceremony** (§ship-cycle → Tier S path → the bright line). It
   is not reduced on Tier S, and a frozen branch is never a licence to skip the write — it is an instruction
   to **wait, or to snapshot and release**.

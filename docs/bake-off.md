@@ -133,9 +133,8 @@ losing-reason record this mode exists to produce.
 cycle. With only `offer` in it, no bake-off ran.
 
 **When every candidate lands in the same place, record `converged: true`.** It makes a tie honest, and it is
-a real finding: this shape of change had one obvious approach and did not need the ceremony. Say so in the
-PR summary at G11 — cycle state is deleted at G13, so the PR body is the only place the next person
-choosing for a similar change can still read it.
+a real finding: this shape of change had one obvious approach and did not need the ceremony. The PR body records it
+(§sc-ship — PR (G12)).
 
 **Cost.** The design stage's telemetry row records `candidates` (the count) and `stances`, so the readout
 prints the multiplier next to the `design` row instead of folding an N× stage into a single number

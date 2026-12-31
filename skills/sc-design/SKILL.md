@@ -251,5 +251,5 @@ cost the wrong amount, it decides the winner.
 **Record the gate** with `${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs` (state and log row in one call).
 **Telemetry**: when you set `gates.G2`/`G3` in state, append this stage's row to
 `state.telemetry.stages['design']`: the resolved tier, model and effort, plus the usage the host exposed and `null` for the
-rest. **Never estimate a figure** (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Cost readout). After a bake-off the row also carries
+rest. After a bake-off the row also carries
 `candidates` (the count) and `stances`.

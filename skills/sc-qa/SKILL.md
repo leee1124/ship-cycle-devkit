@@ -251,4 +251,4 @@ qa-tester + verifier run at the **mid** tier.
 **Record the gate** with `${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs` (state and log row in one call).
 **Telemetry**: when you set `gates.G9` in state, append this stage's row to
 `state.telemetry.stages['qa']`: the resolved tier, model and effort, plus the usage the host exposed and `null` for the
-rest. **Never estimate a figure** (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Cost readout).
+rest.

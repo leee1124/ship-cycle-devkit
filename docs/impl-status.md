@@ -91,9 +91,7 @@ sc-implement appends one entry per implementer report to `state.telemetry.implSt
 - `agent` is `fresh` or `resumed`; `reason` is set on `BLOCKED`;
   set `reason: "test contradicts design"` on `DONE_WITH_CONCERNS` only for a conflict routed to a ruling.
   Ordinary concerns keep no `reason`; only a test-vs-design conflict gets this ruling reason.
-  `change` names what the next dispatch changed and is `null` when the route was not a re-dispatch.
-  The per-brief cap of 3 counts entries with the same `brief`: status `NEEDS_CONTEXT`,
-  reason `missing context`, or reason `test contradicts design` (§sc-implement).
+  `change` names what the next dispatch changed and is `null` when the route was not a re-dispatch. The per-brief cap: §sc-implement.
 - `tier` and `model` are set only when the route changed the tier — the new tier and the model resolved
   for it — and are `null` otherwise. A brief's current tier is the latest non-null `tier` among its
   entries, else the tier `state.models['implement']` was resolved from.

@@ -152,6 +152,4 @@ maps every acceptance criterion whose only coverage is an unrunnable-here suite 
 ## Tier S
 
 The baseline is skipped only on the Tier S path, and a skipped baseline means `unrunnableHere` is **absent,
-not empty** — there is no pre-committed set for it to be pre-committed against. A Tier S run that meets a
-suite it cannot start re-tiers upward to M (monotonic) and captures the baseline against the base commit; it
-never mints a quarantine mid-cycle.
+not empty** — there is no pre-committed set for it to be pre-committed against.
