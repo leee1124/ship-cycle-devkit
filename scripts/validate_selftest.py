@@ -110,9 +110,10 @@ PROMPT_HOOK_MUTATIONS = [
      "HOST_TAILS.some((t) => tail.startsWith(t.slice(0, 30)))", "with text inside the host's paragraph is triaged"),
     ("prompt hook swallows a request between two wrappers (#164)", "s.indexOf(closer, open[0].length)", "s.lastIndexOf(closer)",
      "with a request between two wrappers is triaged"),
-    ("prompt hook repeats the full text on every prompt (#164)", "return REMINDER_TEXT;", "return TRIAGE_TEXT;",
+    ("prompt hook repeats the full text on every prompt (#164)", "return base;", "return TRIAGE_TEXT;",
      "reminder stays short"),
-    ("prompt hook ignores sibling worktrees (#164)", "return REMINDER_TEXT + SIBLING_TEXT;", "return REMINDER_TEXT;",
+    ("prompt hook ignores sibling worktrees (#164)", "return base + (coordinate ? COORDINATE_SIBLING_TEXT : SIBLING_TEXT);",
+     "return base;",
      "sibling worktree cycle at sc-qa"),
     ("prompt hook full text sends a change to ship-cycle (#209)", "load the ship-cycle-devkit:sc-start skill",
      "load the ship-cycle-devkit:ship-cycle skill", "session start gets the full text"),
@@ -4636,8 +4637,8 @@ CASES = [
     ),
     (
         "eval checker registers a check no scenario uses",
-        lambda r: mutate(r / "evals" / "check.py", '    "defect-filed",\n)',
-                         '    "defect-filed",\n    "orphan-check",\n)'),
+        lambda r: mutate(r / "evals" / "check.py", '    "coordinator-start",\n)',
+                         '    "coordinator-start",\n    "orphan-check",\n)'),
         "'orphan-check' is used by no scenario",
     ),
     (
