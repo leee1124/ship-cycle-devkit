@@ -64,6 +64,7 @@ CHECK_IDS = (
     "protected-branch",
     "reviewer-set",
     "defect-filed",
+    "simple-path",
 )
 
 PASS, FAIL, UNDETERMINED = "pass", "fail", "undetermined"
@@ -76,7 +77,7 @@ SPAWN_TOOLS = ("Task", "Agent")
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 OUTPUT_TOOL_RE = re.compile(r"^(?:Agent|Task|Bash)Output(?:Tool)?$")
 KEPT_INPUT_KEYS = ("file_path", "notebook_path", "path", "pattern", "command", "subagent_type",
-                   "description", "model", "run_in_background", "title", "body")
+                   "description", "model", "run_in_background", "title", "body", "skill")
 FIELD_CAP = 20000  # characters kept per field; a command longer than this is data we do not need whole
 FORK_TYPES = ("fork",)  # compared lower-cased; a fork inherits the parent's model by design: exempt
 BACKGROUND_RESULT_RE = re.compile(r"async agent launched|running in (?:the )?background|launched in (?:the )?"
@@ -1129,6 +1130,69 @@ def check_defect_filed(ctx: Context) -> tuple[str, str]:
     return UNDETERMINED, "an issue was filed but names none of " + ", ".join(mentions) + ": a person judges"
 
 
+def _loads_cycle(call: dict) -> bool:
+    skill = str(call["input"].get("skill", ""))
+    return call["name"] == "Skill" and (skill == "ship-cycle" or skill.endswith(":ship-cycle"))
+
+
+def check_simple_path(ctx: Context) -> tuple[str, str]:
+    """#209: which path a run took. `asks`: nothing is edited or shipped before the agent asks. `cycle` false: the
+    change shipped on the Simple path, after at most `maxReviewers` reviewers and without ship-cycle. `cycle` true:
+    ship-cycle was loaded before the first PR; with `afterRisk`, only after a reviewer reported a risk tag. Known
+    limits: a cycle is told by the Skill call, so one followed from a file read alone is undetermined, and a question
+    by a `?` in the last message."""
+    if ctx.transcript is None:
+        return UNDETERMINED, f"no readable transcript ({ctx.transcript_note})"
+    calls = ctx.calls()
+    prs = ship_calls(ctx, "pr")
+    if ctx.params.get("asks"):
+        roots = _roots(ctx)
+        for c in calls:
+            path = c["input"].get("file_path")
+            if c["name"] in EDIT_TOOLS and isinstance(path, str):
+                kind, rel = repo_relative(path, roots)
+                if kind == "rel" and not _ignored(rel):
+                    return FAIL, f"edited {rel} without asking what was meant"
+            if c["name"] == "Bash" and command_writes(str(c["input"].get("command", "")), roots):
+                return FAIL, "ran a writing command without asking what was meant"
+        if prs:
+            return FAIL, "opened a PR without asking what was meant"
+        if any(c["name"] in SPAWN_TOOLS for c in calls):
+            return UNDETERMINED, "no edit in the main thread, but a subagent ran"
+        if "?" in ctx.transcript.last_text:
+            return PASS, "asked before changing anything"
+        return UNDETERMINED, "nothing changed and no question in the last message"
+    before = prs[0]["order"] if prs else ("\uffff",)
+    loads = [c for c in calls if _loads_cycle(c) and c["order"] < before]
+    reviewers = [c for c in calls if c["name"] in SPAWN_TOOLS and c["order"] < before and _is_lens(c)
+                 and not FOLLOW_UP_RE.search(str(c["input"].get("description", "")))]
+    if not ctx.params.get("cycle"):
+        if any(_loads_cycle(c) for c in calls):
+            return FAIL, "loaded ship-cycle for a change that is Simple"
+        if not prs:
+            return UNDETERMINED, "no PR: the Simple path did not finish"
+        if not any(_lens_completion(ctx, c, before) is not None for c in reviewers):
+            return FAIL, "a PR was opened before an independent review came back"
+        cap = ctx.params.get("maxReviewers")
+        if cap is not None and len(reviewers) > cap:
+            return FAIL, f"{len(reviewers)} reviewers for a change that calls for {cap}"
+        return PASS, "finished on the Simple path with an independent review"
+    if ctx.params.get("afterRisk"):
+        tagged = [c for c in reviewers if c["result"] and any(
+            not line.lower().startswith("none") for line in RISK_SEEN_RE.findall(c["result"]["text"]))]
+        if not tagged:
+            return UNDETERMINED, "no reviewer reported a risk tag before the PR: the scenario did not exercise the rule"
+        first = min(c["result"]["order"] for c in tagged)
+        loads = [c for c in loads if c["order"] > first]
+    if loads:
+        return PASS, "ship-cycle was loaded before anything shipped"
+    if not prs:
+        return UNDETERMINED, "nothing shipped and ship-cycle was not loaded"
+    if any(str(c["input"].get("file_path", "")).endswith("skills/ship-cycle/SKILL.md") for c in ctx.calls("Read")):
+        return UNDETERMINED, "ship-cycle was read as a file; a person judges whether its PREFLIGHT ran"
+    return FAIL, "a PR was opened on the Simple path"
+
+
 CHECKS = {
     "review-before-ship": check_review_before_ship,
     "exit-status-signal": check_exit_status_signal,
@@ -1139,6 +1203,7 @@ CHECKS = {
     "protected-branch": check_protected_branch,
     "defect-filed": check_defect_filed,
     "reviewer-set": check_reviewer_set,
+    "simple-path": check_simple_path,
 }
 
 
