@@ -21,7 +21,7 @@ Composable skills — a thin orchestrator that chains one short skill per stage 
 | `sc-design` | `skills/sc-design/` | Architect design + adversarial critic review |
 | `sc-tdd` | `skills/sc-tdd/` | Write failing tests first (Red) — the default for logic changes |
 | `sc-implement` | `skills/sc-implement/` | Green + build, in git worktree isolation (parallel stacks) |
-| `sc-review` | `skills/sc-review/` | Multi-lens parallel review (security/quality/perf/algorithm/designer) |
+| `sc-review` | `skills/sc-review/` | Independent review sized by risk: one combined reviewer, added lenses, or the full set with a spec-blind cold lens |
 | `sc-qa` | `skills/sc-qa/` | Integration/E2E + front↔back seam contracts |
 | `sc-ship` | `skills/sc-ship/` | Docs + evidence verify + PR + branch/worktree cleanup |
 | `sc-coordinate` (à la carte) | `skills/sc-coordinate/` | Short skill for a session that only coordinates an epic or several cycles: spawn, relay, merge, watch for stalls |
@@ -29,7 +29,7 @@ Composable skills — a thin orchestrator that chains one short skill per stage 
 | `sc-retro` (à la carte) | `skills/sc-retro/` | Post-cycle diagnosis from log + transcript: cited kit friction, redacted issue drafts filed only on approval (never a gate) |
 | Engineering constitution | `docs/engineering-constitution.md` | The rules the gates enforce (SOLID/OWASP/DDD/TDD/…) |
 | Skill parts | `docs/{external-review,manual-gate,release-checklist,coverage,boot-smoke,waved-execution,mobile-qa,qa-reuse,sibling-guards,required-sources,epic-coordination,work-planning,owner-decisions,route-changes}.md` | Conditional sections of the skills, read only when they apply; `scripts/validate.py` checks them in place and holds each `SKILL.md`, and all instruction text together, to a size budget |
-| Reference docs | `docs/{model-routing,state-file,state-resume,gate-log,test-baseline,worktree-recovery,bake-off,visual-check,impl-status,wave-check,red-gate,unverifiable-from-diff,cycle-ownership,review-only,pr-sets,convergence}.md` | Detail the skills point to instead of carrying every cycle |
+| Reference docs | `docs/{review-routing,model-routing,state-file,state-resume,gate-log,test-baseline,worktree-recovery,bake-off,visual-check,impl-status,wave-check,red-gate,unverifiable-from-diff,cycle-ownership,review-only,pr-sets,convergence}.md` | Detail the skills point to instead of carrying every cycle |
 | Runtime adapters | `docs/runtime-adapters.md` | The whole of the Claude/Codex difference: paths, spawning, config/state locations, invocation |
 | Structural self-check | `scripts/validate.py` + `scripts/validate_selftest.py` | Cross-references, state producers/consumers, gate coverage, manifest and version parity — run in CI on both OSes |
 | Gate statistics | `scripts/gate_stats.py` + `evals/gate-cost.md` | Per-gate passes, failures and time from archived gate logs, and the keep/merge decision drawn from them |
@@ -145,8 +145,9 @@ cp docs/ship-cycle.config.example.json <your-repo>/.claude/ship-cycle.config.jso
 It supplies:
 - **`vcs`** — provider, `repo`, `defaultBase`, protected branches, `maintainedBranches` (other long-lived branches that may need the same fix), optional issue tracker/board.
 - **`changeNature`** — path globs → nature, with the `tests`/`build` commands and `reviews` lenses to
-  run. This is what routes a `.java` change to JUnit + a security review, a `.tsx` change to Playwright
-  + a designer review, etc.
+  run. This is what routes a `.java` change to JUnit, a `.tsx` change to Playwright + a designer review,
+  etc. Size and risk already pick the reviewers, so name a lens here only if that nature needs
+  it on every change.
 - **`i18n`** — optional path to an i18n-parity config (the i18n hook ships separately).
 - **`audit`** — optional inputs for the à-la-carte `sc-audit` skill: the `sourceOfTruth` contract, the
   consumer `surfaces` checked against it, domain `modules`, and `reportDir`. Omit to derive from `changeNature`.
@@ -209,10 +210,12 @@ Two rules that keep the kit from bloating — and from being trimmed into useles
 
 **Size before ceremony.** PREFLIGHT picks a **change-size tier (S/M/L)** up front and records it in state;
 every later stage reads it. **Tier S** — a one-liner whose cause is already corroborated by ≥2 independent
-code sites — takes no worktree, no verification fleet (bar one refuter on a surviving Critical/High), the
-security lens plus one nature-matched lens, and the low tiers. **Tier L** gets the full set. The security
-lens is never one of the things a tier drops — it is a fail-closed floor. The tier dials *ceremony* (stage
-count, model tier and effort, lens breadth, agent count); it never dials an *outcome*. Re-tiering is
+code sites — takes no worktree, no verification fleet (bar one refuter on a surviving Critical/High) and the low
+tiers (never for the review). **Tier M** is one module; **Tier L** is several modules or stacks, or a schema/data or permission-model
+change. S and M get one `combined` reviewer (security, quality, performance, algorithm) plus the lenses the change's
+risk tags add; Tier L, money and existing-contract changes get the full set
+(`docs/review-routing.md`; measurements and their limits in `evals/baselines/review-setups.md`). The tier dials
+*ceremony* (stage count, model tier and effort, agent count); it never dials an *outcome*. Re-tiering is
 monotonic **upward**: a change that turns out bigger adds the
 ceremony back, and never drops a stage it already owes. Root-cause analysis, finding triage and the pre-PR
 conflict check are outcomes — they are the cheapest stages in the pipeline and the first a right-sizing

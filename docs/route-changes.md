@@ -3,7 +3,8 @@
 Part of the `ship-cycle` skill. Read it before a confirmed route changes or gives way.
 
 <!-- part:begin (validate.py reads the text below in place of the marker in the skill) -->
-- **Growth only.** Once confirmed, a stage or lens can be added, never removed. Growth comes from: scope or
+- **Growth only.** Once confirmed, a stage or lens can be added, never removed (the full set replacing
+  `combined` is growth). Growth comes from: scope or
   nature growing (§Stage 0.4); a loop-back to sc-design — the user's choice at a loop cap, a wave-check /
   `BLOCKED` design defect (§sc-implement), or a G8 design flaw — which grows `sc-design` to `run` and tells
   the user; sc-tdd finding a contract in a routed skip.

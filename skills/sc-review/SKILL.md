@@ -1,9 +1,9 @@
 ---
 name: sc-review
-description: Stage 5 of ship-cycle. Multi-lens parallel code review — security, quality, performance, algorithm (and designer on UI changes) plus a spec-blind adversarial "cold" lens (diff-only, assumes nothing the author claims) — as separate agents, each checking named anti-patterns and real-world state (legacy rows, N≥2, unsaved-id). Blocks the PR until zero Critical/High findings survive verification.
+description: Stage 5 of ship-cycle. Independent code review, sized by risk — one combined reviewer on an ordinary change, added lenses (security, algorithm, designer) where risk calls for them, and the full set with a spec-blind "cold" lens on large or high-risk ones — checking named anti-patterns and real-world state (legacy rows, N≥2, unsaved-id). Blocks the PR until zero Critical/High findings survive verification.
 ---
 
-# sc-review — multi-lens code review (Stage 5)
+# sc-review — independent code review (Stage 5)
 
 On a design-only route (`state.route.kind = "design-only"`) there is no code and no PR: this stage is never
 entered, G8 is `n/a: route — design-only route`, and the critic is the independent review
@@ -11,13 +11,14 @@ entered, G8 is `n/a: route — design-only route`, and the critic is the indepen
 
 **No diff to review** (existing code, a whole repository) → follow `${CLAUDE_PLUGIN_ROOT}/docs/review-only.md`, not this page's gate.
 
-**No PR without a passing review (§core 1).** Run the **effective lenses** = `state.route.lenses` ∪ the
-Tier S floor (security + one lens matched to the nature + cold on a non-trivial change) ∪ every
-risk-matched lens (`state.risk`) ∪ the overlay `changeNature[].reviews` of every nature in the current
-`state.nature` — a nature added mid-cycle brings its lenses (§ship-cycle — Route plan). With no route, drop
-the first term. Run them as **separate agents in parallel** — each is blind to the others, so they catch
-different failure modes. For a UI nature the `designer` lens joins the floor — its accessibility checklist
-is an outcome, never dialed away by Tier S or a route (`${CLAUDE_PLUGIN_ROOT}/docs/visual-check.md`).
+**No PR without a passing review (§core 1).** First set `state.risk` again from the real diff, then run the
+**effective lenses**: `state.route.lenses` ∪ what size and risk call for (on Tier S and M one `combined` reviewer plus
+the risk-matched lenses; on Tier L or a full-set tag the full set) ∪ the overlay `changeNature[].reviews` of every
+nature in the current `state.nature`, a nature added mid-cycle included.
+**Read `${CLAUDE_PLUGIN_ROOT}/docs/review-routing.md` now**: the tags, the sets, what `combined` owes and the rule
+for a cycle started before 0.3.58. Several reviewers run as **separate agents in parallel**, each blind to the others.
+For a UI nature the `designer` lens joins — its accessibility checklist is an outcome, never dialed away by Tier S or
+a route (`${CLAUDE_PLUGIN_ROOT}/docs/visual-check.md`).
 
 ## Every review checks (cross-cutting, all lenses)
 - **Plan alignment**: does the implementation actually satisfy the **acceptance criteria** from
@@ -55,11 +56,13 @@ is an outcome, never dialed away by Tier S or a route (`${CLAUDE_PLUGIN_ROOT}/do
 
 ## Lenses (each names its anti-patterns)
 - **security**: authz/ownership bypass (IDOR), paywall/entitlement leak, injection (SQLi/XSS), secrets,
-  unsafe deserialization, missing input validation. Include **secrets the code never logs itself**: an HTTP
-  client that logs request URLs, headers or bodies will log whatever credential is carried there, so a
+  unsafe deserialization, missing input validation; personal data returned, cached or logged beyond who may see it; a
+  cache key without the user; a replayed or reused request key; a dependency, install script or CI job that gains
+  secrets or write access; an outbound call sent twice or to the wrong target.
+  Include **secrets the code never logs itself**: an HTTP client that logs request URLs, headers or bodies will log whatever credential is carried there, so a
   token in a URL path or query string is written to the log by a dependency, at its default level, with
-  nothing in the diff to show for it. This is a lens job precisely because the author cannot see it by
-  reading their own change. **Detect** it by grepping the project's own log output for the *shape* of its
+  nothing in the diff to show for it.
+  **Detect** it by grepping the project's own log output for the *shape* of its
   secrets (a token prefix, a key pattern); **remediate** by moving the credential out of the URL where the
   API allows, and pinning client loggers that see URLs/headers above their chatty default.
 - **quality**: logic defects, **ruled test edits** (a ruled test edit matches the design clause it cites,
@@ -89,18 +92,12 @@ is an outcome, never dialed away by Tier S or a route (`${CLAUDE_PLUGIN_ROOT}/do
   this lens (or at least its accessibility checklist) is never dropped — Tier S or route. With a
   `visualCheck.designTool`, run its `critique` / `detect` / `audit` read-only — never `init`, `document` or a
   hook install inside a cycle.
-- **cold / spec-blind** (adversarial — always run one on a non-trivial change): this lens gets **only the
+- **cold / spec-blind** (adversarial — in the full set, or when named): this lens gets **only the
   diff** — NOT the design doc, canonical spec, or acceptance criteria — and is told to *assume nothing the
   author claims* and find what's wrong from first principles, hunting hardest in the real-world states above
   (legacy rows, N≥2, unsaved-id, re-run). It may read repo and dependency code and official docs to
-  evidence its claims, but still not the spec, design doc or author narrative. Every other lens is anchored
-  to the author's plan (right for
-  "built the right thing"); this one exists because **an author's own reviewers inherit the author's blind
-  spots** — a wrong assumption baked into the spec gets rated "as-designed" by every spec-anchored lens, and
-  only a reviewer with **no stake in the framing** catches it. It is the in-pipeline stand-in for an outside
-  reviewer; when a fresh external reviewer keeps finding what your fleet waved through, this is the missing
-  lens. **Review focus, after the blind pass**: the list is never in the cold lens's blind-pass brief, and
-  every blind pass is a fresh agent with no prior compare in its context. When `state.reviewFocus` holds
+  evidence its claims, but still not the spec, design doc or author narrative.
+  **Review focus, after the blind pass**: the list is never in the cold lens's blind-pass brief, and every blind pass is a fresh agent with no prior compare in its context. When `state.reviewFocus` holds
   entries, the cold lens's findings are frozen verbatim into the review artifact first; only then does it
   receive the list and report, per entry, whether it had raised it and whether the pinned test covers it
   (recorded as the entry's `cold`; findings it adds then are `postList: true`).
@@ -114,7 +111,10 @@ is an outcome, never dialed away by Tier S or a route (`${CLAUDE_PLUGIN_ROOT}/do
 The cold checklist includes the fixed check **"OFF path unchanged?"** on every PR of a flagged nature.
 
 When effective lenses exceed `state.budget.maxLensAgents`, merge them into fewer agents with named checklists.
-Security, data integrity, a11y for UI and cold floors stay as checklists — never dropped.
+Security, data integrity, a11y for UI and cold floors stay as checklists — never dropped. Cold is a floor only where
+the set includes it.
+A lens added by a risk tag is never merged into `combined`; over the cap with nothing else to merge, ask the user (a
+pending decision), never drop it.
 The cold lens stays its own agent, spec-blind; never merge it with a spec-aware lens.
 If the cap cannot preserve both independence and every floor, stop for a routing decision; floors win.
 Print which lenses run in each agent with PREFLIGHT routing and show the merge at G1.
@@ -125,7 +125,7 @@ The budget merge above overrides one-agent-per-lens dispatch; every named checkl
 Lens names are **roles, not fixed agent types**. Map each to whatever your environment provides, and
 **verify the agent type exists before spawning** — and treat a lens that errored, was never spawned, or
 returned nothing as **undetermined, not clean**: zero findings counts toward G8 only from a lens that
-actually ran, or a crashed lens silently reads as a pass on the gate that blocks the PR (§core 2).
+actually ran (§core 2).
  If no dedicated reviewer exists for a lens (many setups
 have no `performance-reviewer`/`algorithm-reviewer`), spawn a `general-purpose` (or `code-reviewer`) agent
 with that lens's anti-patterns pasted in as the focus — **never skip the lens or abort on a missing agent
@@ -135,33 +135,14 @@ prompt carries that rule. No `heavyLock` on a small host: run heavy-launching le
 whose lock wait times out is **not run** (like a killed lens), never a pass.
 This parallel default yields to the host: once it has **killed a background job for memory**, run the
 remaining lenses **sequentially**, and **never auto-relaunch a job the host killed** — report it and let the
-user decide, since the pressure that killed it has not gone away. A killed lens counts as **not run**: G8
+user decide. A killed lens counts as **not run**: G8
 is not met until it has run to completion or the user has explicitly waived it.
 
-**Pin the model on every lens spawn — mechanically, not from memory (§core 6).** Because lenses are
-`general-purpose` spawns, the review tier lives only in `model=`, and it must be re-applied on *every* spawn.
-One omission silently downgrades a top-tier review to the agent type's cheap default — the exact trap
-§core 6 names, and the easiest to hit across a long run where you spawn lenses dozens of times. Defenses, in
-order of strength:
-- **Resolve once, copy every time.** The tier→model is already resolved into `state.models.review` at
-  PREFLIGHT. Read that value and pass `model = state.models.review` on each lens `Task` call — never type a
-  model name from memory, never rely on the agent type's default.
-- **Anti-drift check.** Before fanning out, restate the resolved review model (e.g. "review lenses →
-  opus") in one line; if any lens call omits `model=`, that restatement makes the omission visible instead
-  of silent.
-- **Optional: pinned lens agent definitions.** If your environment supports custom agent types, defining
-  real lens agents (`sc-cold-reviewer`, `sc-security-reviewer`, …) with the model **baked into the
-  definition** removes the per-spawn discipline entirely. Ship these as *optional* — they must **degrade
-  gracefully** to `general-purpose` + explicit `model=` on hosts (stock Claude Code) that don't provide
-  custom agent types, so portability isn't traded for enforcement.
+**Pin the model on every lens spawn (§core 6):** read `state.models.review` and pass it as `model=` on each call,
+never a name from memory and never the agent type's default. Before fanning out, say that model in one line.
 
 ## External / foreign-agent review — async (overlay-declared, opt-in)
-The cold lens is the **in-pipeline stand-in** for an outside reviewer; it is still a same-session,
-same-model-family subagent that returns synchronously. The real thing is a **different agent or model
-entirely**, run out of process, taking tens of minutes, exposing progress only through a status file or
-command you have to poll. None of that was modelable here — no async job, no foreign reviewer, no
-completion signal — so operators hand-rolled polling waiters and tracked job ids in a scratchpad: exactly
-the hand-tracked state the per-cycle state file exists to eliminate.
+A **different agent or model** run out of process: it takes tens of minutes and is polled, not awaited.
 
 **Read `${CLAUDE_PLUGIN_ROOT}/docs/external-review.md` when** a nature's `reviews` names `external:<name>`, a `state.reviewJobs` entry
 exists, or `state.gitFreeze` is active. It holds the launch order (freeze → snapshot → release → write-ahead →
@@ -172,8 +153,7 @@ external reviewer every lens is in-session and none of it applies; one never rep
 
 ## Output & severity discipline (each lens)
 Every lens returns, in this shape:
-- **Strengths** — specific, with file refs. Mandatory: it forces real code comprehension and calibrates
-  severity (a problems-only reviewer inflates). "Solid" is a valid finding.
+- **Strengths** — mandatory, specific, with file refs. "Solid" is a valid finding.
 - **Issues** — by **actual** severity (Critical/High/Medium/Low), with file:line, *why it matters*, and a
   fix. Don't mark nitpicks as Critical; don't bury a Critical as a nit.
 - **Claim evidence** — a load-bearing factual claim behind a finding (a library internal, code outside the
@@ -184,18 +164,17 @@ Every lens returns, in this shape:
 - **Data-integrity floor**: a change that can persist **wrong / duplicate / lost / orphaned** data is at
   least **High** — even if it *matches the spec* or *replicates a legacy/upstream quirk*. "The old system
   did it too" is a parity note, **not** a severity downgrade; surface it as fix-or-explicit-owner-decision,
-  never a silent Low. This is the exact trap where real corruption gets waved through as "as-designed /
-  faithful" — and the one an outside reviewer reliably re-flags.
+  never a silent Low.
 - **Design-consistency floor**: a change that **reinvents an existing token/component/pattern** (a new
   bespoke empty state, an inlined color, a hand-rolled spinner) is at least a **finding**, even when it
-  "looks fine" in isolation — the cost is cumulative fragmentation, paid invisibly one diff at a time.
-  Surface it as **reuse-or-justify**, never a silent pass. This is the review-side backstop for
+  "looks fine" in isolation. Surface it as **reuse-or-justify**, never a silent pass. This is the review-side backstop for
   sc-design's reuse-before-create gate.
 - **Unverifiable from diff** (blind readers only — the G8 cold lens, the delta pass and the wave check's two
-  passes) — the third bucket, `{item, where, needs, whyNotChecked}` each: no severity, never a finding until a
+  passes; `combined` counts as one where no cold runs) — the third bucket, `{item, where, needs, whyNotChecked}` each: no severity, never a finding until a
   disposition confirms it (§Triage). `whyNotChecked` is `spec-only`, `spans-tasks` or `needs-running-system` —
   never "unchanged code": a doubt that reading the repo would settle is read and raised or dropped, not parked
   here.
+- **Risk seen** (`combined` and the delta pass) — the risk tags the diff touches, or `none`.
 - **Verdict** — a clear merge call: **Yes / No / With-Fixes**, plus 1–2 sentences of reasoning.
 - No verdict without having actually read the code.
 
@@ -210,8 +189,6 @@ fleet — but **never to zero on a surviving Critical/High**, which always gets 
 ## Triage — fix here, or file and link (§core 5)
 §core 5 fixes the *disposition* of an out-of-scope defect ("found, filed, not fixed here"); it does not
 make the actually-hard call: of the findings that survived verification, **which belong to this change?**
-Without a rubric this fails in one of two directions every time — scope balloons because everything gets
-fixed, or findings get quietly under-filed because nothing does.
 
 **Three questions. Any "yes" → fix it here. All "no" → file it and link it.**
 1. Is the finding **reachable through the lines this diff touched**? (A "no" on this or Q2 for a
@@ -225,9 +202,8 @@ Everything else is filed to the tracker with a **one-line rationale** and refere
 `Refs #NN` (sc-ship asserts the token). "File it" is a real outcome, not a soft skip: an unfiled finding
 is a dropped one, which §core 5 rules out as firmly as fixing it here.
 
-**Triage runs at `high` effort on every tier** (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Effort). It is judgment-dense
-work that wears no impressive artifact, so it is the first thing a right-sizing pass reaches for — and
-misjudging it is how a review either balloons the branch or loses a real defect. Record each finding's
+**Triage runs at `high` effort on every tier** (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Effort).
+Record each finding's
 disposition (fixed-here / filed-as `#NN`, or for a Low not worth doing `declined: <reason>`, §convergence.md) in the
 review artifact so G8 and sc-ship can both read it. An out-of-scope
 **security** finding whose tracker others can read is `reported privately` instead (to the user, or the project's
@@ -246,7 +222,7 @@ never drops a Critical/High, which also stays unresolved for G8. A wave check th
 or was skipped by the route, reduces no lens: G8 runs the full fleet either way.
 
 **Unverifiable-from-diff items are dispositioned before G8.** Every `state.unverifiable` item — from the
-cold lens, the delta pass or a wave check (§`${CLAUDE_PLUGIN_ROOT}/docs/unverifiable-from-diff.md`) — is
+cold lens (`combined` where none runs), the delta pass or a wave check (§`${CLAUDE_PLUGIN_ROOT}/docs/unverifiable-from-diff.md`) — is
 settled with evidence after the lenses ran: by this triage at `high` effort, or by a scoped pass of a
 spec-anchored lens on the same model and effort as that lens at G8 (the review-focus Verify rule).
 The outcome is recorded in the item's `disposition` and the review artifact: `confirmed → finding #<n>` (a
@@ -281,9 +257,7 @@ Medium/Low-only fixes use one tier lower when a delta runs; at the lowest tier, 
 Medium+ still open at the loop cap → stop; the budget never weakens this condition.
 Only Low left at the cap, or a defect class seen a second time → `${CLAUDE_PLUGIN_ROOT}/docs/convergence.md`.
 
-A re-review of fixes for findings you already have is **not a second full review**. Re-running every lens
-over the whole branch re-pays the first review's cost to re-read code nobody changed, and it is where most
-of a cycle's review spend goes once the first pass has landed. Scope it to what moved:
+A re-review of fixes for findings you already have is **not a second full review**. Scope it to what moved:
 
 - **Input:** the fix diff — `git diff <sha the last review read>..HEAD` — plus the prior findings list.
   Record HEAD's sha in the review artifact when a review starts, so the delta is mechanical rather than
@@ -313,9 +287,9 @@ of a cycle's review spend goes once the first pass has landed. Scope it to what 
   it does is not left to judgment: the red-gate structure test decides it, on the fix brief before any
   implementer is dispatched and on the fix diff after (§`${CLAUDE_PLUGIN_ROOT}/docs/red-gate.md` — A fix
   that adds structure goes to sc-design first).
-- **The risk floor still holds.** If the fix diff touches an area `state.risk` flagged (auth, payment,
-  persisted data, a public contract), also run that area's lens — the security lens above all — on the fix
-  diff. The delta pass narrows scope; it never dials away a lens the Tier S path forbids dialing away.
+- **The risk floor still holds.** The delta pass gets the tag table of review-routing.md, not `state.risk`, and returns
+  `Risk seen` for the fix diff. Run on the fix diff the lenses of each of those tags and of each `state.risk` tag whose
+  area the fix touches. A tag new to `state.risk` is a basis rise, handled as for `combined`.
 - **External/async reviews (§above):** a relaunched external review of a fix follows the same scope — give
   it the fix diff and the prior findings, not the whole branch — unless an escalation condition applies.
 - A delta pass counts against G8's loop cap like any re-review (one exception: the fix-verify pass,
@@ -344,11 +318,14 @@ The sibling guard check (§ship-cycle Stage 0.9) runs before G8 is judged, on th
   `manual-gate` (§Triage); one without fails G8, and a floor item with no owner answer keeps G8 blocked.
 - **Every missed or uncovered `state.reviewFocus` entry has a `verify` outcome** (§Triage) — and a
   fixed-here one its `pinFixedBy` with failing-first evidence; when the cold lens ran on a non-empty list,
-  every entry has its `cold` record, taken after the frozen blind pass.
+  every entry has its `cold` record, taken after the frozen blind pass; when none ran, every entry has its `verify`.
 - **No unconfirmed decision change (#150):** a `state.pendingDecisions` entry with `kind: "post-gate-change"`
   (a G1 decision or G3 rule changed after its gate, §ship-cycle — Asynchronous owner decisions) and
   `answeredAt` still null blocks G8; the recorded default cannot waive it. Ordinary async-owner G1/G3 entries
   (no `kind`) keep passing on their recorded default as before. See also the G1/G3 alignment item above.
+- **`Risk seen` is checked**: where `combined` or a delta pass ran, its `Risk seen` line is present, and every tag in
+  it is in `state.risk` with its lenses run; a missing line fails G8. Where no delta pass follows a fix (the
+  fix-verify pass, `high-only`), whoever checks the fix gets the tag table and returns `Risk seen` under the same rule.
 - If a finding is a **design flaw** (not an impl bug), loop back to `sc-design`, not `sc-implement`.
 - **UI nature**: the designer lens ran (a11y floor — never dropped), and the cold lens hunted
   losing-variant leftovers in the diff **without being handed** `state.visualCheck[<nature>].cleanup` — no
@@ -358,24 +335,18 @@ The sibling guard check (§ship-cycle Stage 0.9) runs before G8 is judged, on th
   orchestrator's loop cap).
 
 ## Model routing
-security/quality/algorithm review run at the **high** tier; upgrade the matching lens to **top** for
+The combined reviewer and security/quality/algorithm review run at the **high** tier; upgrade the matching lens to **top** for
 high-risk changes (auth/payment → security; complex algorithm → algorithm). style/designer may run lower.
 
 **Effort scales with the size tier, it is not pinned at the top** (§ship-cycle Model routing → Effort):
-`xhigh` for the final adversarial lens on **Tier L only**, `high` on Tier M, `medium` on Tier S. A blanket
-"reviews always run at maximum" is precisely what makes a corroborated one-line fix cost a six-figure-token
-review. The two exceptions that never scale down: **triage** (above) and the security lens's fail-closed
+`xhigh` for the final adversarial lens on **Tier L only**, `high` on Tier M, `medium` on Tier S. The two exceptions that never scale down: **triage** (above) and the security lens's fail-closed
 model pin.
 
-**Pass `model = state.models['review']` and `effort = state.effort['review']` on every lens agent** (both
-resolved at PREFLIGHT) — this is the
-stage the default-model trap bit in practice: spawning a `quality-reviewer`/`security-reviewer` without
-`model=` runs the review on that type's cheaper default instead of the intended high/top tier, silently.
-Never rely on the agent-type default (§core 6).
+**Pass `model = state.models['review']` and `effort = state.effort['review']` on every lens agent** (§core 6).
 
 **Security-refusing-model guard.** If PREFLIGHT set `models["review.security"]` (overlay
-`modelRouting.securityReviewModel` — §ship-cycle Stage 0.7), spawn the **`security` and `authz` lenses with
-that model**, not `models['review']`. Some models refuse security analysis and a review routed to one
+`modelRouting.securityReviewModel` — §ship-cycle Stage 0.7), spawn the **`security`, `authz` and `combined` reviewers
+with that model**, not `models['review']`. Some models refuse security analysis and a review routed to one
 silently no-ops; this pin guarantees the security lens runs on a model that will actually do it.
 
 **Record the gate** with `${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs` (state and log row in one call).

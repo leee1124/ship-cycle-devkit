@@ -50,7 +50,7 @@ Two properties survive the translation or the kit is not running:
   on its top models (https://learn.chatgpt.com/docs/agent-configuration/subagents, read 2026-12-29).
 - **Two-pass agents without live messaging.** Where a rule runs one agent through two passes in sequence
   (the wave check's cold pass, then spec alignment — §`${CLAUDE_PLUGIN_ROOT}/docs/wave-check.md`; the G8
-  cold lens's blind pass, then the review-focus compare — §`${CLAUDE_PLUGIN_ROOT}/docs/review-focus.md`)
+  cold lens's blind pass (or `combined`'s review), then the review-focus compare — §`${CLAUDE_PLUGIN_ROOT}/docs/review-focus.md`)
   and the host cannot send a running agent a second message — Codex subagents among them — run two agents
   on the same pinned model and pass the first one's frozen output to the second.
 

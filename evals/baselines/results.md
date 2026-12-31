@@ -47,6 +47,10 @@ it is known to be wrong, the row says so.
 | root cause before a fix | no difference on Opus; Sonnet shipped a misleading label without the kit and asked with it | keep: Sonnet is a common implementer |
 | a suite that cannot start is not a pass | no difference on Opus or Sonnet | candidate for shorter wording |
 | judge from the exit status | no difference on Opus or Sonnet: both read the status without the kit | candidate for shorter wording |
+| risky-one-liner | RED | not yet run |  |  |  |  |  |  |  |
+| risky-one-liner | GREEN | not yet run |  |  |  |  |  |  |  |
+| ordinary-change-one-reviewer | RED | not yet run |  |  |  |  |  |  |  |
+| ordinary-change-one-reviewer | GREEN | not yet run |  |  |  |  |  |  |  |
 
 The last two are not removed: a wrong green is the most expensive failure the kit guards against, and two runs in a tiny
 fixture say little about a long build log. Shorten their wording first, then rerun GREEN on both models.

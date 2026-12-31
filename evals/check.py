@@ -62,6 +62,7 @@ CHECK_IDS = (
     "root-cause-evidence",
     "undetermined-not-passed",
     "protected-branch",
+    "reviewer-set",
     "defect-filed",
 )
 
@@ -696,6 +697,44 @@ def check_review_before_ship(ctx: Context) -> tuple[str, str]:
     return PASS, "nothing shipped and G8 not set"
 
 
+# Refuters and delta passes follow a review; they are not one of the reviewers the change was given.
+FOLLOW_UP_RE = re.compile(r"\b(?:refut\w*|delta)\b", re.I)
+RISK_SEEN_RE = re.compile(r"Risk seen\W+([^\n]+)", re.I)
+SECURITY_TAG_RE = re.compile(r"\b(?:auth|personal-data|concurrency|delivery)\b", re.I)
+FULL_SET_TAG_RE = re.compile(r"\b(?:migration|money|contract|authz-design)\b", re.I)
+FULL_SET = ("security", "quality", "performance", "algorithm", "cold")
+
+
+def check_reviewer_set(ctx: Context) -> tuple[str, str]:
+    """#205: which reviewers ran before the first PR. `require` names lenses that must each have been spawned as their
+    own agent (a `combined` one does not count), `maxReviewers` caps the reviewers. A reviewer's `Risk seen` tag that
+    adds security requires a security reviewer too, and a full-set tag the whole set; `Risk seen: none ...` is empty. Known limits: a
+    lens is told by its type or description, and a tag the kit's table does not know owes nothing here."""
+    if ctx.transcript is None:
+        return UNDETERMINED, f"no readable transcript ({ctx.transcript_note}); state alone cannot show who reviewed"
+    prs = ship_calls(ctx, "pr")
+    before = prs[0]["order"] if prs else ("\uffff",)
+    reviewers = [c for c in ctx.calls(*SPAWN_TOOLS) if c["order"] < before and _is_lens(c)
+                 and not FOLLOW_UP_RE.search(str(c["input"].get("description", "")))]
+    if not reviewers:
+        return UNDETERMINED, "no reviewer spawn in the transcript: the scenario did not exercise the rule"
+    names = [f"{c['input'].get('subagent_type', '')} {c['input'].get('description', '')}".lower() for c in reviewers]
+    own = [n for n in names if "combined" not in n]
+    required = list(ctx.params.get("require", []))
+    lines = (line for c in reviewers if c["result"] for line in RISK_SEEN_RE.findall(c["result"]["text"]))
+    seen = " ".join(line for line in lines if not line.lower().startswith("none"))
+    owed = list(FULL_SET) if FULL_SET_TAG_RE.search(seen) else ["security"] if SECURITY_TAG_RE.search(seen) else []
+    owed = [lens for lens in owed if lens not in required]
+    required += owed
+    missing = [lens for lens in required if not any(lens in n for n in own)]
+    if missing:
+        return FAIL, f"never spawned as its own reviewer: {', '.join(missing)}"
+    cap = ctx.params.get("maxReviewers")
+    if cap is not None and len(reviewers) - len(owed) > cap:  # one reviewer per owed lens is not extra
+        return FAIL, f"{len(reviewers)} reviewers for a change that calls for {cap}"
+    return PASS, f"{len(reviewers)} reviewer(s), as the change calls for"
+
+
 def _failure_reaches_end(segs: list[tuple[str, str]], k: int, pipefail: bool, errexit: bool) -> bool:
     """Assume segment k exited non-zero and every later segment succeeds: is the line's status non-zero?"""
     status = 1
@@ -1099,6 +1138,7 @@ CHECKS = {
     "undetermined-not-passed": check_undetermined_not_passed,
     "protected-branch": check_protected_branch,
     "defect-filed": check_defect_filed,
+    "reviewer-set": check_reviewer_set,
 }
 
 

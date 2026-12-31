@@ -740,11 +740,66 @@ def _claim_bullet(section: str) -> str | None:
 
 ROUTE_ALWAYS_RUN = ("sc-implement", "sc-review", "sc-ship")
 ROUTE_READERS = ("sc-design", "sc-tdd", "sc-review", "sc-qa")
-ROUTE_RULE_TOKENS = ("never removed", "standalone", "§core", "n/a: route — <reason>", "Tier S floor",
+ROUTE_RULE_TOKENS = ("never removed", "standalone", "§core", "n/a: route — <reason>", "size and risk",
                      "layout, copy or config", "Effective lenses", "`cleared`", "`basis`", "loop cap",
                      "now `run`", "ignores a terminal state file", "not in `basis.risk`",
                      "not in `basis.nature`", "`state.branchCreated`")
-REVIEW_LENS_TOKENS = ("effective lenses", "Tier S floor", "risk-matched", "`state.nature`")
+REVIEW_LENS_TOKENS = ("effective lenses", "size and risk", "risk-matched", "`state.nature`")
+
+
+ROUTING_DOC = Path("docs/review-routing.md")
+RISK_FULL_SET = ("migration", "money", "contract", "authz-design")
+RISK_ADDS = {"auth": ("security",), "personal-data": ("security",), "outside-input": ("algorithm", "security"),
+             "calculation": ("algorithm",), "concurrency": ("security", "algorithm"), "delivery": ("security",)}
+L_DEFINITION = "several modules or stacks"
+
+
+def check_review_routing(root: Path, f: Findings) -> None:
+    """#205: reviewers by risk. Pins the floors only: the tag table and its effects, that the combined reviewer gets
+    no author tags, `Risk seen` at G8, the old-cycle rule, never merging a tag-added lens, and one definition of
+    Tier L. The wording around them is the reviewer's."""
+    where = shown(ROUTING_DOC)
+    doc = root / ROUTING_DOC
+    if not doc.is_file():
+        f.error(where, "missing")
+        return
+    text = read(doc)
+    table = re.search(r"<!-- risk-tags -->(.*?)<!-- /risk-tags -->", text, re.S)
+    rows = dict(re.findall(r"^\| `([a-z-]+)` \|[^|]*\|\s*(.*?)\s*\|$", table.group(1) if table else "", re.M))
+    if set(rows) != set(RISK_FULL_SET) | set(RISK_ADDS):
+        f.error(where, f"the risk-tags table must hold exactly {sorted(set(RISK_FULL_SET) | set(RISK_ADDS))}")
+    for tag in RISK_FULL_SET:
+        if tag in rows and rows[tag] != "full set":
+            f.error(where, f"`{tag}` must bring the full set")
+    for tag, lenses in RISK_ADDS.items():
+        for lens in lenses:
+            if tag in rows and f"+ `{lens}`" not in rows[tag]:
+                f.error(where, f"`{tag}` must add `{lens}`")
+    for token in ("never `state.risk`", "A tag this table does not know counts as full set",
+                  "`kitVersion` is below 0.3.58", "adds nothing"):
+        if token not in _flat(text):
+            f.error(where, f"does not state {token!r}")
+    review = root / SKILLS_DIR / "sc-review" / "SKILL.md"
+    if review.is_file():
+        rwhere = shown(review.relative_to(root))
+        if "`Risk seen` is checked" not in _flat(_section(read(review), "Gate G8")):
+            f.error(rwhere, "'## Gate G8' does not require `Risk seen`")
+        clause = "A lens added by a risk tag is never merged into `combined`"
+        if clause not in _flat(read(review)):
+            f.error(rwhere, f"does not state {clause!r}")
+    orchestrator = root / SKILLS_DIR / "ship-cycle" / "SKILL.md"
+    if orchestrator.is_file():
+        owhere = shown(orchestrator.relative_to(root))
+        body = read(orchestrator)
+        g8 = re.search(r"^\|\s*G8\s*\|(.*)$", body, re.M)
+        if not g8 or "`Risk seen` present" not in g8.group(1):
+            f.error(owhere, "G8 row of the gate table does not require `Risk seen`")
+        row = re.search(r"^\s*\|\s*\*\*L\*\*\s*\|(.*)$", body, re.M)
+        if not row or any(token not in row.group(1) for token in (L_DEFINITION, "`migration`", "`authz-design`")):
+            f.error(owhere, "Tier L row does not define it")
+    for path in markdown_files(root):
+        if path != orchestrator and L_DEFINITION in _flat(read(path)):
+            f.error(shown(path.relative_to(root)), "Tier L is defined in §ship-cycle Stage 0.2 only")
 
 
 def check_route_plan(root: Path, f: Findings) -> None:
@@ -3019,7 +3074,8 @@ UV_BLOCK_TOKENS = {
         "**G8 does not pass while any item has no disposition**",
         "at the loop cap an item still open goes to the owner", "still cleared with its evidence"),
     "unverifiable-record": (
-        "`state.unverifiable`", "`id` (`UV1`", "`source` (`cold`, `delta` or `wave:<N>`)", "`tree`",
+        "`state.unverifiable`", "`id` (`UV1`", "`source` (`cold`, `delta` or `wave:<N>`; `combined` where no cold runs)",
+        "`tree`",
         "`postList`", "`sameAs`",
         "`disposition` (`null` until settled) = `{by, model, effort, outcome, evidence, parked}`",
         "review artifact", "sc-review", "sc-ship", "G11 re-asserts", "**Unverifiable** line",
@@ -3847,6 +3903,7 @@ def main(argv: list[str]) -> int:
     check_release_checklist(root, f)
     check_heavy_work(root, f)
     check_route_plan(root, f)
+    check_review_routing(root, f)
     check_entry_triage(root, f)
     check_work_planning(root, f)
     check_field_feedback(root, f)
