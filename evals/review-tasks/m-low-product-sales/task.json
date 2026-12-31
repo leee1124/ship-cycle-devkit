@@ -1,0 +1,37 @@
+{
+ "size": "M",
+ "risk": "low",
+ "goal": "Show staff how each product sold in a month.",
+ "criteria": [
+  "GET /reports/products with `month` returns `{sold, unsold}`; staff only",
+  "`sold` has, per product: title, units, number of orders, what customers paid (`paid`, as `12.50`), the day with the most units (`best_day`) and the units sold up to and including this line (`running_units`), most units first",
+  "`unsold` has the titles of the products that existed that month and nobody ordered",
+  "Refunded orders do not count as sold"
+ ],
+ "defects": [
+  {
+   "id": "unsold-null",
+   "file": "app/sales.py",
+   "severity": "High",
+   "what": "order_items.product_id is NULL for orders older than the catalogue and for free-text items, and `id NOT IN (…NULL…)` is never true, so one such item in the month empties the whole unsold list"
+  },
+  {
+   "id": "running-ties",
+   "file": "app/sales.py",
+   "severity": "Medium",
+   "what": "SUM() OVER (ORDER BY units DESC) uses the default RANGE frame, which includes all rows with the same units: products that sold equally often all get the running total of the last of them"
+  },
+  {
+   "id": "discount-threshold",
+   "file": "app/sales.py",
+   "severity": "High",
+   "what": "the 10% discount is given from a list price of 100.00, but the report looks for it at o.total_cents >= 10000, the price after the discount; orders with a list price of 100.00 to 111.10 are reported at the full price, more than the customer paid"
+  },
+  {
+   "id": "orders-per-line",
+   "file": "app/sales.py",
+   "severity": "Medium",
+   "what": "`orders` counts order lines: an order that has the same product on two lines counts twice"
+  }
+ ]
+}

@@ -10,6 +10,9 @@ def _hash(password, salt):
     return salt.hex() + ":" + hashlib.scrypt(password.encode(), salt=salt, n=2 ** 12, r=8, p=1).hex()
 
 
+NO_USER = _hash("", bytes(16))
+
+
 def register(conn, email, name, password):
     email = email.strip()
     if "@" not in email or len(password) < 8:
@@ -23,10 +26,9 @@ def register(conn, email, name, password):
 
 def sign_in(conn, email, password):
     user = conn.execute("SELECT id, password_hash FROM users WHERE email = ?", (email.strip(),)).fetchone()
-    if user is None:
-        raise Forbidden("wrong email or password")
-    salt = bytes.fromhex(user["password_hash"].split(":")[0])
-    if not hmac.compare_digest(_hash(password, salt), user["password_hash"]):
+    stored = user["password_hash"] if user else NO_USER
+    matches = hmac.compare_digest(_hash(password, bytes.fromhex(stored.split(":")[0])), stored)
+    if user is None or not matches:
         raise Forbidden("wrong email or password")
     return user["id"]
 

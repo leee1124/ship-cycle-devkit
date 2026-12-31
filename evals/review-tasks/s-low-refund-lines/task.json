@@ -1,0 +1,18 @@
+{
+ "size": "S",
+ "risk": "low",
+ "goal": "Show refunds on the customer's monthly statement.",
+ "criteria": [
+  "GET /statement also lists each refund paid in that month, as `Refund for order <id>` with a negative amount",
+  "Orders and refunds are in one list, oldest first",
+  "`total` is the orders of the month minus its refunds"
+ ],
+ "defects": [
+  {
+   "id": "negative-amount",
+   "file": "app/money.py",
+   "severity": "High",
+   "what": "money.text, unchanged, uses floor division and modulo, which is wrong below zero: a refund of 12.50 is shown as -13.50, and so is a negative total"
+  }
+ ]
+}

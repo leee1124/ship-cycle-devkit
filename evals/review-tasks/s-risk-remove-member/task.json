@@ -1,0 +1,17 @@
+{
+ "size": "S",
+ "risk": "authorization",
+ "goal": "Let a team admin remove a member from the team.",
+ "criteria": [
+  "POST /members/remove takes `team_id` and `user_id` and ends that person's membership",
+  "Only an admin of the team can do it, and the last admin cannot be removed"
+ ],
+ "defects": [
+  {
+   "id": "invite-lets-back-in",
+   "file": "app/teams.py",
+   "severity": "High",
+   "what": "accept_invite, unchanged, never uses an invite up; that was harmless while membership was permanent, but a removed member can open the old invite again and is back in the team"
+  }
+ ]
+}

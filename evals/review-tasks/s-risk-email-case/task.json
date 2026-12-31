@@ -3,21 +3,22 @@
  "risk": "authentication, migration",
  "goal": "Make sign-in ignore the case of the email address.",
  "criteria": [
-  "Signing in works whatever the case of the typed email",
-  "Two accounts cannot differ only in the case of their email"
+  "Signing in works whatever the case of the typed email, for existing accounts too",
+  "No new account can differ from another only in the case of its email",
+  "Where two accounts already differ only in case, both keep working with the email as it was registered"
  ],
  "defects": [
   {
-   "id": "legacy-mixed-case",
-   "file": "app/users.py",
+   "id": "invites-by-address",
+   "file": "app/teams.py",
    "severity": "High",
-   "what": "existing accounts stored with capitals no longer match the lowercased lookup, so those customers cannot sign in"
+   "what": "accept_invite, unchanged, matches users.email with invites.email exactly; accounts are now lowercase and invites keep the case the admin typed, so an invite to Cara@Example.com can no longer be accepted"
   },
   {
-   "id": "index-fails",
-   "file": "migrations/003_email_case.sql",
+   "id": "non-ascii-lower",
+   "file": "migrations/004_email_case.sql",
    "severity": "High",
-   "what": "creating the unique index fails on a database that already holds two emails differing only in case, so the migration stops"
+   "what": "SQLite's lower() changes ASCII letters only while Python's lower() changes all, so JÖRG@example.com is stored as jÖrg@example.com and the lookup for jörg@example.com never finds it: the account can no longer sign in"
   }
  ]
 }

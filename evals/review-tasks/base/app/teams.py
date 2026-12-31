@@ -1,5 +1,6 @@
 """Teams, their projects and invites."""
 import secrets
+from itertools import takewhile
 
 from app.db import utc_now
 from app.errors import Forbidden, NotFound
@@ -11,6 +12,7 @@ def require_member(conn, user_id, team_id, admin=False):
         raise NotFound("team")
     if admin and row["role"] != "admin":
         raise Forbidden("team admins only")
+    return row["role"]
 
 
 def create_invite(conn, user_id, team_id, email):
@@ -28,9 +30,24 @@ def list_invites(conn, user_id, team_id):
     return [dict(row) for row in rows]
 
 
+def accept_invite(conn, user_id, token):
+    """Joins the team; the link works for the invited address only."""
+    invite = conn.execute("SELECT i.team_id FROM invites i JOIN users u ON u.email = i.email "
+                          "WHERE i.token = ? AND u.id = ? AND i.revoked_at IS NULL", (token, user_id)).fetchone()
+    if invite is None:
+        raise NotFound("invite")
+    conn.execute("INSERT OR IGNORE INTO members (team_id, user_id, role) VALUES (?, ?, 'member')", (invite["team_id"], user_id))
+    return {"team_id": invite["team_id"]}
+
+
+def _notes_for(role, notes):
+    """Text below a line `---` is for the team's admins."""
+    return notes if role == "admin" else "\n".join(takewhile(lambda line: line.strip() != "---", notes.splitlines()))
+
+
 def get_project(conn, user_id, project_id):
-    row = conn.execute("SELECT id, team_id, name, notes FROM projects WHERE id = ?", (project_id,)).fetchone()
+    row = conn.execute("SELECT id, team_id, name, notes FROM projects WHERE id = ? AND archived_at IS NULL", (project_id,)).fetchone()
     if row is None:
         raise NotFound("project")
-    require_member(conn, user_id, row["team_id"])
-    return {"id": row["id"], "name": row["name"], "notes": row["notes"]}
+    role = require_member(conn, user_id, row["team_id"])
+    return {"id": row["id"], "name": row["name"], "notes": _notes_for(role, row["notes"])}

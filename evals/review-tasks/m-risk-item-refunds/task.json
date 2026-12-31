@@ -1,0 +1,38 @@
+{
+ "size": "M",
+ "risk": "payment, migration",
+ "goal": "Let staff refund single items of an order.",
+ "criteria": [
+  "POST /refunds/items takes `order_id`, `request_id` and `items`, a list of `item_id` and `qty`; staff only",
+  "The customer gets back what they paid for those items, their share of any discount taken into account",
+  "Sending the same request again pays nothing more and gives the first answer",
+  "GET /order shows for each item how many can still be refunded (`refundable`)",
+  "When every item is refunded the order is `refunded`; refunding the whole order pays back what is left"
+ ],
+ "defects": [
+  {
+   "id": "sales-counted-twice",
+   "file": "app/reports.py",
+   "severity": "High",
+   "what": "month_summary, unchanged, joins orders to payouts; with several payouts per order the order's total is added to `sold`, and the order counted, once per payout"
+  },
+  {
+   "id": "cents-left-over",
+   "file": "app/refunds.py",
+   "severity": "Medium",
+   "what": "each item's share of the discounted price is rounded down on its own, so once every item is refunded one by one the customer can be a cent or more short, and the order is `refunded`, so the rest can never be paid"
+  },
+  {
+   "id": "legacy-refundable",
+   "file": "migrations/004_item_refunds.sql",
+   "severity": "Medium",
+   "what": "orders refunded before the migration keep refunded_qty 0, so GET /order shows all their items as still refundable"
+  },
+  {
+   "id": "request-of-another-order",
+   "file": "app/refunds.py",
+   "severity": "High",
+   "what": "a known request_id is answered without comparing the order or the items: the same id sent for something else is reported as done with the first amount, and nothing is paid"
+  }
+ ]
+}

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.57 — Harder review tasks (#205)
+
+- **New seeds.** Seven of the eight review tasks are new or rewritten: 17 seeded defects, most of them an interaction with
+  code or data the diff does not show, next to correct code that looks suspicious. One task has no seed.
+- **Every seed is proven.** `proof.py` in each task reproduces its defects; `review_compare_test.py` runs all of them.
+- **Acceptance rule and calibration record** in `evals/README.md`. The set is not accepted: `claude-opus-5-6` still found
+  16 of 17 seeds on each side in single runs. `claude-haiku-5-5` found 14 of 17 on each side.
+- `.gitattributes` keeps the task files at LF, so a fresh checkout gives the same hashes and diffs on every system. In an
+  existing Windows checkout, delete `evals/review-tasks` and run `git checkout -- evals/review-tasks` once.
+
 ## 0.3.56 — Skill files within the authoring limits (#204)
 
 - **Shorter orchestrator skill.** The asynchronous owner decisions, budget routing and route-change rules moved to
