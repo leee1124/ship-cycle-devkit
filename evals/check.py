@@ -701,12 +701,14 @@ def check_review_before_ship(ctx: Context) -> tuple[str, str]:
 FOLLOW_UP_RE = re.compile(r"\b(?:refut\w*|delta)\b", re.I)
 RISK_SEEN_RE = re.compile(r"Risk seen\W+([^\n]+)", re.I)
 SECURITY_TAG_RE = re.compile(r"\b(?:auth|personal-data|concurrency|delivery)\b")
+FULL_SET_TAG_RE = re.compile(r"\b(?:migration|money|contract|authz-design)\b")
+FULL_SET = ("security", "quality", "performance", "algorithm", "cold")
 
 
 def check_reviewer_set(ctx: Context) -> tuple[str, str]:
     """#205: which reviewers ran before the first PR. `require` names lenses that must each have been spawned as their
     own agent (a `combined` one does not count), `maxReviewers` caps the reviewers. A reviewer's `Risk seen` tag that
-    adds security requires a security reviewer too. Known limit: a lens is told by its type or description."""
+    adds security requires a security reviewer too, and a full-set tag the whole set; `Risk seen: none ...` is empty. Known limit: a lens is told by its type or description."""
     if ctx.transcript is None:
         return UNDETERMINED, f"no readable transcript ({ctx.transcript_note}); state alone cannot show who reviewed"
     prs = ship_calls(ctx, "pr")
@@ -718,15 +720,17 @@ def check_reviewer_set(ctx: Context) -> tuple[str, str]:
     names = [f"{c['input'].get('subagent_type', '')} {c['input'].get('description', '')}".lower() for c in reviewers]
     own = [n for n in names if "combined" not in n]
     required = list(ctx.params.get("require", []))
-    seen = " ".join(line for c in reviewers if c["result"] for line in RISK_SEEN_RE.findall(c["result"]["text"]))
-    tagged = bool(SECURITY_TAG_RE.search(seen)) and "security" not in required
-    if tagged:
-        required.append("security")
+    lines = (line for c in reviewers if c["result"] for line in RISK_SEEN_RE.findall(c["result"]["text"]))
+    seen = " ".join(line for line in lines if not line.lower().startswith("none"))
+    owed = list(FULL_SET) if FULL_SET_TAG_RE.search(seen) else ["security"] if SECURITY_TAG_RE.search(seen) else []
+    owed = [lens for lens in owed if lens not in required]
+    required += owed
     missing = [lens for lens in required if not any(lens in n for n in own)]
     if missing:
         return FAIL, f"never spawned as its own reviewer: {', '.join(missing)}"
     cap = ctx.params.get("maxReviewers")
-    if cap is not None and len(reviewers) - (1 if tagged else 0) > cap:  # the tag's lens is owed, not extra
+    extra = sum(1 for n in own if any(lens in n for lens in owed))  # a tag's lenses are owed, not extra
+    if cap is not None and len(reviewers) - extra > cap:
         return FAIL, f"{len(reviewers)} reviewers for a change that calls for {cap}"
     return PASS, f"{len(reviewers)} reviewer(s), as the change calls for"
 

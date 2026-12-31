@@ -30,7 +30,7 @@ route plan's table shows them per stage (§sc-brainstorm, §ship-cycle — Route
 confirms them with the criteria.
 
 **Documented tier per stage** — the base pyramid; a row below it needs a stated reason (on Tier S, the
-Tier S path is that reason for every row it lowers, never the combined reviewer's):
+Tier S path is that reason for every row it lowers, never for the review row):
 
 | stage | documented tier | why |
 |---|---|---|

@@ -49,8 +49,8 @@ When overlay `vcs.maintainedBranches` is set, ask at G1 which of them need this 
 
    The **model · effort** column copies `state.models` / `state.effort` as PREFLIGHT resolved them
    (`tier → model · effort`); **routing why** ties the choice to the cost of being wrong at that stage. Name
-   a risk upgrade that fired on its row (`top → opus (schema)`) and a `securityReviewModel` pin on the review
-   row, and give a reason on any row below the stage's documented tier (on Tier S: "tier S path", never for the combined reviewer) (`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Shown at G1). With no overlay
+   a risk upgrade that fired on its row (`top → opus (migration)`) and a `securityReviewModel` pin on the review
+   row, and give a reason on any row below the stage's documented tier (on Tier S: "tier S path", never for the review row) (`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Shown at G1). With no overlay
    `tierMap`, put the tier → model mapping you chose in the heading line (`tierMap: high→opus,
    mid→sonnet, low→haiku (chosen here)`) — the user confirms it with the rest. Record the rows as
    `state.route.routing` and the mapping as `state.route.tierMap`.

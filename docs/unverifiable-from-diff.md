@@ -86,7 +86,7 @@ cleared with its evidence, not forgotten.
 
 <!-- unverifiable-record -->
 `state.unverifiable` holds one entry per item: `id` (`UV1`, `UV2`, … never reused), `source` (`cold`,
-`delta` or `wave:<N>`), or `combined` where no cold runs, `tree` (the tree identity the reader read), `item`, `where`, `needs`,
+`delta` or `wave:<N>`; `combined` where no cold runs), `tree` (the tree identity the reader read), `item`, `where`, `needs`,
 `whyNotChecked`, `postList`, `sameAs` (`null` or `"UV<n>"`), and `disposition` (`null` until settled) =
 `{by, model, effort, outcome, evidence, parked}`, with `outcome` one of the outcomes above. The review
 artifact lists the items beside the other dispositions. Readers: sc-review (the disposition step and G8),

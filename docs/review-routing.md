@@ -13,7 +13,7 @@ real diff when sc-review starts. Unsure → set it. A tag this table does not kn
 |---|---|---|
 | `auth` | a permission, ownership or session check, login, tokens; a removed or loosened guard; a new entry point (endpoint, job, handler) or data access that needs a check and may lack one | + `security` |
 | `personal-data` | a secret, or data about people: read, stored, returned, cached, exported or logged | + `security` |
-| `outside-input` | parsing files, messages, URLs or payloads from outside | + `algorithm`; + `security` when user input is used to build a query, command, path, markup or deserialized object |
+| `outside-input` | parsing files, messages, URLs or payloads from outside | + `algorithm`; + `security` when user input is used to build a query, command, path, markup, outgoing URL or deserialized object |
 | `calculation` | non-trivial logic: formulas, rounding, time, ordering, state machines | + `algorithm` |
 | `concurrency` | concurrent writers, idempotency, a retried or repeated request, a reused key | + `security`, + `algorithm` |
 | `delivery` | a dependency or lockfile, build, CI or release config; caching; an outbound side effect (mail, push, webhook, third-party write) | + `security` |
@@ -36,11 +36,13 @@ real diff when sc-review starts. Unsure → set it. A tag this table does not kn
   own agent, plus the added lenses. It replaces `combined`, which is growth.
 - **`cold`** runs in the full set, or when the overlay or the user names it. The delta pass stays blind on every tier.
 
+Every reviewer runs at the review stage's documented tier, never lowered for Tier S. An overlay that sets a lower
+review tier is the user's setting: keep it and say so on the G1 review row.
+
 The combined reviewer:
 
-- runs at the review stage's documented tier, never lowered for Tier S. An overlay that sets a lower review tier
-  is the user's setting: keep it and say so on the G1 review row. With `models["review.security"]` set it runs on
-  that model;
+- runs on `models["review.security"]` when that is set;
+- names each of its four checklists as done; one missing or declined counts as not run;
 - ends with `Risk seen: <tags | none>`. A tag missing from `state.risk` is added, a basis rise
   (`${CLAUDE_PLUGIN_ROOT}/docs/route-changes.md`), and its lenses run on the whole diff in the same round, before G8
   is judged; that counts no loop;
@@ -49,6 +51,7 @@ The combined reviewer:
 
 **A cycle whose `kitVersion` is below 0.3.58 or absent** runs as confirmed, under the old floor: `route.lenses`,
 plus `security`, one lens matched to the nature and, on a non-trivial change, `cold`, plus the overlay's. A tag of
-this table still adds its lenses; a risk string it does not know adds nothing.
+this table still adds its lenses; a risk string it does not know adds nothing, and a tag that only renames a risk
+already in `basis.risk` is no basis rise.
 
 Why these sets, with the measured limits: `evals/baselines/review-setups.md` in the kit's repository (#205).

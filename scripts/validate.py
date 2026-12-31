@@ -795,7 +795,7 @@ def check_review_routing(root: Path, f: Findings) -> None:
         if not g8 or "`Risk seen` present" not in g8.group(1):
             f.error(owhere, "G8 row of the gate table does not require `Risk seen`")
         row = re.search(r"^\s*\|\s*\*\*L\*\*\s*\|(.*)$", body, re.M)
-        if not row or L_DEFINITION not in row.group(1):
+        if not row or any(token not in row.group(1) for token in (L_DEFINITION, "`migration`", "`authz-design`")):
             f.error(owhere, "Tier L row does not define it")
     for path in markdown_files(root):
         if path != orchestrator and L_DEFINITION in _flat(read(path)):
@@ -3074,7 +3074,8 @@ UV_BLOCK_TOKENS = {
         "**G8 does not pass while any item has no disposition**",
         "at the loop cap an item still open goes to the owner", "still cleared with its evidence"),
     "unverifiable-record": (
-        "`state.unverifiable`", "`id` (`UV1`", "`source` (`cold`, `delta` or `wave:<N>`)", "`tree`",
+        "`state.unverifiable`", "`id` (`UV1`", "`source` (`cold`, `delta` or `wave:<N>`; `combined` where no cold runs)",
+        "`tree`",
         "`postList`", "`sameAs`",
         "`disposition` (`null` until settled) = `{by, model, effort, outcome, evidence, parked}`",
         "review artifact", "sc-review", "sc-ship", "G11 re-asserts", "**Unverifiable** line",

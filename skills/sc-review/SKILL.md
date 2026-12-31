@@ -56,11 +56,13 @@ a route (`${CLAUDE_PLUGIN_ROOT}/docs/visual-check.md`).
 
 ## Lenses (each names its anti-patterns)
 - **security**: authz/ownership bypass (IDOR), paywall/entitlement leak, injection (SQLi/XSS), secrets,
-  unsafe deserialization, missing input validation. Include **secrets the code never logs itself**: an HTTP
-  client that logs request URLs, headers or bodies will log whatever credential is carried there, so a
+  unsafe deserialization, missing input validation; personal data returned, cached or logged beyond who may see it; a
+  cache key without the user; a replayed or reused request key; a dependency, install script or CI job that gains
+  secrets or write access; an outbound call sent twice or to the wrong target.
+  Include **secrets the code never logs itself**: an HTTP client that logs request URLs, headers or bodies will log whatever credential is carried there, so a
   token in a URL path or query string is written to the log by a dependency, at its default level, with
-  nothing in the diff to show for it. This is a lens job precisely because the author cannot see it by
-  reading their own change. **Detect** it by grepping the project's own log output for the *shape* of its
+  nothing in the diff to show for it.
+  **Detect** it by grepping the project's own log output for the *shape* of its
   secrets (a token prefix, a key pattern); **remediate** by moving the credential out of the URL where the
   API allows, and pinning client loggers that see URLs/headers above their chatty default.
 - **quality**: logic defects, **ruled test edits** (a ruled test edit matches the design clause it cites,
@@ -151,8 +153,7 @@ external reviewer every lens is in-session and none of it applies; one never rep
 
 ## Output & severity discipline (each lens)
 Every lens returns, in this shape:
-- **Strengths** — specific, with file refs. Mandatory: it forces real code comprehension and calibrates
-  severity (a problems-only reviewer inflates). "Solid" is a valid finding.
+- **Strengths** — specific, with file refs. "Solid" is a valid finding.
 - **Issues** — by **actual** severity (Critical/High/Medium/Low), with file:line, *why it matters*, and a
   fix. Don't mark nitpicks as Critical; don't bury a Critical as a nit.
 - **Claim evidence** — a load-bearing factual claim behind a finding (a library internal, code outside the
@@ -163,12 +164,10 @@ Every lens returns, in this shape:
 - **Data-integrity floor**: a change that can persist **wrong / duplicate / lost / orphaned** data is at
   least **High** — even if it *matches the spec* or *replicates a legacy/upstream quirk*. "The old system
   did it too" is a parity note, **not** a severity downgrade; surface it as fix-or-explicit-owner-decision,
-  never a silent Low. This is the exact trap where real corruption gets waved through as "as-designed /
-  faithful" — and the one an outside reviewer reliably re-flags.
+  never a silent Low.
 - **Design-consistency floor**: a change that **reinvents an existing token/component/pattern** (a new
   bespoke empty state, an inlined color, a hand-rolled spinner) is at least a **finding**, even when it
-  "looks fine" in isolation — the cost is cumulative fragmentation, paid invisibly one diff at a time.
-  Surface it as **reuse-or-justify**, never a silent pass. This is the review-side backstop for
+  "looks fine" in isolation. Surface it as **reuse-or-justify**, never a silent pass. This is the review-side backstop for
   sc-design's reuse-before-create gate.
 - **Unverifiable from diff** (blind readers only — the G8 cold lens, the delta pass and the wave check's two
   passes; `combined` counts as one where no cold runs) — the third bucket, `{item, where, needs, whyNotChecked}` each: no severity, never a finding until a
@@ -325,7 +324,8 @@ The sibling guard check (§ship-cycle Stage 0.9) runs before G8 is judged, on th
   `answeredAt` still null blocks G8; the recorded default cannot waive it. Ordinary async-owner G1/G3 entries
   (no `kind`) keep passing on their recorded default as before. See also the G1/G3 alignment item above.
 - **`Risk seen` is checked**: where `combined` or a delta pass ran, its `Risk seen` line is present, and every tag in
-  it is in `state.risk` with its lenses run; a missing line fails G8.
+  it is in `state.risk` with its lenses run; a missing line fails G8. Where no delta pass follows a fix (the
+  fix-verify pass, `high-only`), whoever checks the fix returns `Risk seen` too.
 - If a finding is a **design flaw** (not an impl bug), loop back to `sc-design`, not `sc-implement`.
 - **UI nature**: the designer lens ran (a11y floor — never dropped), and the cold lens hunted
   losing-variant leftovers in the diff **without being handed** `state.visualCheck[<nature>].cleanup` — no

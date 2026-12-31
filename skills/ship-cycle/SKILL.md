@@ -160,7 +160,7 @@ The narrow async variant exception in visual-check.md step 2 also applies here.
   `${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Shown at G1). A risk upgrade that fired (schema,
   boundary, security) is named on its row, and a `securityReviewModel` pin on the review row. **A model
   below the stage's documented tier needs a stated reason**, like a skipped stage — "copied from an earlier
-  cycle" is not one; on Tier S the reason is the Tier S path itself (`belowTier: "tier S path"`), never for the combined reviewer. Rows are
+  cycle" is not one; on Tier S the reason is the Tier S path itself (`belowTier: "tier S path"`), never for the review row. Rows are
   keyed like `state.models` (`design` for `sc-design`), one per stage the route runs, brainstorm included; a
   skipped stage has no row until it grows to `run`, which adds and shows its row. With no overlay `tierMap`
   PREFLIGHT chose the models itself (§Stage 0.7), so the table also shows the tier → model mapping it used,
@@ -260,7 +260,7 @@ is not resumed by a new goal: ask "resume or replace?" (`/resume` is the explici
 
    | tier | what it is | what it gets |
    |---|---|---|
-   | **S** | a single expression / constant / comment whose cause is already corroborated by **≥2 independent code sites**, with no runtime-behaviour ambiguity | branch, no worktree; inline self-verification; no verification fleet, except ≥1 independent refuter for a surviving Critical/High; the combined reviewer + what risk adds; release smoke if `appliesTo` is touched; conflict check; PR |
+   | **S** | a single expression / constant / comment whose cause is already corroborated by **≥2 independent code sites**, with no runtime-behaviour ambiguity | branch, no worktree; inline self-verification (never in place of the review); no verification fleet, except ≥1 independent refuter for a surviving Critical/High; the combined reviewer + what risk adds; release smoke if `appliesTo` is touched; conflict check; PR |
    | **M** | one module, one stack | worktree only if something else earns it; the combined reviewer + what risk adds |
    | **L** | several modules or stacks, or the `migration` or `authz-design` tag | every stage, the full reviewer set, QA (a route may skip a ceremony stage or the wave check with a reason, §Route plan) |
 
@@ -447,9 +447,9 @@ change as much as a Tier L one, because they are outcomes rather than ceremony.
 
 ## Tier S path (the lightweight path)
 
-On **Tier S** (§Stage 0.2) brainstorm/design/review collapse into one check, heavy suites give way to
-self-tests/link checks, and model tiers and effort drop with them, except the combined reviewer's tier: it still
-holds the security checklist. Build/test
+On **Tier S** (§Stage 0.2) brainstorm and design collapse into one check, heavy suites give way to
+self-tests/link checks, and model tiers and effort drop with them, except the review's tier. The review is never part
+of that check: `combined` as its own agent, or what the risk tags call for. Build/test
 verification, the pre-PR review, root-cause analysis, triage and the conflict check still run — and the
 release-artifact smoke when the diff touches a nature's `releaseSmoke.appliesTo` (§sc-qa). With no
 sc-design, sc-tdd writes the review focus itself, at most two entries

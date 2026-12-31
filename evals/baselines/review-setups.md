@@ -66,5 +66,6 @@ These are set 1 only, over 13 defects: do not set them beside the totals over 12
 
 The contributor's suggestion: one combined reviewer for ordinary changes, the security lens for permissions, personal
 data or logging, the algorithm lens for outside input or complex calculation, the full set where Medium defects are
-worth about four times the cost. **The routing was not measured as a setup of its own.** It rests on the two High
+worth about four times the cost. The contributor also advised keeping the final review by a different model, and QA on
+the running system. **The routing was not measured as a setup of its own.** It rests on the two High
 defects only one lens found. Its tags and full-set classes are the kit's own choice.

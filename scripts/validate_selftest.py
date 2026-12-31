@@ -2285,6 +2285,9 @@ CASES = [
     ("review routing: Tier L loses its definition",
      lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", "several modules or stacks", "multi-file"),
      "Tier L row does not define it"),
+    ("review routing: Tier L no longer names the tags that raise it",
+     lambda r: mutate(r / "skills" / "ship-cycle" / "SKILL.md", "or the `migration` or `authz-design` tag", "or a tag"),
+     "Tier L row does not define it"),
     ("review routing: Tier L is defined a second time",
      lambda r: (r / "docs" / "pr-sets.md").write_text(
          (r / "docs" / "pr-sets.md").read_text(encoding="utf-8") + "Tier L is several modules or stacks.\n",

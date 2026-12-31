@@ -38,7 +38,7 @@ Collision guard · Stage values · Migration (PREFLIGHT-only, one-time) · Per-r
              "lenses": ["security", "quality", "performance", "algorithm", "cold"], "qa": "full bring-up + seam checks",
              "waveCheck": "run", "ownerPresent": true, "kind": "code",
              "routing": { "design": { "tier": "top", "fallback": "<fallback model>", "why": "schema change; a wrong interface costs every later stage",
-                                      "upgrade": "schema", "belowTier": null } },
+                                      "upgrade": "migration", "belowTier": null } },
              "tierMap": "overlay" },
   "designReview": { "rounds": [{ "round": 2, "mode": "delta", "why": null,
                                    "snapshot": "<artifact dir>/design.r2.md", "diffFrom": "<artifact dir>/design.r1.md",
@@ -343,7 +343,7 @@ outcome, and a fixed pin's failing-first evidence); sc-ship maps each entry at G
 Rules:
 `${CLAUDE_PLUGIN_ROOT}/docs/review-focus.md`.
 
-`unverifiable` (appended by sc-review from the cold lens and the delta pass, and by sc-implement from a wave
+`unverifiable` (appended by sc-review from the cold lens (`combined` where none runs) and the delta pass, and by sc-implement from a wave
 check) holds the doubts a blind reader could not settle from what it may read — not findings, no severity.
 sc-review writes each item's `disposition` (`confirmed → finding #<n>`, `cleared: <cited reason>` or
 `owner-decision: <the owner's words>` with `by: "owner"`, or `manual-gate: <why no owner>`) before G8, which

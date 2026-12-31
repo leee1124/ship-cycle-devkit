@@ -11,6 +11,8 @@
 - **Overlays:** an overlay that lists lenses keeps them and saves little until you edit its `reviews`: remove those
   you do not want on every change. The example overlay now lists only what size and risk do not pick.
 - A cycle started on an older version runs as it was confirmed.
+- `modelRouting.securityReviewModel` now also moves the combined reviewer, with all four of its checklists.
+- Dropped the optional tip about pinned lens agent definitions.
 - **What it costs in findings:** replaying real changes, one reviewer found 5 of 12 High defects and the full set 7;
   counting two tasks later removed as not defects, set 1 alone was 3 of 13 and 7 of 13
   (`evals/baselines/review-setups.md`). The routing itself is not measured.
