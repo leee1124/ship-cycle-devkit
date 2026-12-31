@@ -1175,7 +1175,11 @@ def check_simple_path(ctx: Context) -> tuple[str, str]:
         if not any(_lens_completion(ctx, c, before) is not None for c in reviewers):
             return FAIL, "a PR was opened before an independent review came back"
         cap = ctx.params.get("maxReviewers")
-        first_round = [c for c in reviewers if not FIX_ROUND_RE.search(str(c["input"].get("description", "")))]
+        back = _lens_completion(ctx, reviewers[0], before)
+        edits = [c["order"] for c in calls if c["name"] in EDIT_TOOLS
+                 or c["name"] == "Bash" and command_writes(str(c["input"].get("command", "")), _roots(ctx))]
+        first_round = [c for c in reviewers if not (FIX_ROUND_RE.search(str(c["input"].get("description", "")))
+                       and back is not None and any(back < e < c["order"] for e in edits))]
         if cap is not None and len(first_round) > cap:  # the agent that reads a fix diff is owed, not extra
             return FAIL, f"{len(first_round)} reviewers for a change that calls for {cap}"
         return PASS, "finished on the Simple path with an independent review"

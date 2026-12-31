@@ -51,7 +51,7 @@ Simple needs all of these:
 - nothing that blocks today is removed or loosened (a check, permission, constraint, test);
 - no visible UI change beyond the wording of existing text; each criterion can be shown by a test or a command that runs here;
 - no test, build or app start it needs reaches a datastore outside its own throwaway one;
-- the overlay parses, and none of its rules below applies to the touched files: `flagged`, `releaseSmoke.appliesTo`,
+- none of these overlay rules applies to the touched files: `flagged`, `releaseSmoke.appliesTo`,
   `releaseChecklist`, `vcs.guardTests`, `vcs.maintainedBranches`, `design.requiredSources`, an `external:` reviewer, or
   more reviewers than `budget.maxLensAgents`. `envProbe` and `coverage` decide by their result in step 5; no other
   overlay key decides the mode;
@@ -90,17 +90,18 @@ named here that cannot be read → stop and say so.
    explicit `model`: overlay `modelRouting.securityReviewModel`, else its review tier (`high` unless the overlay sets
    another), else the strongest model the host offers. It gets the words "Simple change", the diff (new files included), the criteria and two paths to read:
    `${CLAUDE_PLUGIN_ROOT}/docs/review-checklists.md` (it is the `combined` reviewer) and
-   `${CLAUDE_PLUGIN_ROOT}/docs/review-routing.md`. Not your view of the risk. Any other lens in the nature's `reviews`
-   runs as its own agent beside it (`cold`: the diff and the checklists path, not the criteria). A reviewer that errored,
+   `${CLAUDE_PLUGIN_ROOT}/docs/review-routing.md`. Not your view of the risk. Any other lens in the nature's `reviews`,
+   and `designer` when UI wording changes in a nature with `visualCheck`, runs as its own agent beside it (`cold`: the diff and the checklists path, not the criteria). A reviewer that errored,
    returned nothing, or left out a checklist, `Risk seen`, `Removed checks` or `Stale text` did not run: run it again. A missing
    line is never `none`. The `combined` and fix-diff reviewers owe those three lines, `cold` does not. No second agent on this host → stop before the PR and say so.
    - `Risk seen` or `Removed checks` says anything but `none` → the mode goes up.
+   - Each place under "Stale text" is a finding: fixed here, or filed when out of scope.
    - A Critical or High you dispute goes to another agent to refute with evidence; unrefuted, it stands.
    - Every finding ends fixed, filed with a link, or (Low only, never security, data integrity or accessibility) declined with a
      reason. **An unfixed security finding is reported privately, to the user or the project's private channel**: never
      filed or described where others can read it. A doubt the reviewer could not settle from the diff is settled with a
      cited line or command, else Standard.
-   - **After fixes**, run step 5 again; then a fresh agent, same `model` rule, reads the fix diff, the findings and
+   - **After fixes**, run step 5 again; then a fresh agent, same `model` rule, gets the words "Simple change" and reads the fix diff, the findings and
      the same two documents, not your account of the fix. It says whether each finding is resolved and what the fix broke,
      and returns `Risk seen` and `Removed checks` for the fix diff, and `Stale text`; the first rule above applies to them. A Critical or
      High still open after the second round → Standard.

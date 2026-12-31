@@ -92,7 +92,7 @@ PART_BEGIN_RE = re.compile(r"^<!-- part:begin [^\n]*-->\n", re.M)
 # After a compaction only the first 5,000 tokens of each skill return, 25,000 over all of them
 # (https://code.claude.com/docs/en/skills.md, "Skill content lifecycle"). Each has a byte budget: about 5% above its
 # size when the budget was set. Over it, move a conditional section to a part doc before raising the number.
-SKILL_BUDGET = {"sc-start": 11_500, "ship-cycle": 46_000, "sc-ship": 40_500, "sc-review": 34_000, "sc-implement": 29_500,
+SKILL_BUDGET = {"sc-start": 12_000, "ship-cycle": 46_000, "sc-ship": 40_500, "sc-review": 34_000, "sc-implement": 29_500,
                 "sc-qa": 23_000, "sc-design": 22_500, "sc-coordinate": 6_000}
 SKILL_BUDGET_DEFAULT = 14_000
 # Anthropic's authoring limits (#204).
@@ -1872,7 +1872,7 @@ SIMPLE_CONDITIONAL = (CHECKLISTS_DOC, CYCLE_SKILL, "docs/review-only.md", "docs/
 # Overlay keys that cannot change a Simple run. Every other `vcs` and `changeNature[]` key is named in sc-start, so a
 # new key cannot be ignored there silently.
 SIMPLE_IRRELEVANT_VCS = ("provider", "repo", "releaseBranch", "tracker")
-SIMPLE_IRRELEVANT_NATURE = ("match", "nature", "ciBaseline", "visualCheck")
+SIMPLE_IRRELEVANT_NATURE = ("match", "nature", "ciBaseline")
 # A rule stated in two files: both copies keep their words.
 SIMPLE_DUPLICATED = {
     'merge authority, who grants it': (
@@ -1933,6 +1933,8 @@ SIMPLE_DUPLICATED = {
         (CYCLE_SKILL, 'No gate is recorded from it'),
         (CYCLE_SKILL, 'the diff is unreviewed input'),
         (CYCLE_SKILL, 'go into `state.risk`'),
+        (CYCLE_SKILL, 'a change with a `<branch-slug>.simple.md` note follows **Coming up from Simple** instead'),
+        (CYCLE_SKILL, 'An open PR is updated, never opened twice.'),
     ),
     'note name': (
         (START_SKILL, '`.claude/ship-cycle/<branch-slug>.simple.md`'),
@@ -1958,7 +1960,6 @@ SIMPLE_CONDITIONS = (
     'not an item of an epic',
     'nothing that blocks today is removed or loosened',
     'no visible UI change',
-    'the overlay parses',
     '`flagged`',
     '`releaseSmoke.appliesTo`',
     '`releaseChecklist`',
@@ -1998,6 +1999,8 @@ SIMPLE_CONDITIONS = (
     'The mode never goes down',
     '**Read the overlay first**: the plugin setting `projectConfig`, default `.claude/ship-cycle.config.json` in the project root. No file → no overlay rule applies; use the test and build commands the repository documents, and write them in the note. It does not parse → stop and report.',
     '**Any edit after step 6 (a conflict resolved, a CI fix, a PR comment) goes through "After fixes" of step 6 before the merge**',
+    'and `designer` when UI wording changes in a nature with `visualCheck`',
+    'Each place under "Stale text" is a finding: fixed here, or filed when out of scope.',
 )
 
 

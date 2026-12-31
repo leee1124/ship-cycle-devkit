@@ -171,12 +171,11 @@ steps (#164):
 - **`SessionStart` (`startup`, `clear`, `compact`), run with `--session`:** the full instruction, once — classify
   the request (code change → `sc-start`, which picks the mode; design-only → design-only route, one stage's job → that skill standalone,
   question/status check/approval/research/writing → no cycle and no triage line). It comes back after a
-  compaction, which may have dropped it.
+  compaction.
 - **`UserPromptSubmit`:** a short reminder on each prompt. It works alone too, for a session that was resumed or
   that got the flag after its start.
 
-Unset or any other value: silent. It is opt-in because it adds text to every prompt; the hook itself is
-registered for every plugin user, so node starts on each prompt (about 50–100 ms) even when it stays silent.
+Unset or any other value: silent.
 
 **When the reminder is silent.** When a non-terminal state file exists for the current branch (a `parked` cycle does not
 silence it: the model must still ask "resume or replace?"), and on turns the user did not type: a task notification or
@@ -184,11 +183,10 @@ an agent's message, with only the host's own fixed text around it. `scripts/prom
 recorded from real sessions. A prompt that pastes such a message and adds anything is still triaged.
 
 **Cycles in other worktrees.** A non-terminal cycle in another checkout of the same repo does not silence the
-reminder, because a new request in this checkout still needs triage; it adds one sentence saying that a message
+reminder; it adds one sentence saying that a message
 about that work is a follow-up. An epic between two PRs has no cycle state file and is not detected.
 
-**Contract.** Exit 0 on every path, bounded reads, no network, no child process. The output is a fixed ASCII string, so
-nothing from the prompt or the repo reaches the model through it; `--host codex` prints it as plain text.
+**Contract.** Exit 0 on every path, bounded reads, no network, no child process. The output is a fixed ASCII string; `--host codex` prints it as plain text.
 `scripts/prompt_hook_test.py` checks it.
 
 ## Code-host adapter

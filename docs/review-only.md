@@ -28,12 +28,13 @@ severity. Change no code.
 
 ## When the review turns into fixes
 
-**The first request to fix a finding is a code change: run entry triage (§sc-start).** Do not go on
-in the review's context without one. If fixes were already made, that is a late entry (§sc-start — Entry triage).
+**The first request to fix a finding is a code change: run entry triage (§sc-start).** Fix nothing
+before that triage. If fixes were already made, that is a late entry (§sc-start — Entry triage).
 
 - The findings list is the cycle's input. G1 names which `F<n>` this cycle fixes; record the path and those ids as
   `state.findings`.
 - Recheck each chosen finding on the current base first; the baseline may be old.
+- On the Simple path the note holds the path and the `F<n>` ids, and you mark them fixed after the merge.
 - One cycle fixes findings that share an area or a verification. More than one PR → propose an epic or a stack.
 - Once the merge is confirmed and before teardown, `sc-ship` sets each fixed finding to `fixed` with the PR link, so the next cycle does not report it again.
 

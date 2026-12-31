@@ -6426,7 +6426,6 @@ CASES += [  # the Simple path (#209): a rule stated in two files keeps both copi
         ('condition', START, 'not an item of an epic'),
         ('condition', START, 'nothing that blocks today is removed or loosened'),
         ('condition', START, 'no visible UI change'),
-        ('condition', START, 'the overlay parses'),
         ('condition', START, '`flagged`'),
         ('condition', START, '`releaseSmoke.appliesTo`'),
         ('condition', START, '`releaseChecklist`'),
@@ -6468,6 +6467,10 @@ CASES += [  # the Simple path (#209): a rule stated in two files keeps both copi
         ('condition', START, '**Any edit after step 6 (a conflict resolved, a CI fix, a PR comment) goes through "After fixes" of step 6 before the merge**'),
         ('moving up', CYCLE, 'the diff is unreviewed input'),
         ('moving up', CYCLE, 'go into `state.risk`'),
+        ('moving up', CYCLE, 'a change with a `<branch-slug>.simple.md` note follows **Coming up from Simple** instead'),
+        ('condition', START, 'and `designer` when UI wording changes in a nature with `visualCheck`'),
+        ('condition', START, 'Each place under "Stale text" is a finding: fixed here, or filed when out of scope.'),
+        ('moving up', CYCLE, 'An open PR is updated, never opened twice.'),
     ]
 ]
 CASES += [  # load per mode and overlay keys (#209)

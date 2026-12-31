@@ -202,8 +202,9 @@ after the user confirmed that plan. Rules, carries, the stall watchdog and owner
 
 Decided before PREFLIGHT by `ship-cycle-devkit:sc-start`: the request's class, its mode, late entry, the one-line
 `triage:` answer. You are here without that line? Only the typed command, the user naming ship-cycle, a brief, `/resume`
-or an existing state file skips it, and then the cycle runs here; otherwise load `sc-start` now and follow it. Work already
-started outside a cycle follows §sc-start **Late entry** on every route in, the typed command included.
+or this branch's state file skips it, and then the cycle runs here; otherwise load `sc-start` now and follow it. Work already
+started outside a cycle follows §sc-start **Late entry** on every route in, the typed command included; a change with a `<branch-slug>.simple.md` note follows **Coming up from
+Simple** instead.
 
 **Auto-start, opt-in.** With `SHIP_CYCLE_AUTOSTART=on` the plugin's hook (`hooks/prompt-triage.cjs`) asks for that triage; it
 decides nothing (§`${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md` — Prompt triage hook).
@@ -230,7 +231,7 @@ step below. Its goal and criteria go to G1 and are confirmed there like any othe
 go into `state.risk`; `branchCreated` and the base sha come from it; `loops.G8` starts at the review rounds it lists.
 Capture the baseline on that base sha in a separate checkout, because this tree already holds the change. No gate is
 recorded from it: G4 may cite a failing run the note shows, else it is `post-hoc`, and the diff is unreviewed input for
-sc-tdd and sc-review. Delete the note once the state file is written.
+sc-tdd and sc-review. An open PR is updated, never opened twice. Delete the note once the state file is written.
 
 1. **Branch guard**: if on a protected branch (overlay `vcs.protectedBranches` or `vcs.maintainedBranches`), create `feature/*`|`fix/*`
    and record `state.branchCreated = true` (false when the cycle started on an existing branch).
