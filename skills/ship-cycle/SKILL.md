@@ -201,8 +201,9 @@ after the user confirmed that plan. Rules, carries, the stall watchdog and owner
 ## Entry triage — does this request need a cycle?
 
 Decided before PREFLIGHT by `ship-cycle-devkit:sc-start`: the request's class, its mode, late entry, the one-line
-`triage:` answer. You are here without that line? Only the typed command, the user naming ship-cycle, or a brief skips
-it, and then the cycle runs here; otherwise load `sc-start` now and follow it.
+`triage:` answer. You are here without that line? Only the typed command, the user naming ship-cycle, a brief, `/resume`
+or an existing state file skips it, and then the cycle runs here; otherwise load `sc-start` now and follow it. Work already
+started outside a cycle follows §sc-start **Late entry** on every route in, the typed command included.
 
 **Auto-start, opt-in.** With `SHIP_CYCLE_AUTOSTART=on` the plugin's hook (`hooks/prompt-triage.cjs`) asks for that triage; it
 decides nothing (§`${CLAUDE_PLUGIN_ROOT}/docs/runtime-adapters.md` — Prompt triage hook).

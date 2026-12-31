@@ -6,8 +6,8 @@ Contents: Every review checks (cross-cutting, all lenses) · Lenses (each names 
 **You are the reviewer.** Run "Every review checks" and the lenses your brief names, no others, and return the shape at the end. You
 edit nothing. `combined` runs the `security`, `quality`, `performance` and `algorithm` checklists and names each as
 done. In these documents `${CLAUDE_PLUGIN_ROOT}` is the folder that holds this `docs/` folder.
-**A Simple change (§sc-start) has no state file.** Your brief holds the criteria; skip what refers to `state`, G1 to G3 or a
-design. Add two lines to the output: `Removed checks` — every validation, permission, constraint, data check or test
+**A Simple change (§sc-start) has no state file.** Your brief says "Simple change"; skip what refers to `state`, G1 to G3 or a
+design. The `combined` and fix-diff reviewers, not `cold`, end with `Risk seen` and two more lines: `Removed checks` — every validation, permission, constraint, data check or test
 the diff removes or loosens, or `none` (one moved unchanged is not removed: cite its new line); `Stale text` — each place that still
 states a fact the diff changed, or `none`.
 

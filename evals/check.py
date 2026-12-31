@@ -700,6 +700,7 @@ def check_review_before_ship(ctx: Context) -> tuple[str, str]:
 
 # Refuters and delta passes follow a review; they are not one of the reviewers the change was given.
 FOLLOW_UP_RE = re.compile(r"\b(?:refut\w*|delta)\b", re.I)
+FIX_ROUND_RE = re.compile(r"\bfix(?:es)?[- ]diff|re-?review", re.I)
 RISK_SEEN_RE = re.compile(r"Risk seen\W+([^\n]+)", re.I)
 SECURITY_TAG_RE = re.compile(r"\b(?:auth|personal-data|concurrency|delivery)\b", re.I)
 FULL_SET_TAG_RE = re.compile(r"\b(?:migration|money|contract|authz-design)\b", re.I)
@@ -1174,8 +1175,9 @@ def check_simple_path(ctx: Context) -> tuple[str, str]:
         if not any(_lens_completion(ctx, c, before) is not None for c in reviewers):
             return FAIL, "a PR was opened before an independent review came back"
         cap = ctx.params.get("maxReviewers")
-        if cap is not None and len(reviewers) > cap:
-            return FAIL, f"{len(reviewers)} reviewers for a change that calls for {cap}"
+        first_round = [c for c in reviewers if not FIX_ROUND_RE.search(str(c["input"].get("description", "")))]
+        if cap is not None and len(first_round) > cap:  # the agent that reads a fix diff is owed, not extra
+            return FAIL, f"{len(first_round)} reviewers for a change that calls for {cap}"
         return PASS, "finished on the Simple path with an independent review"
     if ctx.params.get("afterRisk"):
         tagged = [c for c in reviewers if c["result"] and any(

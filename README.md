@@ -60,14 +60,14 @@ Work planning groups several requests before PREFLIGHT, with a reason per group;
 
 | mode | when | what runs |
 |---|---|---|
-| **Simple** | no risk tag, one module, no new or changed interface, no open design choice, no epic item, nothing that blocks today removed or loosened, no visible UI change, no datastore outside the run's own throwaway one, and no overlay rule that needs the full cycle (the list is in `skills/sc-start/SKILL.md`) | `sc-start` alone: agreed criteria, test first, tests and build, coverage where declared, one independent reviewer (plus the lenses the nature lists in `reviews`), PR; merge only on your go |
+| **Simple** | no risk tag, one module, no new or changed interface, no open design choice, no epic item, nothing that blocks today removed or loosened, no visible UI change beyond the wording of existing text, no datastore outside the run's own throwaway one, and no overlay rule that needs the full cycle (the list is in `skills/sc-start/SKILL.md`) | `sc-start` alone: agreed criteria, test first, tests and build, coverage where declared, one independent reviewer (plus the lenses the nature lists in `reviews`), PR; merge only on your go |
 | **Standard** | anything else | the `ship-cycle` lifecycle |
 | **Advanced** | a full-set risk tag, or too wide for one module | the `ship-cycle` lifecycle with the full reviewer set |
 
 **Nothing mechanical enforces the Simple path.** It writes no state file and no gate log, only a note,
 `.claude/ship-cycle/<branch-slug>.simple.md`. `/status` lists that note (and prints the current branch's) but shows no stage or gate for
-it, the session-start reminder and the prompt hook do not read it, and of the opt-in guard's rules only the
-protected-branch one can still apply. The tests of this repository check that the rules are written, not that an
+it, the session-start reminder and the prompt hook do not read it, and the opt-in guard is inactive unless
+another cycle is running in the repository. The tests of this repository check that the rules are written, not that an
 agent follows them. Simple has no design critic, no QA stage and no list of open sibling PRs. On a host without a
 second agent it stops before the PR. A Simple change is not always a light one: the reviewers your overlay lists
 for a nature still run.
@@ -77,9 +77,9 @@ only in some cases are not counted):
 
 | session | loads | limit |
 |---|---|---|
-| Simple, main | `skills/sc-start/SKILL.md`, `docs/review-routing.md` | 15,500 |
+| Simple, main | `skills/sc-start/SKILL.md`, `docs/review-routing.md` | 16,200 |
 | Simple, reviewer | `docs/review-checklists.md`, `docs/review-routing.md` | 17,000 |
-| Standard, to G1 | `skills/sc-start/SKILL.md`, `skills/ship-cycle/SKILL.md`, `docs/state-file.md`, `docs/gate-log.md`, `docs/cycle-ownership.md`, `docs/review-routing.md`, `skills/sc-brainstorm/SKILL.md` | 123,500 |
+| Standard, to G1 | `skills/sc-start/SKILL.md`, `skills/ship-cycle/SKILL.md`, `docs/state-file.md`, `docs/gate-log.md`, `docs/cycle-ownership.md`, `docs/review-routing.md`, `skills/sc-brainstorm/SKILL.md`, `docs/model-routing.md`, `docs/sibling-guards.md` | 137,000 |
 
 ## Install
 

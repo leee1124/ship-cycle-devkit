@@ -92,7 +92,7 @@ PART_BEGIN_RE = re.compile(r"^<!-- part:begin [^\n]*-->\n", re.M)
 # After a compaction only the first 5,000 tokens of each skill return, 25,000 over all of them
 # (https://code.claude.com/docs/en/skills.md, "Skill content lifecycle"). Each has a byte budget: about 5% above its
 # size when the budget was set. Over it, move a conditional section to a part doc before raising the number.
-SKILL_BUDGET = {"sc-start": 11_000, "ship-cycle": 46_000, "sc-ship": 40_500, "sc-review": 34_000, "sc-implement": 29_500,
+SKILL_BUDGET = {"sc-start": 11_500, "ship-cycle": 46_000, "sc-ship": 40_500, "sc-review": 34_000, "sc-implement": 29_500,
                 "sc-qa": 23_000, "sc-design": 22_500, "sc-coordinate": 6_000}
 SKILL_BUDGET_DEFAULT = 14_000
 # Anthropic's authoring limits (#204).
@@ -1859,18 +1859,19 @@ ROUTING_TABLE_DOC, CHECKLISTS_DOC = "docs/review-routing.md", "docs/review-check
 # What a session loads in each mode, and its limit in bytes. README shows the same table (checked). Documents read
 # only in some cases are not counted.
 MODE_LOAD = (
-    ("Simple, main", (START_SKILL, ROUTING_TABLE_DOC), 15_500),
+    ("Simple, main", (START_SKILL, ROUTING_TABLE_DOC), 16_200),
     ("Simple, reviewer", (CHECKLISTS_DOC, ROUTING_TABLE_DOC), 17_000),
     ("Standard, to G1", (START_SKILL, CYCLE_SKILL, "docs/state-file.md", "docs/gate-log.md", "docs/cycle-ownership.md",
-                         ROUTING_TABLE_DOC, "skills/sc-brainstorm/SKILL.md"), 123_500),
+                         ROUTING_TABLE_DOC, "skills/sc-brainstorm/SKILL.md", "docs/model-routing.md",
+                         "docs/sibling-guards.md"), 137_000),
 )
 # The other documents sc-start may point at: read in some cases only, or by another agent. A new pointer is either
 # counted above or listed here.
 SIMPLE_CONDITIONAL = (CHECKLISTS_DOC, CYCLE_SKILL, "docs/review-only.md", "docs/gate-log.md", "docs/work-planning.md",
                       "docs/coverage.md", "docs/heavy-work.md")
 # Overlay keys that cannot change a Simple run. Every other `vcs` and `changeNature[]` key is named in sc-start, so a
-# new key cannot be ignored there silently. `protectedBranches`: sc-start says it in words.
-SIMPLE_IRRELEVANT_VCS = ("provider", "repo", "releaseBranch", "protectedBranches", "hostAdapter", "tracker")
+# new key cannot be ignored there silently.
+SIMPLE_IRRELEVANT_VCS = ("provider", "repo", "releaseBranch", "tracker")
 SIMPLE_IRRELEVANT_NATURE = ("match", "nature", "ciBaseline", "visualCheck")
 # A rule stated in two files: both copies keep their words.
 SIMPLE_DUPLICATED = {
@@ -1930,6 +1931,8 @@ SIMPLE_DUPLICATED = {
         (CYCLE_SKILL, '**Coming up from Simple**'),
         (CYCLE_SKILL, '`loops.G8` starts at the review rounds it lists'),
         (CYCLE_SKILL, 'No gate is recorded from it'),
+        (CYCLE_SKILL, 'the diff is unreviewed input'),
+        (CYCLE_SKILL, 'go into `state.risk`'),
     ),
     'note name': (
         (START_SKILL, '`.claude/ship-cycle/<branch-slug>.simple.md`'),
@@ -1983,6 +1986,18 @@ SIMPLE_CONDITIONS = (
     "only on the user's own go for this PR",
     'only after the host shows the PR merged',
     "retarget each to this PR's base, or keep the branch",
+    '`git status` first: uncommitted work you did not make is never stashed, reset, moved or committed. If it touches the files or tests you need, ask.',
+    "Never commit on a protected branch (`vcs.protectedBranches`), the base or the repository's default branch",
+    'One agent that did not write the change',
+    'A reviewer that errored, returned nothing, or left out a checklist, `Risk seen`, `Removed checks` or `Stale text` did not run: run it again. A missing line is never `none`.',
+    'run step 5 again; then a fresh agent',
+    'goes to another agent to refute',
+    'anything you had to add or choose is a question, and you wait',
+    'each criterion can be shown by a test or a command',
+    'required checks green',
+    'The mode never goes down',
+    '**Read the overlay first**: the plugin setting `projectConfig`, default `.claude/ship-cycle.config.json` in the project root. No file → no overlay rule applies; use the test and build commands the repository documents, and write them in the note. It does not parse → stop and report.',
+    '**Any edit after step 6 (a conflict resolved, a CI fix, a PR comment) goes through "After fixes" of step 6 before the merge**',
 )
 
 

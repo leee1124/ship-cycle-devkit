@@ -5,8 +5,8 @@
 - **New skill `sc-start`, the entry point.** Before a code change it triages the request and picks the mode by risk:
   Simple, Standard or Advanced. When in doubt it is Standard, and a mode only goes up. "fix this", "add X", "ship it"
   and "design to PR" now start it; `ship-cycle` loads when you type or name it, or when `sc-start` sends the change on.
-- **Simple** (no risk tag, one module, no interface change, no open design choice, no UI change; the full list is in
-  the skill) runs on that one page: agreed criteria, test first, tests, build and coverage, one independent reviewer
+- **Simple** (no risk tag, one module, no interface change, no open design choice, no UI change beyond wording; the
+  full list is in the skill) runs on that one page: agreed criteria, test first, tests, build and coverage, one independent reviewer
   on every change, PR, merge only on your go.
 - **Nothing mechanical enforces Simple.** It keeps a note `.claude/ship-cycle/<branch-slug>.simple.md`, not a state
   file: `/status` only lists it and the hooks do not read it. `/resume` continues it with `sc-start`, and
