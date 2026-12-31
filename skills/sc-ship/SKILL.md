@@ -103,10 +103,6 @@ Checks needed only before flag-on (screen reader, transient UI, native-dialog fo
 committed flag ledger in this PR's own diff, with `status: "open"`, instead of per-PR manual-gate items.
 Label each such claim **`deferred-until-flag-on`** in the claim map; OFF-path differences are never deferred.
 
-Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level
-user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact;
-profile, staleness and restore rules still apply.
-
 ## PR (G12)
 - **Check `state.gitFreeze.active` first — do not commit, push, rebase or move the branch while it is
   set** (§sc-review — Git-write freeze). An external reviewer reading this branch out of process hangs on a
@@ -231,9 +227,6 @@ Any other status transition fails G12; unchanged statuses are allowed.
 - At G12 read `state.qaEnv`: pending restore or mismatch needs restore with read-back and a manual-gate item.
 - Include write-blocked flows, restore mismatches and G11 unverifiable sources on the pre-merge manual gate.
   Required-source items use `from:"G11"`; verify sources before judging G11 (§ship-cycle Route plan).
-A check recorded as a flag ledger item is excluded from this PR's pre-merge manual gate rules;
-it is owed at the flip PR's G12 instead. Anything not in the ledger stays on the manual gate as before.
-
 - **Surface any deferred manual checks recorded in state as a pre-merge manual gate.** If a stage could
   not verify something in this environment and recorded a checklist item — a `gates.G7b: checklist` boot
   deferral (sc-implement couldn't load a full context locally), sc-qa's device-gap / reachability-blocked

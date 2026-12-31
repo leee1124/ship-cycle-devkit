@@ -89,9 +89,10 @@ DESCRIPTION_WORD_ADVISORY = 90
 # A skill's conditional sections live in docs/ and are read on demand (#165). This line marks where one belongs.
 PART_RE = re.compile(r"^[ ]*<!-- part: (docs/[a-z0-9-]+\.md) -->\n", re.M)
 PART_BEGIN_RE = re.compile(r"^<!-- part:begin [^\n]*-->\n", re.M)
-# Skill bodies return to the context in full after a compaction, so each has a byte budget: about 5% above its
+# After a compaction only the first 5,000 tokens of each skill return, 25,000 over all of them
+# (https://code.claude.com/docs/en/skills.md, "Skill content lifecycle"). Each has a byte budget: about 5% above its
 # size when the budget was set. Over it, move a conditional section to a part doc before raising the number.
-SKILL_BUDGET = {"ship-cycle": 46_000, "sc-ship": 41_000, "sc-review": 34_000, "sc-implement": 29_500,
+SKILL_BUDGET = {"ship-cycle": 46_000, "sc-ship": 40_500, "sc-review": 34_000, "sc-implement": 29_500,
                 "sc-qa": 23_000, "sc-design": 22_500, "sc-coordinate": 6_000}
 SKILL_BUDGET_DEFAULT = 14_000
 # Anthropic's authoring limits (#204).
@@ -102,7 +103,8 @@ CONTENTS_WITHIN_LINES = 12
 CONTENTS_RE = re.compile(r"^Contents: (.*(?:(?<=\u00b7)\n.*)?)$", re.M)
 # All instruction text together (DOC_DIRS), so text moved from a skill to a doc still counts (#188). Set at the size
 # it had then: a new rule replaces or shortens an old one. Lower this when text goes away; do not raise it to fit.
-TOTAL_BUDGET = 546_000
+# Lowered when repeated text was removed (#209, 533 KB left), with room for the next change.
+TOTAL_BUDGET = 540_000
 
 
 class Findings:
@@ -1407,6 +1409,23 @@ MERGE_AUTHORITY_TOKENS = ("**Merge authority.**", "user's go per PR", "`state.me
                           "`vcs.mergeAuthority`", "`\"none\"`", "`\"standing\"`", "never merges")
 
 
+# #209: fields whose paragraph is not in the state file's Shape section; the index there says which doc holds the rules.
+STATE_INDEXED_FIELDS = ("baseline", "route", "signOff", "handoff", "designReview", "crossArtifact", "testReports",
+                        "mergeAuthority", "waveBarriers", "waveReviews", "reviewFocus", "unverifiable", "debug",
+                        "owner", "dispatches", "checkpoint", "leftovers", "fixVerify", "reviewJobs", "gitFreeze",
+                        "kitVersion", "findings", "identityOk", "stack", "targets", "releaseSmoke", "visualCheck")
+
+
+def check_state_index(root: Path, f: Findings) -> None:
+    """#209: a field whose rules live elsewhere stays findable from the state file."""
+    if not (root / STATE_SHAPE_DOC).is_file():
+        return
+    index = _paragraph(read(root / STATE_SHAPE_DOC), "**Rules of each field**")
+    for name in STATE_INDEXED_FIELDS:
+        if f"`{name}`" not in index:
+            f.error(shown(STATE_SHAPE_DOC), f"field index does not name {name!r}")
+
+
 def check_merge_authority(root: Path, f: Findings) -> None:
     """#119: who merges is explicit — the user's go per PR, or a recorded standing authorization.
 
@@ -1503,7 +1522,6 @@ TEST_REPORT_G12 = ((Path("skills") / "ship-cycle" / "SKILL.md", "`checklist` G5,
                    (Path("commands") / "status.md", "(unless G6's coverage is ci-deferred)"),
                    (Path("docs") / "state-file.md", "(or, for a G5 `checklist`, is recorded on)"),
                    (Path("docs") / "state-file.md", "for a report failing items from several gates, the earliest one's"),
-                   (Path("docs") / "state-file.md", "the resume reconcile clears it and sc-implement re-records it as `checklist`"),
                    (Path("skills") / "sc-implement" / "SKILL.md", "(Green; a deferred nature or `deferred` id list makes it `checklist`"),
                    (Path("skills") / "sc-implement" / "SKILL.md", "naming every suite, instead of"),
                    (Path("skills") / "sc-implement" / "SKILL.md", "a non-empty `deferred` list makes the gate `checklist` (below)"),
@@ -1563,14 +1581,8 @@ def check_test_report_freshness(root: Path, f: Findings) -> None:
             f.error(shown(STATE_SHAPE_DOC), "state shape has no valid per-nature 'testReports.G5' ("
                     + ", ".join(TEST_REPORT_KEYS) + ", plus an n/a and a deferred nature)")
         para = " ".join(_paragraph(text, "`testReports` (written by sc-implement").split())
-        for token in ("read by sc-implement", "resume reconcile", "`/status`", "`reportMtime ≤ runStartedAt`",
-                      "`missing` is non-empty", "`treeBefore ≠ treeAfter`", "equal to `gateTrees[G]`",
-                      "needs every nature's entry", "`undetermined` when", "never Green",
-                      "`pass` or `n/a`, with one", "makes that gate `checklist`, never `pass`",
-                      "any `fail` entry makes the gate `fail`", "any `undetermined` entry or missing nature records no value",
-                      "as do entries on more than one `treeAfter`", "a non-empty `deferred` id list makes it `checklist`",
-                      "with `gateTrees[G]` the shared `treeAfter`", "when every nature is deferred, the tree the build ran on",
-                      "valid only when every suite of the nature is in `baseline.unrunnableHere`"):
+        for token in ("read by sc-implement", "resume reconcile", "`/status`", "`undetermined` when",
+                      "either tree id is empty"):
             if token not in para:
                 f.error(shown(STATE_SHAPE_DOC), f"testReports paragraph does not state {token!r}")
         if not re.search(r"^\| a G5/G6 `pass` or `checklist` with a `testReports\[G\]` nature entry that is not `pass`, "
@@ -3551,10 +3563,6 @@ B3_TOKENS = (
     (Path('skills/sc-ship/SKILL.md'), 'Only open→passed (with evidence) or open→waived (user\'s own words, `by:"user"`) may change status.'),
     (Path('skills/sc-ship/SKILL.md'), 'Any other status transition fails G12; unchanged statuses are allowed.'),
     (Path('docs/state-file.md'), 'Ledger items are never deleted or renumbered.'),
-    (Path('docs/state-file.md'), 'At G12 of every PR touching a flag ledger, and always on the flip PR, compare it with the base branch copy.'),
-    (Path('docs/state-file.md'), 'Every base item id must still exist with the same `item`; missing or rewritten items fail G12.'),
-    (Path('docs/state-file.md'), 'Only open→passed (with evidence) or open→waived (user\'s own words, `by:"user"`) may change status.'),
-    (Path('docs/state-file.md'), 'Any other status transition fails G12; unchanged statuses are allowed.'),
     (Path('skills/sc-ship/SKILL.md'), 'a passing test/build/QA log, or a qualifying flag ledger item below.'),
     (Path('skills/sc-ship/SKILL.md'), 'Zero claims without evidence except `deferred-until-flag-on`; other unproven claims loop back.'),
     (Path('skills/sc-ship/SKILL.md'), '- **deferred-until-flag-on** — a qualifying ledger obligation; proves no execution or verification.'),
@@ -3563,7 +3571,6 @@ B3_TOKENS = (
     (Path('docs/visual-check.md'), "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn"),
     (Path('skills/sc-ship/SKILL.md'), '(state, data, navigation) still needs a test or QA log. Normally accept `owner-confirmed` only when'),
     (Path('skills/sc-ship/SKILL.md'), "Acceptance exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn"),
-    (Path('skills/sc-ship/SKILL.md'), "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn"),
     (Path('skills/ship-cycle/SKILL.md'), "`ownerPresent` true (owner-confirmed on a profile; otherwise the pre-merge manual gate), except: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact; profile, staleness and restore rules still apply."),
     (Path('docs/state-file.md'), '"offEqualsBase": { "<flag>": { "result": "pass",'),
     (Path('docs/state-file.md'), '"baseSha": "<base commit>", "tree": "<tree id, equal to gateTrees.G9>" } },'),
@@ -3581,9 +3588,7 @@ B3_TOKENS = (
     (Path('docs/visual-check.md'), "Writer exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact; profile, staleness and restore rules still apply."),
     (Path('docs/visual-check.md'), "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact; profile, staleness and restore rules still apply."),
     (Path('skills/sc-ship/SKILL.md'), "Acceptance exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact; profile, staleness and restore rules still apply."),
-    (Path('skills/sc-ship/SKILL.md'), "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn naming one of the labelled async variants recorded as a `pendingDecisions` artifact; profile, staleness and restore rules still apply."),
     (Path('skills/sc-ship/SKILL.md'), 'Record a ledger waiver verbatim in that item\'s `evidence`, with `by: "user"`.'),
-    (Path('skills/sc-ship/SKILL.md'), "Async exception: `owner-confirmed` without `ownerPresent: true` only when the owner's answer is a top-level user turn"),
     (Path('skills/sc-review/SKILL.md'), 'The budget merge above overrides one-agent-per-lens dispatch; every named checklist still runs.'),
     (Path('skills/ship-cycle/SKILL.md'), 'Async mockup answers follow visual-check.md step 2, including its exception to prior `ownerPresent: false`.'),
     (Path('skills/ship-cycle/SKILL.md'), 'For owner agreement, the recorded default is the async exception; it cannot waive a failing check.'),
@@ -3825,7 +3830,6 @@ B4_TOKENS = (
     ('skills/sc-ship/SKILL.md', '', 'Print, and write to `state.artifactDir`, one row per stage:'),
     ('docs/model-routing.md', '', 'and writes it to `state.artifactDir`.'),
     ('docs/ship-cycle.config.schema.json', '', 'writes to state.artifactDir under a slugified profile name.'),
-    ('docs/state-file.md', '', 'capture paths in `state.artifactDir`'),
     ('docs/ship-cycle.config.schema.json', '', 'state.artifactDir and the epic dir must be outside the feature worktree and every per-stack worktree. In the main checkout both must be git-ignored (git check-ignore -q); else refuse and use the default.'),
 )
 B4_SCHEMA = (
@@ -3895,6 +3899,7 @@ def main(argv: list[str]) -> int:
     check_claim_evidence(root, f)
     check_cross_artifact(root, f)
     check_merge_authority(root, f)
+    check_state_index(root, f)
     check_test_report_freshness(root, f)
     check_manual_gate_loopback(root, f)
     check_skill_frontmatter(root, f)
