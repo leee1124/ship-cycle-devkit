@@ -2045,7 +2045,7 @@ COORDINATE_RULES = (
     (OWNERSHIP_DOC, "**No orchestrator running:** the coordinator writes them to `pendingDecisions[].answer`"),
     (OWNERSHIP_DOC, "`answeredAt`, once every question there is answered"),
     (OWNERSHIP_DOC, "Until all are answered, append to `answer` and keep `answeredAt` null."),
-    (OWNERSHIP_DOC, "A manual-gate outcome is written only this way, from the user's turn, to its item"),
+    (OWNERSHIP_DOC, "The user's manual-gate outcome is written only this way, from the user's turn, to its item"),
     (OWNERSHIP_DOC, "A manual-gate outcome is not sent: it waits."),
     (OWNERSHIP_DOC, "offers `/resume` from the cycle's directory"),
     (OWNERSHIP_DOC, "The coordinator re-sends only an answer that has no such receipt, after looking for it in the state file."),

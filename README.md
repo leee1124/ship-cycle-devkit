@@ -94,7 +94,7 @@ Know before you turn it on:
 - it costs one more agent and at least one relay per Standard change;
 - the relay of your G1 answer to the orchestrator **has not been proven in a live run**;
 - some hosts may refuse a relayed answer as your approval. The orchestrator then stops, and you continue the cycle
-  with `/resume` in your own session, run from the cycle's directory (usually its worktree).
+  with `/resume` in your own session, run from the cycle's directory (its worktree, if it has one).
 
 ## Install
 

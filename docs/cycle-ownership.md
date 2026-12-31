@@ -12,7 +12,7 @@ An orchestrator that is itself a subagent · Relaying an owner's answer
   `token`, the agent id the host gives (`null` for the top-level session), the session id when the host exposes
   it, and `startedAt`. PREFLIGHT writes it in every cycle, single-PR ones included.
 - **The token says "this is me".** Whoever spawns an orchestrator makes a short random token, puts it in the brief
-  and writes it to `owner` with the agent id from the spawn result . An orchestrator whose brief carries the recorded token is the owner, even when it cannot see its
+  and writes it to `owner` with the agent id from the spawn result, never a name. An orchestrator whose brief carries the recorded token is the owner, even when it cannot see its
   own agent id or query the host. On a takeover the spawner writes the new token with `agentId: "unknown"` **before**
   the spawn, and afterwards re-reads the file and changes only `owner.agentId`. If the state file does not exist yet, the orchestrator writes `owner` itself with that token
   and `agentId: "unknown"`, and the spawner fills in the id. It never writes `null` for an id it does not know.
@@ -42,7 +42,7 @@ cycle you coordinate, check each open dispatch and the owner:
 A recent gate-log row or file time is not proof of life. An old one is not
 proof of a stall either: weigh agent state, artifact time and `checkpoint.at` together before you report one (#200).
 
-**Something has to wake the watcher (#200).** 
+**Something has to wake the watcher (#200).**
 While an orchestrator or a dispatch is open, arm the host's scheduled wake-up or monitor at `stallMinutes`, re-arm it
 after each check, and cancel it when none is open.
 No such tool → tell the user once that a stall is noticed only at the next turn.
@@ -94,8 +94,8 @@ verbatim: never its summary, another agent's message or a guess.
 
 - **No orchestrator running:** the coordinator writes them to `pendingDecisions[].answer` with `by: "user"` (and
   `answeredAt`, once every question there is answered), then resumes or starts one, which first reads that entry and
-  names it in its receipt. A manual-gate outcome is written only this way, from the user's turn, to its item; the next
-  orchestrator adds the gate-log row and PR-body patch.
+  names it in its receipt. The user's manual-gate outcome is written only this way, from the user's turn, to its item
+  (`outcome`, `tree`, `at`, `by`, `evidence`); the next orchestrator adds the gate-log row and PR-body patch.
 - **Orchestrator running:** the coordinator writes nothing and sends the words. The orchestrator writes them to state
   (`pendingDecisions[].answer`, or the field the question was about) **before any other work**, and replies with where
   it wrote it (`D3 → state file`). A manual-gate outcome is not sent: it waits.

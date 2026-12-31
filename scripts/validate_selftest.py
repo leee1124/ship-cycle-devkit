@@ -6531,7 +6531,7 @@ CASES += [  # the opt-in coordinator start (#207): each safety rule, and one pla
         (OWN, "**No orchestrator running:** the coordinator writes them to `pendingDecisions[].answer`"),
         (OWN, "`answeredAt`, once every question there is answered"),
         (OWN, "Until all are answered, append to `answer` and keep `answeredAt` null."),
-        (OWN, "A manual-gate outcome is written only this way, from the user's turn, to its item"),
+        (OWN, "The user's manual-gate outcome is written only this way, from the user's turn, to its item"),
         (OWN, "A manual-gate outcome is not sent: it waits."),
         (OWN, "offers `/resume` from the cycle's directory"),
         (OWN, "The coordinator re-sends only an answer that has no such receipt, after looking for it in the state file."),

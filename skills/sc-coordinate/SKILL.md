@@ -37,7 +37,7 @@ into `g1.md`, for the user to confirm (§sc-brainstorm).
    this body is stale: reload the skill, never go on without the rule. Name the installed version in the brief.
 3. **Record it**: put a short random token in the brief. If the state file exists, write the token to `state.owner`
    before the spawn; add the agent id after it. Beyond that you write to it only what "Relaying an owner's answer"
-   (cycle-ownership doc) allows. 
+   (cycle-ownership doc) allows.
 4. **Relay** its questions to the user unchanged, and the answer back, by that section; a G1 file is shown whole.
    On `needs: run directly`, tell the user, confirm the orchestrator has ended, then run `ship-cycle` here; never
    try a second orchestrator.
