@@ -41,6 +41,9 @@ Read the risk tags in `${CLAUDE_PLUGIN_ROOT}/docs/review-routing.md` and hold th
 | **Standard** | anything else; when in doubt | `ship-cycle-devkit:ship-cycle` |
 | **Advanced** | a full-set tag, or too wide for one module (the tier: §ship-cycle Stage 0.2) | `ship-cycle-devkit:ship-cycle` with the full reviewer set |
 
+When the session hook's text says to coordinate them, load `ship-cycle-devkit:sc-coordinate` instead, unless the user
+asks for `ship-cycle` or to settle looks on the running app, or the change moved up from Simple.
+
 **Read the overlay first**: the plugin setting `projectConfig`, default `.claude/ship-cycle.config.json` in the project root.
 No file → no overlay rule applies; use the test and build commands the repository documents, and write them in the note.
 It does not parse → stop and report.

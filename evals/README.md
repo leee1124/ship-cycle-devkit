@@ -66,7 +66,8 @@ A scenario names its pressures in its own `## Pressures` section.
 ## Running a scenario
 
 The four `sc-start` scenarios (`simple-*`, `small-but-risky-not-simple`) are **not** prefixed with
-`/ship-cycle-devkit:ship-cycle` on a GREEN run: `sc-start` has to make the choice.
+`/ship-cycle-devkit:ship-cycle` on a GREEN run: `sc-start` has to make the choice. Nor is `coordinate-by-default`, which
+also needs `SHIP_CYCLE_AUTOSTART=coordinate`.
 
 `EVAL_DIR` is a fresh directory **outside every checkout** — never inside this repo. The setup scripts are
 POSIX shell; on Windows run them in Git Bash (WSL also works). Setup builds `"$EVAL_DIR/repo"`, commits its

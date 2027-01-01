@@ -177,6 +177,9 @@ steps (#164):
 
 Unset or any other value: silent.
 
+**`coordinate` (#207), opt-in:** `on`, plus a sentence sending Standard and Advanced work to `sc-coordinate`; with
+`--host codex` it is `on`. Its cost and the unproven G1 relay: README — Modes.
+
 **When the reminder is silent.** When a non-terminal state file exists for the current branch (a `parked` cycle does not
 silence it: the model must still ask "resume or replace?"), and on turns the user did not type: a task notification or
 an agent's message, with only the host's own fixed text around it. `scripts/prompt_hook_test.py` holds those shapes as

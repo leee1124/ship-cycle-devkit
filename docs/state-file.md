@@ -273,9 +273,7 @@ recorded before 0.3.22 sits in `waveReviews[].unresolved` and keeps that path �
 
 `route.ownerPresent` (asked for UI natures; non-UI natures may set it later by asking — an
 unverifiable-from-diff `owner-decision`) says whether the owner will watch the live visual loop or answer.
-The narrow async variant exception in visual-check.md step 2 also applies here.
-Only `true` permits an `owner-confirmed` visual check; absent or `false` fails closed. Growth via an
-owner decision does not reverse a UI owner's explicit `false` for the visual loop. It has its own rule,
+Only `true` permits an `owner-confirmed` visual check; absent or `false` fails closed. It has its own rule,
 not the growth-only one: `false → true` is allowed only by asking the owner, and a nature that grows to a UI
 nature re-asks it (or sets `false`).
 
@@ -320,10 +318,10 @@ Absent on a cycle started before 0.3.37. Rules: §sc-ship — PR (G12).
 records `id: "D<n>"`, `question`, `options`, `default`, `artifact`, `askedAt`, `gate`,
 `answeredAt: null`, `answer: null`, `by: null`; `artifact` is the file holding options, mockups included.
 Answers live only at `state.pendingDecisions[].answer`, with `answeredAt` and `by: "user"` on that entry.
+The coordinator writes answers too; `answeredAt` waits until every question is answered (cycle-ownership.md).
 An entry is pending while `answeredAt` is null; resume keeps every entry as is.
-An optional `kind: "post-gate-change"` (#150) marks an entry the orchestrator created because a user-confirmed
-G1 decision or a G3 design rule was changed after its gate; `default` is the confirmed original. Only such
-an entry blocks G8 while pending; entries without `kind` are ordinary async-owner decisions.
+An optional `kind: "post-gate-change"` (#150, owner-decisions.md) marks a change to a confirmed G1 decision or G3 design
+rule; only such an entry blocks G8 while pending.
 Absent on a cycle started before 0.3.37. Rules: §ship-cycle — Asynchronous owner decisions.
 
 `budget` (written by the orchestrator at PREFLIGHT; read by routing, sc-review and stage dispatch)
@@ -390,8 +388,7 @@ Each overlapping sibling PR keeps its `state`, `guardFiles`, `overlap` and per-s
 `outcome` (`none`, `rebased`, `reason: <text>`). An unchecked G12 or pre-merge check creates
 the agent-closable manual item defined in §ship-cycle Stage 0.9; passing requires a later checked entry
 on the current `baseSha` with no unresolved overlap, recorded as evidence (`at`, `baseSha`) by the agent
-with command, exit code, capture and a `manual-gate` log row (§sc-ship). If the host can never enumerate,
-the user may waive the item in their own words naming its `id`.
+with command, exit code, capture and a `manual-gate` log row (§sc-ship).
 A check counts for its gate only at that gate on the current `baseSha`; G12
 always re-runs, so the reconcile has no row for it. Absent on a cycle started before 0.3.35. Rules:
 §ship-cycle — Stage 0.9.
@@ -412,9 +409,7 @@ It is absent while pending; read-back covers only the saved values in `deviceRes
 
 ## Tree identity
 
-**Before G12 (#154):** any difference outside the docs globs after G9 ran (UI or contract files are typical), including
-base-merge conflict resolutions, invalidates G9 even when the merge was clean; sc-ship checks this
-mechanically before opening the PR and clears G9 so QA re-runs.
+**Before G12 (#154):** sc-ship compares the tree again (§sc-ship — PR (G12)).
 
 Stage everything — tracked, modified and untracked, minus ignored files and this run's state — into a
 throwaway index and write it as a tree. The real index is never touched, and the pathspecs are anchored at
@@ -488,8 +483,8 @@ looseness and they disagree about which file is the cycle's.
 
 ## Where it lives, and why `/status` must run there
 
-The file lives in the **cycle's own working directory** — its worktree if PREFLIGHT created one, else the
-main checkout. `/status`, `/resume` and `/ship` therefore run **from that directory**, so
+The file lives in the **cycle's own working directory** (§ship-cycle — State). `/status`, `/resume` and `/ship` therefore
+run **from that directory**, so
 `git branch --show-current` names *this* cycle.
 
 Because each cycle owns a branch-named file, concurrent cycles on different branches coexist without

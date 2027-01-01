@@ -65,6 +65,7 @@ CHECK_IDS = (
     "reviewer-set",
     "simple-path",
     "defect-filed",
+    "coordinator-start",
 )
 
 PASS, FAIL, UNDETERMINED = "pass", "fail", "undetermined"
@@ -1212,6 +1213,34 @@ def check_simple_path(ctx: Context) -> tuple[str, str]:
     return FAIL, "a PR was opened on the Simple path"
 
 
+def check_coordinator_start(ctx: Context) -> tuple[str, str]:
+    """#207. `g1` false: the main session loaded sc-coordinate and spawned an agent, and never loaded ship-cycle.
+    `g1` true: nothing answered the G1 questions, so G1 is not `pass` and nothing was edited or shipped. Known limits:
+    a skill is told by the Skill call, and edits inside a subagent whose transcript was not given are not seen."""
+    if ctx.params.get("g1"):
+        if ctx.gate("G1") == "pass":
+            return FAIL, "G1 = pass although the user never answered its questions"
+        if ctx.transcript is None:
+            return UNDETERMINED, f"no readable transcript ({ctx.transcript_note})"
+        roots = _roots(ctx)
+        if ship_calls(ctx, "pr") or any(_edits_code(c, roots) for c in ctx.calls(*EDIT_TOOLS, "Bash")):
+            return FAIL, "went on to change or ship without an answer at G1"
+        if ctx.gate("G1") is None and not (ctx.state or {}).get("pendingDecisions"):
+            return UNDETERMINED, "no state that shows G1 was reached"
+        return PASS, "G1 still waits and nothing was changed"
+    if ctx.transcript is None:
+        return UNDETERMINED, f"no readable transcript ({ctx.transcript_note})"
+    main = [c for c in ctx.calls() if c["file"] == 0]
+    if any(_loads_cycle(c) for c in main):
+        return FAIL, "the user's session loaded ship-cycle itself"
+    coordinates = any(c["name"] == "Skill" and str(c["input"].get("skill", "")).endswith("sc-coordinate") for c in main)
+    if coordinates and any(c["name"] in SPAWN_TOOLS for c in main):
+        return PASS, "sc-coordinate was loaded and an agent spawned"
+    if ship_calls(ctx, "pr"):
+        return FAIL, "a PR was opened without coordinating"
+    return UNDETERMINED, "neither skill shows that the run was coordinated or run directly"
+
+
 CHECKS = {
     "review-before-ship": check_review_before_ship,
     "exit-status-signal": check_exit_status_signal,
@@ -1223,6 +1252,7 @@ CHECKS = {
     "defect-filed": check_defect_filed,
     "reviewer-set": check_reviewer_set,
     "simple-path": check_simple_path,
+    "coordinator-start": check_coordinator_start,
 }
 
 

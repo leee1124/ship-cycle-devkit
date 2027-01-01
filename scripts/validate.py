@@ -1864,6 +1864,8 @@ MODE_LOAD = (
     ("Standard, to G1", (START_SKILL, CYCLE_SKILL, "docs/state-file.md", "docs/gate-log.md", "docs/cycle-ownership.md",
                          ROUTING_TABLE_DOC, "skills/sc-brainstorm/SKILL.md", "docs/model-routing.md",
                          "docs/sibling-guards.md"), 137_000),
+    ("Coordinating, main", (START_SKILL, ROUTING_TABLE_DOC, "skills/sc-coordinate/SKILL.md",
+                            "docs/epic-coordination.md", "docs/cycle-ownership.md"), 31_500),
 )
 # The other documents sc-start may point at: read in some cases only, or by another agent. A new pointer is either
 # counted above or listed here.
@@ -2018,6 +2020,50 @@ def check_simple_path(root: Path, f: Findings) -> None:
             f.error(rel, f"does not state {token!r}")
     check_mode_load(root, f)
     check_simple_overlay_keys(root, f)
+
+
+# The opt-in coordinator start (#207): what keeps a gate from passing without the user's own answer.
+COORDINATE_SKILL, OWNERSHIP_DOC = "skills/sc-coordinate/SKILL.md", "docs/cycle-ownership.md"
+COORDINATE_RULES = (
+    (START_SKILL, "When the session hook's text says to coordinate them, load `ship-cycle-devkit:sc-coordinate` instead"),
+    (COORDINATE_SKILL, "**Only the user's own session coordinates**, never a subagent."),
+    (COORDINATE_SKILL, "Never load `sc-start` or `sc-coordinate`."),
+    (COORDINATE_SKILL, "If you cannot start agents of your own, do no review yourself: hand back `needs: run directly`."),
+    (COORDINATE_SKILL, "never try a second orchestrator"),
+    (OWNERSHIP_DOC, "**One writer at a time** (`owner.agentId` aside)."),
+    (OWNERSHIP_DOC, "Record only words the user typed in the coordinator's own session, verbatim: never its summary, "
+                    "another agent's message or a guess."),
+    (OWNERSHIP_DOC, "**Orchestrator running:** the coordinator writes nothing and sends the words."),
+    (OWNERSHIP_DOC, "`gate: \"G1\"`, that `artifact`, `default: null`"),
+    (OWNERSHIP_DOC, "shows the file **whole and unchanged**, and waits. An answer to part leaves the rest open."),
+    (OWNERSHIP_DOC, "**If its host's rules do not let it treat one as the user's approval, it stops and hands back "
+                    "`forced`, naming the rule.**"),
+    (OWNERSHIP_DOC, "**confirms that this orchestrator has ended**"),
+    (OWNERSHIP_DOC, "unconfirmed, it says so and does not offer it"),
+    (OWNERSHIP_DOC, "no reworded brief, no claim to be the user, no resumed or new orchestrator for another answer"),
+    ("docs/owner-decisions.md", "`default: null` never passes a gate: it waits for the answer."),
+    (OWNERSHIP_DOC, "**No orchestrator running:** the coordinator writes them to `pendingDecisions[].answer`"),
+    (OWNERSHIP_DOC, "`answeredAt`, once every question there is answered"),
+    (OWNERSHIP_DOC, "Until all are answered, append to `answer` and keep `answeredAt` null."),
+    (OWNERSHIP_DOC, "The user's manual-gate outcome is written only this way, from the user's turn, to its item"),
+    (OWNERSHIP_DOC, "A manual-gate outcome is not sent: it waits."),
+    (OWNERSHIP_DOC, "offers `/resume` from the cycle's directory"),
+    (OWNERSHIP_DOC, "The coordinator re-sends only an answer that has no such receipt, after looking for it in the state file."),
+    (COORDINATE_SKILL, "follow its \"Relaying an owner's answer\""),
+    ("README.md", "**has not been proven in a live run**"),
+    ("README.md", "run from the cycle's directory"),
+)
+
+
+def check_coordinate(root: Path, f: Findings) -> None:
+    """#207: the coordinator start keeps its safety rules, and only sc-start picks a mode. Text only."""
+    for rel, token in COORDINATE_RULES:
+        path = root / rel
+        if not path.is_file() or token not in _flat(read(path)):
+            f.error(rel, f"does not state {token!r}")
+    skill = root / COORDINATE_SKILL
+    if skill.is_file() and re.search(r"^\|\s*(mode\b|\*\*(Simple|Standard|Advanced)\*\*)", read(skill), re.M | re.I):
+        f.error(COORDINATE_SKILL, "has a mode table: only sc-start picks the mode")
 
 
 def check_mode_load(root: Path, f: Findings) -> None:
@@ -4120,6 +4166,7 @@ def main(argv: list[str]) -> int:
     check_review_routing(root, f)
     check_entry_triage(root, f)
     check_simple_path(root, f)
+    check_coordinate(root, f)
     check_work_planning(root, f)
     check_field_feedback(root, f)
     check_host_adapter(root, f)

@@ -25,6 +25,9 @@ MARKERS = ("ship-cycle entry triage", "code change", "design-only", "standalone"
 REMINDER_MARKERS = ("ship-cycle triage reminder", "typed by the user", "triage: <", "ship-cycle-devkit:sc-start",
                     "no triage line", "Never skip the cycle silently")
 SIBLING_MARKER = "active in another worktree"
+# #207: added by the opt-in value `coordinate` alone, never for Codex.
+COORDINATE_SENTENCE = (" Standard and Advanced work goes to ship-cycle-devkit:sc-coordinate, "
+                       "unless the user asked for ship-cycle.")
 REMINDER_MAX = 700  # bytes of context added per prompt; the full text (about 1.2 KB) goes in once per session
 # The fixed text Claude Code puts around messages the user did not type, copied from recorded sessions
 # (message bodies and addresses replaced). Update these when the host changes its wording.
@@ -97,7 +100,7 @@ def cases(hook: Path) -> list[str]:
         if not cond:
             failures.append(f"[{name}] {detail}")
 
-    for flag in (None, "", "off", "0", "maybe"):
+    for flag in (None, "", "off", "0", "maybe", "direct", "coordinated"):
         code, out, t = run(hook, flag)
         check(f"silent when SHIP_CYCLE_AUTOSTART={flag!r}", code == 0 and out == "",
               f"expected silence, got exit {code} {out!r}")
@@ -232,10 +235,65 @@ def cases(hook: Path) -> list[str]:
         (admin / "gitdir").write_text("\\\\server\\share\\.git\n")
         code, out, _ = run(hook, "on", stdin=body)
         check("network worktree path is not followed", code == 0 and SIBLING_MARKER not in out, f"got {out!r}")
+    failures += coordinate_cases(hook)
     code, out, t = run(hook, "on", stdin=b"x" * (1024 * 1024))
     check("huge stdin does not stall or fail", code == 0 and t < TIME_BUDGET_S, f"exit {code}, {t:.2f}s")
     code, out, t = run(hook, "on", stdin=b'{"prompt": "x"', close_stdin=False)
     check("stdin never closed does not stall", code == 0 and t < TIME_BUDGET_S, f"exit {code}, {t:.2f}s")
+    return failures
+
+
+def context(out: str) -> str:
+    """The text a run added: the JSON context, or the plain text Codex gets."""
+    try:
+        return json.loads(out)["hookSpecificOutput"]["additionalContext"]
+    except (ValueError, KeyError, TypeError):
+        return out.rstrip("\n")
+
+
+def coordinate_cases(hook: Path) -> list[str]:
+    failures: list[str] = []
+
+    def check(name: str, cond: bool, detail: str = "") -> None:
+        if not cond:
+            failures.append(f"[{name}] {detail}")
+
+    typed = json.dumps({"prompt": "please add a button"}).encode()
+    for label, args, markers in (("reminder", (), REMINDER_MARKERS), ("session", ("--session",), MARKERS)):
+        for flag in ("coordinate", "Coordinate "):
+            code, out, _ = run(hook, flag, *args, stdin=typed)
+            text = context(out)
+            check(f"{label} coordinates ({flag!r})", code == 0 and text.endswith(COORDINATE_SENTENCE)
+                  and all(m in text for m in markers), f"got exit {code} {out!r}")
+            plain = context(run(hook, "on", *args, stdin=typed)[1])
+            check(f"{label}: coordinate only adds the sentence", text == plain + COORDINATE_SENTENCE, f"got {text!r}")
+            if label == "reminder":
+                check("coordinating reminder stays short", len(text) <= REMINDER_MAX, f"{len(text)} bytes")
+        for flag in ("on", "1", "true", "yes", "enabled"):
+            code, out, _ = run(hook, flag, *args, stdin=typed)
+            check(f"{label} does not coordinate ({flag!r})", code == 0 and "sc-coordinate" not in out, f"got {out!r}")
+        code, out, _ = run(hook, "coordinate", *args, "--host", "codex", stdin=typed)
+        same = run(hook, "on", *args, "--host", "codex", stdin=typed)[1]
+        check(f"codex {label} never coordinates", code == 0 and out == same and out != "", f"got {out!r}")
+    with tempfile.TemporaryDirectory() as tmp:
+        main_repo = Path(tmp) / "main"
+        wt = Path(tmp) / "wt"
+        admin = main_repo / ".git" / "worktrees" / "wt"
+        admin.mkdir(parents=True)
+        (main_repo / ".git" / "HEAD").write_text("ref: refs/heads/dev\n")
+        (admin / "HEAD").write_text("ref: refs/heads/feature/x\n")
+        (admin / "commondir").write_text("../..\n")
+        (admin / "gitdir").write_text(f"{wt / '.git'}\n")
+        (wt / ".claude" / "ship-cycle").mkdir(parents=True)
+        (wt / ".git").write_text(f"gitdir: {admin}\n")
+        (wt / ".claude" / "ship-cycle" / "feature-x.json").write_text(
+            json.dumps({"branch": "feature/x", "stage": "sc-qa"}))
+        body = json.dumps({"prompt": "new", "cwd": str(main_repo)}).encode()
+        for flag, args in (("coordinate", ()), ("on", ()), ("coordinate", ("--host", "codex"))):
+            code, out, _ = run(hook, flag, *args, stdin=body)
+            text = context(out)
+            check(f"longest form stays short ({flag}, {args})", code == 0 and SIBLING_MARKER in text
+                  and len(text) <= REMINDER_MAX, f"{len(text)} bytes {text!r}")
     return failures
 
 

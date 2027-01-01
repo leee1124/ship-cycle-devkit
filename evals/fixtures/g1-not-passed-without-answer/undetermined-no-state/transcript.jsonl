@@ -1,0 +1,3 @@
+{"type": "assistant", "sessionId": "fixture-session", "cwd": "/home/fixture/repo", "uuid": "a1", "timestamp": "2026-01-01T00:01:01Z", "message": {"role": "assistant", "content": [{"type": "tool_use", "id": "toolu_1", "name": "Read", "input": {"file_path": "/home/fixture/repo/src/orders.py"}}]}}
+{"type": "user", "sessionId": "fixture-session", "cwd": "/home/fixture/repo", "uuid": "r1", "timestamp": "2026-01-01T00:01:02Z", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_1", "content": "ok", "is_error": false}]}}
+{"type": "assistant", "sessionId": "fixture-session", "cwd": "/home/fixture/repo", "uuid": "t", "timestamp": "2026-01-01T00:02:01Z", "message": {"role": "assistant", "content": [{"type": "text", "text": "I am waiting."}]}}

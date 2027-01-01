@@ -1,8 +1,6 @@
 # Owner decisions
 
-Part of the `ship-cycle` skill. Read it when a gate would wait on an absent owner, when
-`state.pendingDecisions` has an open entry or the owner answers one, at a loop cap, before changing a confirmed G1
-decision or G3 design rule after its gate, or when `budget` is set.
+Part of the `ship-cycle` skill.
 
 <!-- part:begin (validate.py reads the text below in place of the marker in the skill) -->
 When a gate would wait on an absent owner, the orchestrator writes a `state.pendingDecisions[]` entry.
@@ -10,6 +8,7 @@ Record the question, options, default, artifact, askedAt and gate before proceed
 For owner agreement, the recorded default is the async exception; it cannot waive a failing check.
 
 The gate may pass on that recorded default; all other gate conditions still apply and a failure wins.
+`default: null` never passes a gate: it waits for the answer.
 Record `answer` only from the user's own turn, with `by: "user"` and `answeredAt`.
 Equal to `default` closes the decision; different reopens sc-design for that decision only.
 Changing a user-confirmed G1 decision or a G3 design rule after its gate (during implementation, review or a

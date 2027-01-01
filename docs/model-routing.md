@@ -87,9 +87,6 @@ Review effort scales with the size tier, and the edit inherits the tier: a one-l
 Overlay `modelRouting.effortMap` bridges these levels to whatever the host calls them, exactly as `tierMap`
 does for models. Without an `effortMap`, effort levels are advisory only.
 
-**Root-cause analysis and triage are never dialed down** — they sit at `high` on a Tier S change as much as
-a Tier L one, because they are outcomes rather than ceremony.
-
 ## Fixed cost per cycle
 
 N parallel cycles cost N × the fixed setup and save time only on unserialized stages: group requests by

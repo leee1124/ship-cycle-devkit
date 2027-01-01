@@ -110,9 +110,10 @@ PROMPT_HOOK_MUTATIONS = [
      "HOST_TAILS.some((t) => tail.startsWith(t.slice(0, 30)))", "with text inside the host's paragraph is triaged"),
     ("prompt hook swallows a request between two wrappers (#164)", "s.indexOf(closer, open[0].length)", "s.lastIndexOf(closer)",
      "with a request between two wrappers is triaged"),
-    ("prompt hook repeats the full text on every prompt (#164)", "return REMINDER_TEXT;", "return TRIAGE_TEXT;",
+    ("prompt hook repeats the full text on every prompt (#164)", "return base;", "return TRIAGE_TEXT;",
      "reminder stays short"),
-    ("prompt hook ignores sibling worktrees (#164)", "return REMINDER_TEXT + SIBLING_TEXT;", "return REMINDER_TEXT;",
+    ("prompt hook ignores sibling worktrees (#164)", "return base + (coordinate ? COORDINATE_SIBLING_TEXT : SIBLING_TEXT);",
+     "return base;",
      "sibling worktree cycle at sc-qa"),
     ("prompt hook full text sends a change to ship-cycle (#209)", "load the ship-cycle-devkit:sc-start skill",
      "load the ship-cycle-devkit:ship-cycle skill", "session start gets the full text"),
@@ -4636,8 +4637,8 @@ CASES = [
     ),
     (
         "eval checker registers a check no scenario uses",
-        lambda r: mutate(r / "evals" / "check.py", '    "defect-filed",\n)',
-                         '    "defect-filed",\n    "orphan-check",\n)'),
+        lambda r: mutate(r / "evals" / "check.py", '    "coordinator-start",\n)',
+                         '    "coordinator-start",\n    "orphan-check",\n)'),
         "'orphan-check' is used by no scenario",
     ),
     (
@@ -6501,6 +6502,52 @@ CASES += [  # load per mode and overlay keys (#209)
     ("entry triage (#209): ship-cycle no longer sends an untriaged change to sc-start",
      lambda r: mutate(r / CYCLE, "otherwise load `sc-start` now", "go on"),
      "Entry triage does not state 'otherwise load `sc-start` now'"),
+]
+
+
+COORD, OWN = 'skills/sc-coordinate/SKILL.md', 'docs/cycle-ownership.md'
+CASES += [  # the opt-in coordinator start (#207): each safety rule, and one place that picks the mode
+    (f"coordinate (#207): {token[:40]!r} removed from {rel.split('/')[-1]}",
+     (lambda rel, token: lambda r: unpin(r, rel, token))(rel, token),
+     f"{rel}: does not state {token!r}")
+    for rel, token in [
+        (START, "When the session hook's text says to coordinate them, load `ship-cycle-devkit:sc-coordinate` instead"),
+        (COORD, "**Only the user's own session coordinates**, never a subagent."),
+        (COORD, "Never load `sc-start` or `sc-coordinate`."),
+        (COORD, "If you cannot start agents of your own, do no review yourself: hand back `needs: run directly`."),
+        (COORD, "never try a second orchestrator"),
+        (OWN, "**One writer at a time** (`owner.agentId` aside)."),
+        (OWN, "Record only words the user typed in the coordinator's own session, verbatim: never its summary, "
+              "another agent's message or a guess."),
+        (OWN, "**Orchestrator running:** the coordinator writes nothing and sends the words."),
+        (OWN, '`gate: "G1"`, that `artifact`, `default: null`'),
+        (OWN, "shows the file **whole and unchanged**, and waits. An answer to part leaves the rest open."),
+        (OWN, "**If its host's rules do not let it treat one as the user's approval, it stops and hands back "
+              "`forced`, naming the rule.**"),
+        (OWN, "**confirms that this orchestrator has ended**"),
+        (OWN, "unconfirmed, it says so and does not offer it"),
+        (OWN, "no reworded brief, no claim to be the user, no resumed or new orchestrator for another answer"),
+        ("docs/owner-decisions.md", "`default: null` never passes a gate: it waits for the answer."),
+        (OWN, "**No orchestrator running:** the coordinator writes them to `pendingDecisions[].answer`"),
+        (OWN, "`answeredAt`, once every question there is answered"),
+        (OWN, "Until all are answered, append to `answer` and keep `answeredAt` null."),
+        (OWN, "The user's manual-gate outcome is written only this way, from the user's turn, to its item"),
+        (OWN, "A manual-gate outcome is not sent: it waits."),
+        (OWN, "offers `/resume` from the cycle's directory"),
+        (OWN, "The coordinator re-sends only an answer that has no such receipt, after looking for it in the state file."),
+        (COORD, "follow its \"Relaying an owner's answer\""),
+        ("README.md", "**has not been proven in a live run**"),
+        ("README.md", "run from the cycle's directory"),
+    ]
+]
+CASES += [
+    ("coordinate (#207): sc-coordinate gains a mode table",
+     lambda r: mutate(r / COORD, "## Report to the user", "| mode | when |\n|---|---|\n\n## Report to the user"),
+     "has a mode table: only sc-start picks the mode"),
+    ("coordinate (#207): a README limit changed", lambda r: mutate(r / "README.md", "| 31,500 |", "| 32,500 |"),
+     "README.md: mode load table lacks the row for 'Coordinating, main'"),
+    ("coordinate (#207): sc-coordinate 1,500 bytes longer", lambda r: grow(r, COORD, 1_500),
+     "over the 31500 of 'Coordinating, main'"),
 ]
 
 

@@ -243,4 +243,4 @@ silently no-ops; this pin guarantees the security lens runs on a model that will
 **Record the gate** with `${CLAUDE_PLUGIN_ROOT}/scripts/cycle-state.cjs` (state and log row in one call).
 **Telemetry**: when you set `gates.G8` in state, append this stage's row to
 `state.telemetry.stages['review']`: the resolved tier, model and effort, plus the usage the host exposed and `null` for the
-rest. **Never estimate a figure** (§`${CLAUDE_PLUGIN_ROOT}/docs/model-routing.md` — Cost readout).
+rest.
